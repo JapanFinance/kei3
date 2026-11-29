@@ -48,6 +48,7 @@ import {
   calculateTaxes,
 } from '../../../utils/taxCalculations';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
+import type { DialogTransitionSlotProps } from '../../ui/ModalLoadingDialog';
 import { DetailedTooltip } from '../../ui/Tooltips';
 import {
   INCOME_CATEGORIES,
@@ -99,6 +100,8 @@ interface IncomeDetailsModalProps {
    * {@link netPublicPensionIncome}. Absent when every investment-income amount is 0.
    */
   investmentIncome?: TakeHomeResults['investmentIncome'];
+  /** Disables the initial appear fade when replacing a visible loading dialog. */
+  transitionSlotProps?: DialogTransitionSlotProps | undefined;
 }
 
 type ModalView =
@@ -165,6 +168,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
   calculationInputs,
   netPublicPensionIncome,
   investmentIncome,
+  transitionSlotProps,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -217,10 +221,10 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
   const totalIncome = totalAnnualIncomeFromStreams(streams);
 
   const minimumTaxApplies = useMemo(() => {
-    return calculationInputs
+    return open && calculationInputs
       ? calculateTaxes(calculationInputs).highIncomeMinimumTax !== undefined
       : false;
-  }, [calculationInputs]);
+  }, [open, calculationInputs]);
 
   const checkMinimumTax = useCallback(
     (draftStream: IncomeStream, excludeId?: string) => {
@@ -888,7 +892,14 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm" fullScreen={isMobile}>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      fullWidth
+      maxWidth="sm"
+      fullScreen={isMobile}
+      slotProps={transitionSlotProps}
+    >
       <DialogTitle sx={{ pb: 1 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="h6" component="span">

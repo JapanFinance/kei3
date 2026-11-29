@@ -58,6 +58,7 @@ import {
   WIDOW_SINGLE_PARENT_INCOME_LIMIT,
 } from '../../utils/personalDeductions';
 import { SIMPLE_TOOLTIP_ICON } from '../ui/constants';
+import type { DialogTransitionSlotProps } from '../ui/ModalLoadingDialog';
 import SourceLinks from '../ui/SourceLinks';
 import { SpinnerNumberField } from '../ui/SpinnerNumberField';
 import { SimpleTooltip, DetailedTooltip } from '../ui/Tooltips';
@@ -112,6 +113,8 @@ interface AdditionalDeductionsModalProps {
   personalDeductions?: PersonalDeductionsResult | undefined;
   /** Income year being modeled; upper bound for the home-loan move-in-year dropdown. */
   incomeYear: number;
+  /** Disables the initial appear fade when replacing a visible loading dialog. */
+  transitionSlotProps?: DialogTransitionSlotProps | undefined;
 }
 
 /** The recurring look of a deduction-card title: name plus its info tooltip on one line. */
@@ -204,6 +207,7 @@ export const AdditionalDeductionsModal: React.FC<AdditionalDeductionsModalProps>
   additionalDeductions,
   personalDeductions,
   incomeYear,
+  transitionSlotProps,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -349,6 +353,7 @@ export const AdditionalDeductionsModal: React.FC<AdditionalDeductionsModalProps>
       fullWidth
       fullScreen={isMobile}
       slotProps={{
+        ...transitionSlotProps,
         paper: {
           sx: {
             minHeight: isMobile ? '100dvh' : '480px',
