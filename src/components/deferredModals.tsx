@@ -54,7 +54,7 @@ function createDeferredModal<TModule, P extends ModalProps>(
     useEffect(() => {
       if (props.open && !mod) {
         store.request();
-      } else if (!props.open && !mod && loadingWasShown) {
+      } else if (!props.open && loadingWasShown) {
         setLoadingWasShown(false);
       }
     }, [props.open, mod, loadingWasShown]);

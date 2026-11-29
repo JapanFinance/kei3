@@ -266,21 +266,20 @@ describe('deferredModules', () => {
     ));
     mod.requestInputModals();
 
-    render(
-      <modals.DependentsModal
-        open
-        onClose={() => {}}
-        dependents={[]}
-        onDependentsChange={() => {}}
-        taxpayerNetIncome={0}
-        incomeYear={2026}
-        healthInsuranceProvider="KyokaiKenpo"
-        taxpayerAgeRange="age20to39"
-        onNHIPaymentAttributionChange={() => {}}
-        region="Tokyo"
-        onNHIHouseholdRegionChange={() => {}}
-      />,
-    );
+    const modalProps = {
+      onClose: () => {},
+      dependents: [],
+      onDependentsChange: () => {},
+      taxpayerNetIncome: 0,
+      incomeYear: 2026,
+      healthInsuranceProvider: 'KyokaiKenpo' as const,
+      taxpayerAgeRange: 'age20to39' as const,
+      onNHIPaymentAttributionChange: () => {},
+      region: 'Tokyo',
+      onNHIHouseholdRegionChange: () => {},
+    };
+
+    const { rerender } = render(<modals.DependentsModal open {...modalProps} />);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(150);
@@ -302,6 +301,11 @@ describe('deferredModules', () => {
       transition: { appear: false },
       backdrop: { slotProps: { transition: { appear: false } } },
     });
+
+    // Closing and re-opening restores the normal enter transition.
+    rerender(<modals.DependentsModal open={false} {...modalProps} />);
+    rerender(<modals.DependentsModal open {...modalProps} />);
+    expect(dependentsModal.mock.lastCall?.[0].transitionSlotProps).toBeUndefined();
   });
 
   it('retries loading input modals on a subsequent open after a fetch failure', async () => {
