@@ -1,7 +1,14 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useEffect, useSyncExternalStore, type ComponentProps, type ComponentType } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ComponentType,
+} from 'react';
 
 import {
   changelogModalStore,
@@ -10,11 +17,17 @@ import {
   type DeferredModuleStore,
   type InputModalsModule,
 } from '../utils/deferredModules';
-import ModalLoadingDialog from './ui/ModalLoadingDialog';
+import ModalLoadingDialog, { type DialogTransitionSlotProps } from './ui/ModalLoadingDialog';
+
+const SKIP_ENTER_TRANSITION_SLOT_PROPS: DialogTransitionSlotProps = {
+  transition: { appear: false },
+  backdrop: { slotProps: { transition: { appear: false } } },
+};
 
 interface ModalProps {
   open: boolean;
   onClose: () => void;
+  transitionSlotProps?: DialogTransitionSlotProps | undefined;
 }
 
 /**
@@ -23,6 +36,8 @@ interface ModalProps {
  *   dialog synchronously on the click render so zero loading UI appears.
  * - While still downloading, avoids React's 300 ms `FALLBACK_THROTTLE_MS` so
  *   fast fetches swap in before `ModalLoadingDialog`'s 150 ms spinner delay.
+ * - When `ModalLoadingDialog` actually appeared, passes `transitionSlotProps`
+ *   so the real dialog replaces it at `opacity: 1` without a backdrop flash.
  */
 function createDeferredModal<TModule, P extends ModalProps>(
   store: DeferredModuleStore<TModule>,
@@ -33,12 +48,16 @@ function createDeferredModal<TModule, P extends ModalProps>(
 ): ComponentType<P> {
   function DeferredModal(props: P) {
     const mod = useSyncExternalStore(store.subscribe, store.getSnapshot);
+    const [loadingWasShown, setLoadingWasShown] = useState(false);
+    const handleLoadingShown = useCallback(() => setLoadingWasShown(true), []);
 
     useEffect(() => {
       if (props.open && !mod) {
         store.request();
+      } else if (!props.open && !mod && loadingWasShown) {
+        setLoadingWasShown(false);
       }
-    }, [props.open, mod]);
+    }, [props.open, mod, loadingWasShown]);
 
     if (!mod) {
       return props.open ? (
@@ -46,12 +65,18 @@ function createDeferredModal<TModule, P extends ModalProps>(
           onClose={props.onClose}
           ariaLabel={loadingAriaLabel}
           maxWidth={dialogMaxWidth}
+          onShown={handleLoadingShown}
         />
       ) : null;
     }
 
     const Modal = selectComponent(mod);
-    return <Modal {...props} />;
+    return (
+      <Modal
+        {...props}
+        transitionSlotProps={loadingWasShown ? SKIP_ENTER_TRANSITION_SLOT_PROPS : undefined}
+      />
+    );
   }
 
   DeferredModal.displayName = displayName;

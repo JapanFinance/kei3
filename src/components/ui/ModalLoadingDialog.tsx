@@ -21,11 +21,24 @@ const spin = keyframes`
  */
 const SPINNER_DELAY_MS = 150;
 
+/**
+ * MUI Dialog `slotProps` fragment that disables the initial appear fade on both
+ * the paper and backdrop so swapping out a visible `ModalLoadingDialog` for the
+ * real dialog renders at `opacity: 1` on the first frame instead of flashing
+ * the page behind it.
+ */
+export interface DialogTransitionSlotProps {
+  readonly transition: { readonly appear: false };
+  readonly backdrop: { readonly slotProps: { readonly transition: { readonly appear: false } } };
+}
+
 interface ModalLoadingDialogProps {
   onClose: () => void;
   ariaLabel: string;
   /** Matches the target dialog's desktop max width (`'sm'`, `'md'`, or px number). */
   maxWidth?: 'sm' | 'md' | number;
+  /** Called once the spinner delay elapses and the dialog actually renders. */
+  onShown?: () => void;
 }
 
 /**
@@ -40,15 +53,19 @@ export default function ModalLoadingDialog({
   onClose,
   ariaLabel,
   maxWidth = 'md',
+  onShown,
 }: ModalLoadingDialogProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [waitedLongEnough, setWaitedLongEnough] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setWaitedLongEnough(true), SPINNER_DELAY_MS);
+    const timer = setTimeout(() => {
+      setWaitedLongEnough(true);
+      onShown?.();
+    }, SPINNER_DELAY_MS);
     return () => clearTimeout(timer);
-  }, []);
+  }, [onShown]);
 
   if (!waitedLongEnough) return null;
 

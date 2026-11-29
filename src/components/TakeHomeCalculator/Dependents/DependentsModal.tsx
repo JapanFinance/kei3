@@ -62,6 +62,7 @@ import {
 } from '../../../utils/nhiHousehold';
 import { getEffectiveFamilyNationalPensionAmount } from '../../../utils/pensionCalculator';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
+import type { DialogTransitionSlotProps } from '../../ui/ModalLoadingDialog';
 import SourceLinks from '../../ui/SourceLinks';
 import { DetailedTooltip } from '../../ui/Tooltips';
 import { DependentForm } from './DependentForm';
@@ -87,6 +88,8 @@ interface DependentsModalProps {
   /** Explicit household NHI municipality/region override */
   nhiHouseholdRegion?: string | undefined;
   onNHIHouseholdRegionChange: (region: string) => void;
+  /** Disables the initial appear fade when replacing a visible loading dialog. */
+  transitionSlotProps?: DialogTransitionSlotProps | undefined;
 }
 
 /**
@@ -107,6 +110,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
   region,
   nhiHouseholdRegion,
   onNHIHouseholdRegionChange,
+  transitionSlotProps,
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -284,6 +288,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
       fullWidth
       fullScreen={isMobile}
       slotProps={{
+        ...transitionSlotProps,
         paper: {
           sx: {
             minHeight: isMobile ? '100dvh' : '500px',

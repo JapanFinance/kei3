@@ -78,4 +78,26 @@ describe('ModalLoadingDialog', () => {
     expect(reducedMotionStyles.some(style => style.animation === 'none')).toBe(true);
     expect(reducedMotionStyles.some(style => style.opacity === '0.4')).toBe(true);
   });
+
+  it('invokes onShown only once the spinner delay elapses', () => {
+    vi.useFakeTimers();
+    const onShown = vi.fn();
+    render(
+      <ModalLoadingDialog
+        onClose={vi.fn()}
+        ariaLabel="Loading dependents dialog"
+        onShown={onShown}
+      />,
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(149);
+    });
+    expect(onShown).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(onShown).toHaveBeenCalledTimes(1);
+  });
 });

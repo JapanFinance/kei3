@@ -15,11 +15,11 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-type ComponentModule = { default: () => ReactNode };
+type ComponentModule = { default: (props: { transitionSlotProps?: unknown }) => ReactNode };
 type InputModalsModule = {
-  AdditionalDeductionsModal: () => ReactNode;
-  DependentsModal: () => ReactNode;
-  IncomeDetailsModal: () => ReactNode;
+  AdditionalDeductionsModal: (props: { transitionSlotProps?: unknown }) => ReactNode;
+  DependentsModal: (props: { transitionSlotProps?: unknown }) => ReactNode;
+  IncomeDetailsModal: (props: { transitionSlotProps?: unknown }) => ReactNode;
 };
 
 // Dynamic imports in Vitest settle on macrotask ticks; flush via an un-faked MessageChannel task.
@@ -180,7 +180,12 @@ describe('deferredModules', () => {
     mod.requestInputModals();
     inputModalsGate.resolve({
       AdditionalDeductionsModal: () => null,
-      DependentsModal: () => <div data-testid="dependents-loaded" />,
+      DependentsModal: ({ transitionSlotProps }) => (
+        <div
+          data-testid="dependents-loaded"
+          data-skip-enter={String(Boolean(transitionSlotProps))}
+        />
+      ),
       IncomeDetailsModal: () => null,
     });
     await flushImports();
@@ -201,7 +206,9 @@ describe('deferredModules', () => {
       />,
     );
 
-    expect(screen.getByTestId('dependents-loaded')).toBeInTheDocument();
+    const loaded = screen.getByTestId('dependents-loaded');
+    expect(loaded).toBeInTheDocument();
+    expect(loaded).toHaveAttribute('data-skip-enter', 'false');
     expect(screen.queryByLabelText('Loading dependents dialog')).not.toBeInTheDocument();
 
     await act(async () => {
@@ -239,14 +246,21 @@ describe('deferredModules', () => {
 
     inputModalsGate.resolve({
       AdditionalDeductionsModal: () => null,
-      DependentsModal: () => <div data-testid="dependents-loaded" />,
+      DependentsModal: ({ transitionSlotProps }) => (
+        <div
+          data-testid="dependents-loaded"
+          data-skip-enter={String(Boolean(transitionSlotProps))}
+        />
+      ),
       IncomeDetailsModal: () => null,
     });
     await act(async () => {
       await flushImports();
     });
 
-    expect(screen.getByTestId('dependents-loaded')).toBeInTheDocument();
+    const loaded = screen.getByTestId('dependents-loaded');
+    expect(loaded).toBeInTheDocument();
+    expect(loaded).toHaveAttribute('data-skip-enter', 'false');
     expect(screen.queryByLabelText('Loading dependents dialog')).not.toBeInTheDocument();
   });
 
@@ -278,7 +292,12 @@ describe('deferredModules', () => {
 
     inputModalsGate.resolve({
       AdditionalDeductionsModal: () => null,
-      DependentsModal: () => <div data-testid="dependents-loaded" />,
+      DependentsModal: ({ transitionSlotProps }) => (
+        <div
+          data-testid="dependents-loaded"
+          data-skip-enter={String(Boolean(transitionSlotProps))}
+        />
+      ),
       IncomeDetailsModal: () => null,
     });
     await act(async () => {
@@ -286,7 +305,9 @@ describe('deferredModules', () => {
     });
 
     expect(screen.queryByLabelText('Loading dependents dialog')).not.toBeInTheDocument();
-    expect(screen.getByTestId('dependents-loaded')).toBeInTheDocument();
+    const loaded = screen.getByTestId('dependents-loaded');
+    expect(loaded).toBeInTheDocument();
+    expect(loaded).toHaveAttribute('data-skip-enter', 'true');
   });
 
   it('retries loading input modals on a subsequent open after a fetch failure', async () => {

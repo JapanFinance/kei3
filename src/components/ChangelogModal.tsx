@@ -48,6 +48,7 @@ import {
   type ChangelogTableBlock,
   type ParsedChangelog,
 } from '../utils/changelogUtils';
+import type { DialogTransitionSlotProps } from './ui/ModalLoadingDialog';
 
 interface ChangelogModalProps {
   open: boolean;
@@ -58,6 +59,8 @@ interface ChangelogModalProps {
   previousLastViewedDate?: string | null | undefined;
   /** Optional ISO date from `#changelog-YYYY-MM-DD` to auto-expand and scroll to. */
   targetDate?: string | null | undefined;
+  /** Disables the initial appear fade when replacing a visible loading dialog. */
+  transitionSlotProps?: DialogTransitionSlotProps | undefined;
 }
 
 type CategoryPaletteKey = 'success' | 'info' | 'warning' | 'secondary' | 'error';
@@ -633,6 +636,7 @@ export default function ChangelogModal({
   onViewed,
   previousLastViewedDate = null,
   targetDate = null,
+  transitionSlotProps,
 }: ChangelogModalProps) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -812,6 +816,7 @@ export default function ChangelogModal({
       fullScreen={isMobile}
       scroll="paper"
       slotProps={{
+        ...transitionSlotProps,
         paper: {
           sx: {
             maxWidth: isMobile ? '100%' : 720,
