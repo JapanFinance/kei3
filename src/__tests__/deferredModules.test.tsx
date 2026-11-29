@@ -177,15 +177,13 @@ describe('deferredModules', () => {
   it('renders an already-loaded modal synchronously without flashing a loading dialog', async () => {
     const mod = await import('../utils/deferredModules');
     const modals = await import('../components/deferredModals');
+    const dependentsModal = vi.fn((_props: { transitionSlotProps?: unknown }) => (
+      <div data-testid="dependents-loaded" />
+    ));
     mod.requestInputModals();
     inputModalsGate.resolve({
       AdditionalDeductionsModal: () => null,
-      DependentsModal: ({ transitionSlotProps }) => (
-        <div
-          data-testid="dependents-loaded"
-          data-skip-enter={String(Boolean(transitionSlotProps))}
-        />
-      ),
+      DependentsModal: dependentsModal,
       IncomeDetailsModal: () => null,
     });
     await flushImports();
@@ -206,9 +204,8 @@ describe('deferredModules', () => {
       />,
     );
 
-    const loaded = screen.getByTestId('dependents-loaded');
-    expect(loaded).toBeInTheDocument();
-    expect(loaded).toHaveAttribute('data-skip-enter', 'false');
+    expect(screen.getByTestId('dependents-loaded')).toBeInTheDocument();
+    expect(dependentsModal.mock.lastCall?.[0].transitionSlotProps).toBeUndefined();
     expect(screen.queryByLabelText('Loading dependents dialog')).not.toBeInTheDocument();
 
     await act(async () => {
@@ -220,6 +217,9 @@ describe('deferredModules', () => {
   it('swaps in fast-arriving modals before the 150 ms spinner delay without showing the spinner', async () => {
     const mod = await import('../utils/deferredModules');
     const modals = await import('../components/deferredModals');
+    const dependentsModal = vi.fn((_props: { transitionSlotProps?: unknown }) => (
+      <div data-testid="dependents-loaded" />
+    ));
     mod.requestInputModals();
 
     render(
@@ -246,27 +246,24 @@ describe('deferredModules', () => {
 
     inputModalsGate.resolve({
       AdditionalDeductionsModal: () => null,
-      DependentsModal: ({ transitionSlotProps }) => (
-        <div
-          data-testid="dependents-loaded"
-          data-skip-enter={String(Boolean(transitionSlotProps))}
-        />
-      ),
+      DependentsModal: dependentsModal,
       IncomeDetailsModal: () => null,
     });
     await act(async () => {
       await flushImports();
     });
 
-    const loaded = screen.getByTestId('dependents-loaded');
-    expect(loaded).toBeInTheDocument();
-    expect(loaded).toHaveAttribute('data-skip-enter', 'false');
+    expect(screen.getByTestId('dependents-loaded')).toBeInTheDocument();
+    expect(dependentsModal.mock.lastCall?.[0].transitionSlotProps).toBeUndefined();
     expect(screen.queryByLabelText('Loading dependents dialog')).not.toBeInTheDocument();
   });
 
   it('shows the spinner at 150 ms while waiting and swaps cleanly once the modal resolves', async () => {
     const mod = await import('../utils/deferredModules');
     const modals = await import('../components/deferredModals');
+    const dependentsModal = vi.fn((_props: { transitionSlotProps?: unknown }) => (
+      <div data-testid="dependents-loaded" />
+    ));
     mod.requestInputModals();
 
     render(
@@ -292,12 +289,7 @@ describe('deferredModules', () => {
 
     inputModalsGate.resolve({
       AdditionalDeductionsModal: () => null,
-      DependentsModal: ({ transitionSlotProps }) => (
-        <div
-          data-testid="dependents-loaded"
-          data-skip-enter={String(Boolean(transitionSlotProps))}
-        />
-      ),
+      DependentsModal: dependentsModal,
       IncomeDetailsModal: () => null,
     });
     await act(async () => {
@@ -305,9 +297,11 @@ describe('deferredModules', () => {
     });
 
     expect(screen.queryByLabelText('Loading dependents dialog')).not.toBeInTheDocument();
-    const loaded = screen.getByTestId('dependents-loaded');
-    expect(loaded).toBeInTheDocument();
-    expect(loaded).toHaveAttribute('data-skip-enter', 'true');
+    expect(screen.getByTestId('dependents-loaded')).toBeInTheDocument();
+    expect(dependentsModal.mock.lastCall?.[0].transitionSlotProps).toEqual({
+      transition: { appear: false },
+      backdrop: { slotProps: { transition: { appear: false } } },
+    });
   });
 
   it('retries loading input modals on a subsequent open after a fetch failure', async () => {
