@@ -3,7 +3,12 @@
 
 import { Rate } from '../../data/rate';
 import { DEFAULT_PROVIDER } from '../../types/healthInsurance';
-import type { FurusatoNozeiDetails, ResidenceTaxDetails, TakeHomeResults } from '../../types/tax';
+import {
+  ZERO_FURUSATO_CALCULATION_BREAKDOWN,
+  type FurusatoNozeiDetails,
+  type ResidenceTaxDetails,
+  type TakeHomeResults,
+} from '../../types/tax';
 
 /**
  * Builds a complete {@link ResidenceTaxDetails} with every amount zeroed, so a test can
@@ -40,6 +45,7 @@ export const makeFurusatoNozeiDetails = (
   residenceTaxDonationBasicDeduction: 0,
   residenceTaxSpecialDeduction: 0,
   residenceTaxReduction: 0,
+  calculationBreakdown: ZERO_FURUSATO_CALCULATION_BREAKDOWN,
   ...overrides,
 });
 

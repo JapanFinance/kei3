@@ -1,7 +1,7 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Rate } from '../data/rate';
+import { Rate } from '../data/rate';
 import type { Dependent, DependentDeductionResults, DisabilityLevel } from './dependents';
 import type {
   HealthInsuranceProviderId,
@@ -1375,6 +1375,39 @@ export type OneStopIneligibilityReason =
   | 'employmentAndPublicPension'
   | 'pensionerUnwithheldDeductions';
 
+export interface FurusatoResidenceTaxCalculationBreakdown {
+  /** Residence aggregate taxable income (課税総所得金額). */
+  residenceTaxableIncome: number;
+  /** Art. 314-6 personal deduction difference (人的控除額の差の合計額). */
+  personalDeductionDifference: number;
+  /** Additional adjustment from national basic deduction above ¥480,000 (`max(0, nationalBasicDeduction − 480,000)`). */
+  basicDeductionAdjustment: number;
+  /** Bracket-lookup income (`課税総所得金額 − 人的控除差調整額`). May be negative. */
+  adjustedTaxableIncome: number;
+  /** Statutory special deduction rate (特例控除割合), e.g. 79.79% or 74.685%. */
+  specialDeductionRate: Rate;
+  /** True when Local Tax Act Suppl. Art. 5-5(1)(v) separate-taxation fallback (74.685%) was used instead of the aggregate band table. */
+  isSeparateTaxationRate: boolean;
+  /** Pre-credit income-based residence tax (調整控除後・住宅ローン控除前の所得割) used as the 20% cap base. */
+  residenceTaxIncomeBasedForCap: number;
+  /** 20% cap on special deduction (20% × 所得割). */
+  maxSpecialDeduction: number;
+  /** 30% statutory ceiling on eligible donations (30% × 総所得金額等). */
+  donationIncomeCeiling: number;
+}
+
+export const ZERO_FURUSATO_CALCULATION_BREAKDOWN: FurusatoResidenceTaxCalculationBreakdown = {
+  residenceTaxableIncome: 0,
+  personalDeductionDifference: 0,
+  basicDeductionAdjustment: 0,
+  adjustedTaxableIncome: 0,
+  specialDeductionRate: Rate.ZERO,
+  isSeparateTaxationRate: false,
+  residenceTaxIncomeBasedForCap: 0,
+  maxSpecialDeduction: 0,
+  donationIncomeCeiling: 0,
+};
+
 /**
  * Furusato Nozei One-Stop Exception (ワンストップ特例制度) calculation result at the donation
  * limit, or the detected statutory disqualifiers when filing a tax return is required.
@@ -1382,6 +1415,8 @@ export type OneStopIneligibilityReason =
 export type FurusatoOneStopDetails =
   | {
       eligible: true;
+      /** Statutory ratio applied to each side's 特例控除額 (申告特例控除割合). */
+      declarationSpecialCreditRatio: Rate;
       /** Declaration special credit (申告特例控除額, Local Tax Act Suppl. Arts. 7-2 & 7-3). */
       residenceTaxDeclarationSpecialCredit: number;
       /** Municipal residence tax credit (基本控除 + 特例控除 + 申告特例控除, 市町村民税). */
@@ -1403,6 +1438,7 @@ export interface FurusatoNozeiDetails {
   residenceTaxDonationBasicDeduction: number;
   residenceTaxSpecialDeduction: number;
   residenceTaxReduction: number;
+  calculationBreakdown: FurusatoResidenceTaxCalculationBreakdown;
   temporaryIncomeEffect?: FurusatoTemporaryIncomeEffect | undefined;
   oneStop?: FurusatoOneStopDetails | undefined;
 }
@@ -1413,6 +1449,7 @@ export const ZERO_FURUSATO_NOZEI_DETAILS: FurusatoNozeiDetails = {
   residenceTaxDonationBasicDeduction: 0,
   residenceTaxSpecialDeduction: 0,
   residenceTaxReduction: 0,
+  calculationBreakdown: ZERO_FURUSATO_CALCULATION_BREAKDOWN,
 };
 
 export interface ChartRange {

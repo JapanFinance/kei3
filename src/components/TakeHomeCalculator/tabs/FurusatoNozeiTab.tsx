@@ -32,6 +32,7 @@ import SourceLinks, { type Source } from '../../ui/SourceLinks';
 import { DetailedTooltip } from '../../ui/Tooltips';
 import { ResultRow } from '../ResultRow';
 import { FurusatoOneStopTooltip, ONE_STOP_INELIGIBILITY_LABELS } from './FurusatoOneStopTooltip';
+import { FurusatoResidenceTaxCalculationTooltip } from './FurusatoResidenceTaxCalculationTooltip';
 import {
   FurusatoTemporaryIncomeTooltip,
   MIC_FY2025_SURVEY_SOURCE,
@@ -903,7 +904,12 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
                 onToggle: () => setShowResidenceTaxDetails(open => !open),
                 controlsId: RESIDENCE_TAX_DETAILS_ID,
               }}
-              labelSuffix={residenceTaxTooltip}
+              labelSuffix={
+                <>
+                  {residenceTaxTooltip}
+                  <FurusatoResidenceTaxCalculationTooltip furusatoNozei={results.furusatoNozei} />
+                </>
+              }
               oneStopDisabled={!isOneStopEligible}
               oneStopValue={formatReduction(isOneStopEligible ? oneStop.residenceTaxReduction : 0)}
               taxReturnValue={formatReduction(results.furusatoNozei.residenceTaxReduction)}

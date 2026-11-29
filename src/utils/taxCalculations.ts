@@ -1644,6 +1644,7 @@ export const calculateTaxes = (inputs: TakeHomeInputs): TakeHomeResults => {
         );
         oneStop = {
           eligible: true,
+          declarationSpecialCreditRatio: oneStopCredit.declarationSpecialCreditRatio,
           residenceTaxDeclarationSpecialCredit: oneStopCredit.declarationSpecialCredit,
           municipalTaxCredit: oneStopCredit.city,
           prefecturalTaxCredit: oneStopCredit.prefecture,
@@ -1657,6 +1658,7 @@ export const calculateTaxes = (inputs: TakeHomeInputs): TakeHomeResults => {
         residenceTaxDonationBasicDeduction: furusatoLimit.residenceTaxDonationBasicDeduction,
         residenceTaxSpecialDeduction: furusatoLimit.residenceTaxSpecialDeduction,
         residenceTaxReduction,
+        calculationBreakdown: furusatoLimit.calculationBreakdown,
         ...(temporaryIncomeEffect && { temporaryIncomeEffect }),
         oneStop,
       };
