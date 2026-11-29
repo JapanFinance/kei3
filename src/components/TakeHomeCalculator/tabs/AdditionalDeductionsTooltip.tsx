@@ -90,13 +90,13 @@ const AdditionalDeductionsTooltip: React.FC<AdditionalDeductionsTooltipProps> = 
             </TableBody>
           </Table>
         </TableContainer>
-        <Typography variant="body2" sx={{ fontSize: '0.85em', color: 'text.secondary', mb: 1 }}>
+        <Typography variant="body2" sx={{ fontSize: '0.85rem', color: 'text.secondary', mb: 1 }}>
           {isNational
             ? 'These reduce taxable income for national income tax.'
             : 'These reduce taxable income for residence tax. The life and earthquake insurance deductions are smaller for residence tax than for income tax.'}
         </Typography>
         {!isNational && hasPersonal && (
-          <Typography variant="body2" sx={{ fontSize: '0.85em', color: 'text.secondary', mb: 1 }}>
+          <Typography variant="body2" sx={{ fontSize: '0.85rem', color: 'text.secondary', mb: 1 }}>
             The disability, widow, and single parent deductions are personal deductions (人的控除),
             so they also raise the personal deduction difference used in the adjustment credit
             (調整控除).
@@ -106,7 +106,7 @@ const AdditionalDeductionsTooltip: React.FC<AdditionalDeductionsTooltipProps> = 
           <Typography
             key={item.key}
             variant="body2"
-            sx={{ fontSize: '0.85em', color: 'text.secondary', mt: 1 }}
+            sx={{ fontSize: '0.85rem', color: 'text.secondary', mt: 1 }}
           >
             <strong>{info.name}:</strong> {info.explanation}{' '}
             <a

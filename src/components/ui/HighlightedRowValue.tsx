@@ -30,7 +30,7 @@ const HighlightedRowValue: React.FC<HighlightedRowValueProps> = ({ label, value 
   }
 
   return (
-    <Typography variant="body2" sx={{ mb: 0.5, fontSize: '0.85em', color: 'text.secondary' }}>
+    <Typography variant="body2" sx={{ mb: 0.5, fontSize: '0.85rem', color: 'text.secondary' }}>
       {label}:{' '}
       <Box
         component="span"

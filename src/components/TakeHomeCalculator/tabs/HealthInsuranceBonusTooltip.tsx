@@ -72,12 +72,12 @@ const HealthInsuranceBonusTooltip: React.FC<HealthInsuranceBonusTooltipProps> = 
       </Typography>
 
       {breakdown && breakdown.length > 0 && (
-        <Box>
+        <Box sx={{ overflowX: 'auto' }}>
           <Box
             component="table"
             sx={{
               width: '100%',
-              fontSize: '0.85em',
+              fontSize: { xs: '0.75rem', sm: '0.85rem' },
               borderCollapse: 'collapse',
               '& th': { textAlign: 'left', borderBottom: 1, borderColor: 'divider', p: 0.5 },
               '& td': { p: 0.5, borderBottom: 1, borderColor: 'divider' },

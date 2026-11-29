@@ -50,12 +50,13 @@ const BaseTooltip: React.FC<BaseTooltipProps> = ({
   const isTouchDevice = useMediaQuery('(hover: none)');
   const showDialog = isTouchDevice;
   const isNarrow = useMediaQuery(theme.breakpoints.down('sm'));
+  const contentFontSize = isNarrow ? '0.85rem' : '1rem';
 
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);
 
   const tooltipContent = (
-    <Box sx={{ maxWidth: 420, p: 1, fontSize: isNarrow ? '0.85rem' : '1rem' }}>
+    <Box sx={{ maxWidth: 420, p: 1, fontSize: contentFontSize }}>
       {title && (
         <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
           {title}
@@ -96,8 +97,14 @@ const BaseTooltip: React.FC<BaseTooltipProps> = ({
             },
           }}
         >
-          {title && <DialogTitle sx={{ pb: 0 }}>{title}</DialogTitle>}
-          <DialogContent dividers sx={title ? {} : { p: 2, pb: 1 }}>
+          {title && <DialogTitle sx={{ pb: 0, px: { xs: 2, sm: 3 } }}>{title}</DialogTitle>}
+          <DialogContent
+            dividers
+            sx={{
+              fontSize: contentFontSize,
+              ...(title ? { px: { xs: 2, sm: 3 } } : { p: 2, pb: 1 }),
+            }}
+          >
             {children}
           </DialogContent>
           <DialogActions sx={{ p: 1, pr: 1.5, pb: 1.5 }}>

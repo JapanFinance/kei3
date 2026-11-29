@@ -53,7 +53,7 @@ const ResidenceTaxCreditTooltip: React.FC<ResidenceTaxCreditTooltipProps> = ({
   return (
     <DetailedTooltip title={`${levelLabel} Tax Credit`}>
       <Box>
-        <Typography variant="body2" sx={{ mb: 1, fontSize: '0.9em' }}>
+        <Typography variant="body2" sx={{ mb: 1 }}>
           The credits below come off the {levelLower} portion of residence tax.
         </Typography>
 
@@ -62,15 +62,15 @@ const ResidenceTaxCreditTooltip: React.FC<ResidenceTaxCreditTooltipProps> = ({
           <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
             Adjustment Credit (調整控除)
           </Typography>
-          <Typography variant="body2" sx={{ fontSize: '0.85em', mb: 0.5 }}>
+          <Typography variant="body2" sx={{ fontSize: '0.85rem', mb: 0.5 }}>
             Personal deduction difference: {formatJPY(personalDeductionDifference)}
           </Typography>
           {/* Statutory basis: Local Tax Act Article 314-6 (地方税法第314条の6) */}
-          <Typography variant="body2" sx={{ fontSize: '0.8em', color: 'text.secondary', mb: 0.5 }}>
+          <Typography variant="body2" sx={{ fontSize: '0.8rem', color: 'text.secondary', mb: 0.5 }}>
             The statutory personal deduction difference (人的控除額の差) accounts for differences
             between national and residence tax deduction amounts.
           </Typography>
-          <Typography variant="body2" sx={{ fontSize: '0.8em', color: 'text.secondary', mb: 1 }}>
+          <Typography variant="body2" sx={{ fontSize: '0.8rem', color: 'text.secondary', mb: 1 }}>
             The adjustment credit is calculated:
           </Typography>
 
@@ -108,7 +108,7 @@ const ResidenceTaxCreditTooltip: React.FC<ResidenceTaxCreditTooltipProps> = ({
             </Typography>
           </Box>
 
-          <Typography variant="body2" sx={{ fontSize: '0.85em', mb: 0.5 }}>
+          <Typography variant="body2" sx={{ fontSize: '0.85rem', mb: 0.5 }}>
             {portionLabel}: {formatJPY(adjustmentCredit)}
           </Typography>
         </Box>
