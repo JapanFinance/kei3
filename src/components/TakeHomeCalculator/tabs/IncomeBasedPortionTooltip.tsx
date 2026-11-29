@@ -47,7 +47,7 @@ const IncomeBasedPortionTooltip: React.FC<IncomeBasedPortionTooltipProps> = ({
         <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
           Income-based Portion (所得割) on the {levelLabel} Side
         </Typography>
-        <Typography variant="body2" sx={{ mb: 1, fontSize: '0.9em' }}>
+        <Typography variant="body2" sx={{ mb: 1 }}>
           {hasSeparate
             ? `${aggregateRatePercent}% of taxable income, plus ${separateRatePercent}% of taxable investment income reported under separate taxation (申告分離課税).`
             : `${aggregateRatePercent}% of taxable income.`}
@@ -72,7 +72,7 @@ const IncomeBasedPortionTooltip: React.FC<IncomeBasedPortionTooltipProps> = ({
               : [['Aggregate taxable income', `${aggregateRatePercent}%`, formatJPY(total)]]
           }
         />
-        <Typography variant="body2" sx={{ mt: 1, fontSize: '0.85em', color: 'text.secondary' }}>
+        <Typography variant="body2" sx={{ mt: 1, fontSize: '0.85rem', color: 'text.secondary' }}>
           Shown here before any tax credits below; the amount is rounded down to the nearest ¥100
           after they are applied.
         </Typography>

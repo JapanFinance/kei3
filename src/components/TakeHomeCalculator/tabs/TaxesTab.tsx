@@ -1146,7 +1146,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
                             ]
                       }
                     />
-                    <Typography variant="body2" sx={{ mt: 1.5, fontSize: '0.85em' }}>
+                    <Typography variant="body2" sx={{ mt: 1.5, fontSize: '0.85rem' }}>
                       <strong>Rounding:</strong> The municipal and prefectural portions are each
                       rounded down to the nearest 100 yen after applying any tax credits.
                     </Typography>
