@@ -470,9 +470,12 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
         </Typography>
         {isOneStopEligible && (
           <Typography variant="body2" sx={{ mb: 1 }}>
-            <strong>Declaration Special Credit (申告特例控除 — One-Stop only):</strong>{' '}
-            {formatJPY(oneStop.residenceTaxDeclarationSpecialCredit)} (shifts the income tax portion
-            into residence tax)
+            <strong>Declaration Special Credit (申告特例控除)</strong>{' '}
+            <Box component="span" sx={{ fontStyle: 'italic', color: 'text.secondary' }}>
+              (One-Stop only)
+            </Box>
+            : {formatJPY(oneStop.residenceTaxDeclarationSpecialCredit)} (shifts the income tax
+            portion into residence tax)
           </Typography>
         )}
         <Typography variant="body2">

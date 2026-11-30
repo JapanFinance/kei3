@@ -660,10 +660,9 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
 
     const residenceOverviewTooltip = screen.getByTitle('Residence Tax Reduction');
     expect(
-      within(residenceOverviewTooltip).getByText(
-        /Declaration Special Credit \(申告特例控除 — One-Stop only\):/,
-      ),
+      within(residenceOverviewTooltip).getByText(/Declaration Special Credit \(申告特例控除\)/),
     ).toBeInTheDocument();
+    expect(within(residenceOverviewTooltip).getByText('(One-Stop only)')).toBeInTheDocument();
 
     const residenceToggle = screen.getByRole('button', { name: /Residence Tax Reduction/ });
     expect(residenceToggle).not.toHaveAttribute('aria-controls');
@@ -950,9 +949,7 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     expect(within(calcTooltip).queryByText(/Basic deduction adjustment/)).not.toBeInTheDocument();
     expect(within(calcTooltip).queryByText('(申告特例控除割合)')).not.toBeInTheDocument();
     expect(
-      within(calcTooltip).queryByText(
-        /Declaration Special Credit \(申告特例控除 — One-Stop only\)/,
-      ),
+      within(calcTooltip).queryByText(/Declaration Special Credit \(申告特例控除\)/),
     ).not.toBeInTheDocument();
     const highlightedRow = within(calcTooltip).getByText('3.3M–6.95M').closest('tr')!;
     expect(highlightedRow).toHaveAttribute('aria-current', 'true');
