@@ -9,6 +9,7 @@ import {
   type ResidenceTaxDetails,
   type TakeHomeResults,
 } from '../../types/tax';
+import { estimateFurusatoTemporaryIncome } from '../../utils/furusatoNozei';
 
 /**
  * Builds a complete {@link ResidenceTaxDetails} with every amount zeroed, so a test can
@@ -39,15 +40,41 @@ export const makeResidenceTaxDetails = (
 /** Builds a complete {@link FurusatoNozeiDetails} with every amount zeroed. */
 export const makeFurusatoNozeiDetails = (
   overrides: Partial<FurusatoNozeiDetails> = {},
-): FurusatoNozeiDetails => ({
-  limit: 0,
-  incomeTaxReduction: 0,
-  residenceTaxDonationBasicDeduction: 0,
-  residenceTaxSpecialDeduction: 0,
-  residenceTaxReduction: 0,
-  calculationBreakdown: ZERO_FURUSATO_CALCULATION_BREAKDOWN,
-  ...overrides,
-});
+): FurusatoNozeiDetails => {
+  const limit = overrides.limit ?? 0;
+  const donationAmount = overrides.donationAmount ?? limit;
+  const basic = overrides.residenceTaxDonationBasicDeduction ?? 0;
+  const special = overrides.residenceTaxSpecialDeduction ?? 0;
+  const totalCredit = basic + special;
+  const municipalTaxCredit = overrides.municipalTaxCredit ?? Math.round(totalCredit * 0.6);
+  const prefecturalTaxCredit = overrides.prefecturalTaxCredit ?? Math.round(totalCredit * 0.4);
+  const nationalDonationIncomeCeiling =
+    overrides.nationalDonationIncomeCeiling ??
+    Math.max(donationAmount, overrides.calculationBreakdown?.donationIncomeCeiling ?? 0);
+  const nationalDonationDeduction =
+    overrides.nationalDonationDeduction ??
+    (donationAmount > 0
+      ? Math.max(0, Math.min(donationAmount, nationalDonationIncomeCeiling) - 2_000)
+      : 0);
+  const giftTemporaryIncome =
+    overrides.giftTemporaryIncome ?? estimateFurusatoTemporaryIncome(donationAmount);
+
+  return {
+    limit,
+    donationAmount,
+    nationalDonationDeduction,
+    nationalDonationIncomeCeiling,
+    incomeTaxReduction: 0,
+    residenceTaxDonationBasicDeduction: basic,
+    residenceTaxSpecialDeduction: special,
+    municipalTaxCredit,
+    prefecturalTaxCredit,
+    residenceTaxReduction: 0,
+    calculationBreakdown: ZERO_FURUSATO_CALCULATION_BREAKDOWN,
+    giftTemporaryIncome,
+    ...overrides,
+  };
+};
 
 /**
  * Builds a complete {@link TakeHomeResults} for component and cap-detection tests, with

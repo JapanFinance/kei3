@@ -53,16 +53,19 @@ const TEMPORARY_INCOME_SOURCES: Source[] = [
 interface FurusatoTemporaryIncomeTooltipProps {
   estimate: FurusatoTemporaryIncomeEstimate;
   hasCost: boolean;
+  isCustomDonation?: boolean;
 }
 
 export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeTooltipProps> = ({
   estimate,
   hasCost,
+  isCustomDonation = false,
 }) => {
   const giftsPct = FURUSATO_AVERAGE_GIFT_COST_RATE.toPercent(1);
   const shippingPct = FURUSATO_AVERAGE_SHIPPING_COST_RATE.toPercent(1);
   const combinedPct = FURUSATO_AVERAGE_ECONOMIC_BENEFIT_RATE.toPercent(1);
   const hasNetTempIncome = estimate.netTemporaryIncome > 0;
+  const approxPrefix = estimate.isEstimated ? '≈ ' : '';
 
   return (
     <DetailedTooltip
@@ -98,28 +101,41 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
         </Typography>
         <Box sx={{ pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
-            Estimated Temporary Income
+            {estimate.isEstimated ? 'Estimated Temporary Income' : 'Temporary Income Calculation'}
           </Typography>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
             <tbody>
-              <tr>
-                <td style={{ padding: '2px 0' }}>Value of gifts received ({giftsPct}):</td>
-                <td style={{ padding: '2px 0', textAlign: 'right' }}>
-                  ≈ {formatJPY(estimate.estimatedGiftsValue)}
-                </td>
-              </tr>
-              <tr>
-                <td style={{ padding: '2px 0' }}>Estimated shipping ({shippingPct}):</td>
-                <td style={{ padding: '2px 0', textAlign: 'right' }}>
-                  ≈ {formatJPY(estimate.estimatedShippingCost)}
-                </td>
-              </tr>
-              <Box component="tr" sx={{ borderTop: '1px solid', borderColor: 'divider' }}>
-                <td style={{ padding: '4px 0', fontWeight: 600 }}>Estimated economic benefit:</td>
-                <td style={{ padding: '4px 0', textAlign: 'right', fontWeight: 600 }}>
-                  ≈ {formatJPY(estimate.estimatedEconomicBenefit)}
-                </td>
-              </Box>
+              {estimate.isEstimated ? (
+                <>
+                  <tr>
+                    <td style={{ padding: '2px 0' }}>Value of gifts received ({giftsPct}):</td>
+                    <td style={{ padding: '2px 0', textAlign: 'right' }}>
+                      ≈ {formatJPY(estimate.estimatedGiftsValue)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ padding: '2px 0' }}>Estimated shipping ({shippingPct}):</td>
+                    <td style={{ padding: '2px 0', textAlign: 'right' }}>
+                      ≈ {formatJPY(estimate.estimatedShippingCost)}
+                    </td>
+                  </tr>
+                  <Box component="tr" sx={{ borderTop: '1px solid', borderColor: 'divider' }}>
+                    <td style={{ padding: '4px 0', fontWeight: 600 }}>
+                      Estimated economic benefit:
+                    </td>
+                    <td style={{ padding: '4px 0', textAlign: 'right', fontWeight: 600 }}>
+                      ≈ {formatJPY(estimate.estimatedEconomicBenefit)}
+                    </td>
+                  </Box>
+                </>
+              ) : (
+                <tr>
+                  <td style={{ padding: '4px 0', fontWeight: 600 }}>Entered economic benefit:</td>
+                  <td style={{ padding: '4px 0', textAlign: 'right', fontWeight: 600 }}>
+                    {formatJPY(estimate.estimatedEconomicBenefit)}
+                  </td>
+                </tr>
+              )}
               <tr>
                 <td style={{ padding: '2px 0' }}>Annual special deduction (特別控除):</td>
                 <td style={{ padding: '2px 0', textAlign: 'right' }}>
@@ -129,7 +145,9 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
               <Box component="tr" sx={{ borderTop: '1px solid', borderColor: 'divider' }}>
                 <td style={{ padding: '4px 0', fontWeight: 600 }}>Net temporary income:</td>
                 <td style={{ padding: '4px 0', textAlign: 'right', fontWeight: 600 }}>
-                  {hasNetTempIncome ? `≈ ${formatJPY(estimate.netTemporaryIncome)}` : formatJPY(0)}
+                  {hasNetTempIncome
+                    ? `${approxPrefix}${formatJPY(estimate.netTemporaryIncome)}`
+                    : formatJPY(0)}
                 </td>
               </Box>
               {hasNetTempIncome && (
@@ -146,7 +164,8 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
                       ...(hasCost && { color: 'warning.main' }),
                     }}
                   >
-                    ≈ {formatJPY(estimate.taxableTemporaryIncome)}
+                    {approxPrefix}
+                    {formatJPY(estimate.taxableTemporaryIncome)}
                   </Box>
                 </tr>
               )}
@@ -154,7 +173,9 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
           </table>
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
             {hasNetTempIncome
-              ? 'Half (½) of positive net temporary income is added to aggregate net income (総所得金額). Calculated assuming donations at the limit, no other temporary income, and delivery within the same tax year.'
+              ? estimate.isEstimated
+                ? `Half (½) of positive net temporary income is added to aggregate net income (総所得金額). Calculated assuming ${isCustomDonation ? 'the entered donation amount' : 'donations at the limit'}, no other temporary income, and delivery within the same tax year.`
+                : 'Half (½) of positive net temporary income is added to aggregate net income (総所得金額). Calculated from the entered return-gift economic benefit assuming no other temporary income.'
               : `The ¥500,000 special deduction (特別控除) is shared across all temporary income in the calendar year. Half (½) of any excess is added to aggregate net income (総所得金額).`}
           </Typography>
         </Box>

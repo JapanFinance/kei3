@@ -9,13 +9,14 @@ import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
-import type { TakeHomeResults, TakeHomeInputs } from '../../types/tax';
+import type { FurusatoNozeiPlan, TakeHomeResults, TakeHomeInputs } from '../../types/tax';
 import {
   getFurusatoOneStopOutOfPocketCost,
   getFurusatoOutOfPocketCost,
   isHighOutOfPocketCost,
 } from '../../utils/furusatoNozei';
 import { useLoadMilestone } from '../../utils/loadMilestones';
+import { simulateFurusatoNozei } from '../../utils/taxCalculations';
 import FurusatoNozeiTab from './tabs/FurusatoNozeiTab';
 import SocialInsuranceTab from './tabs/SocialInsuranceTab';
 import SummaryTab from './tabs/SummaryTab';
@@ -83,23 +84,37 @@ const TakeHomeResultsDisplay: React.FC<DetailedTaxResultsProps> = ({ results, in
   useLoadMilestone('results-rendered');
 
   const [currentTab, setCurrentTab] = React.useState(0);
+  const [furusatoPlan, setFurusatoPlan] = React.useState<FurusatoNozeiPlan>({});
+
+  const hasCustomFurusatoPlan =
+    furusatoPlan.donationAmount !== undefined || furusatoPlan.giftEconomicBenefit !== undefined;
+  const activeFurusatoNozei = React.useMemo(
+    () =>
+      hasCustomFurusatoPlan && results.furusatoNozei.limit > 0
+        ? simulateFurusatoNozei(inputs, furusatoPlan)
+        : results.furusatoNozei,
+    [hasCustomFurusatoPlan, results.furusatoNozei, inputs, furusatoPlan],
+  );
 
   const highTaxReturnOutOfPocket = isHighOutOfPocketCost(
-    getFurusatoOutOfPocketCost(results.furusatoNozei),
+    getFurusatoOutOfPocketCost(activeFurusatoNozei),
   );
-  const oneStopOutOfPocket = getFurusatoOneStopOutOfPocketCost(results.furusatoNozei);
+  const oneStopOutOfPocket = getFurusatoOneStopOutOfPocketCost(activeFurusatoNozei);
   const highOneStopOutOfPocket =
     oneStopOutOfPocket !== undefined && isHighOutOfPocketCost(oneStopOutOfPocket);
-  const oneStopEligible = results.furusatoNozei.oneStop?.eligible === true;
+  const oneStopEligible = activeFurusatoNozei.oneStop?.eligible === true;
   const oneStopAvoidsHighCost =
     oneStopEligible && highTaxReturnOutOfPocket && !highOneStopOutOfPocket;
   const taxReturnAvoidsHighCost =
     oneStopEligible && highOneStopOutOfPocket && !highTaxReturnOutOfPocket;
   const highOutOfPocketCost = highTaxReturnOutOfPocket || highOneStopOutOfPocket;
-  const hasTemporaryIncomeEffect = (results.furusatoNozei.temporaryIncomeEffect?.total ?? 0) !== 0;
+  const hasTemporaryIncomeEffect = (activeFurusatoNozei.temporaryIncomeEffect?.total ?? 0) !== 0;
+  const tempIncomeLabel = activeFurusatoNozei.giftTemporaryIncome.isEstimated
+    ? 'estimated taxable temporary income'
+    : 'taxable temporary income';
   const furusatoWarningTitle =
     highOutOfPocketCost && hasTemporaryIncomeEffect
-      ? 'High out-of-pocket cost and estimated taxable temporary income'
+      ? `High out-of-pocket cost and ${tempIncomeLabel}`
       : oneStopAvoidsHighCost
         ? 'High out-of-pocket cost when filing a tax return'
         : taxReturnAvoidsHighCost
@@ -107,7 +122,9 @@ const TakeHomeResultsDisplay: React.FC<DetailedTaxResultsProps> = ({ results, in
           : highOutOfPocketCost
             ? 'High out-of-pocket cost'
             : hasTemporaryIncomeEffect
-              ? 'Estimated taxable temporary income'
+              ? activeFurusatoNozei.giftTemporaryIncome.isEstimated
+                ? 'Estimated taxable temporary income'
+                : 'Taxable temporary income'
               : undefined;
   const furusatoWarning = furusatoWarningTitle !== undefined;
 
@@ -203,7 +220,12 @@ const TakeHomeResultsDisplay: React.FC<DetailedTaxResultsProps> = ({ results, in
         )}
         {currentTab === 3 && (
           <Box role="tabpanel" id="tabpanel-3" aria-labelledby="tab-3">
-            <FurusatoNozeiTab results={results} />
+            <FurusatoNozeiTab
+              results={results}
+              furusatoNozei={activeFurusatoNozei}
+              furusatoPlan={furusatoPlan}
+              onFurusatoPlanChange={setFurusatoPlan}
+            />
           </Box>
         )}
       </Box>

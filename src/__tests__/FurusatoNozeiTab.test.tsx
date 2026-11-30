@@ -97,7 +97,7 @@ describe('FurusatoNozeiTab Cost Breakdown Layout', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     expect(screen.getByText('Cost Breakdown (at limit)')).toBeInTheDocument();
-    expect(screen.getByText('Donation Amount')).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'Donation Amount' })).toBeInTheDocument();
     expect(screen.queryByText('Total Tax Reduction')).not.toBeInTheDocument();
     expect(screen.getByText('-¥7,600')).toBeInTheDocument();
     expect(screen.getByText('-¥67,300')).toBeInTheDocument();
@@ -1062,5 +1062,239 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     expect(
       within(calcTooltip).queryByText(/rounded up for municipal\/prefectural split/),
     ).not.toBeInTheDocument();
+  });
+
+  it('uses custom donationAmount and shows 30% ceiling clamping when donation exceeds ceiling', () => {
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 58_000,
+        donationAmount: 2_000_000,
+        nationalDonationIncomeCeiling: 1_424_000,
+        nationalDonationDeduction: 1_422_000,
+        incomeTaxReduction: 80_000,
+        residenceTaxDonationBasicDeduction: 106_600,
+        residenceTaxSpecialDeduction: 47_620,
+        residenceTaxReduction: 154_200,
+        calculationBreakdown: {
+          residenceTaxableIncome: 2_407_000,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 560_000,
+          adjustedTaxableIncome: 1_797_000,
+          specialDeductionRate: percentTo(3)(84.895),
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 238_100,
+          maxSpecialDeduction: 47_620,
+          donationIncomeCeiling: 1_068_000,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} furusatoPlan={{ donationAmount: 2_000_000 }} />);
+
+    const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+    expect(
+      within(calcTooltip).getByText(
+        /Eligible donation: min\(¥2,000,000, ¥1,068,000\) = ¥1,068,000/,
+      ),
+    ).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/¥1,068,000 − ¥2,000 =/)).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/10% × ¥1,066,000 =/)).toBeInTheDocument();
+  });
+});
+
+describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
+  it('emits custom donation changes, displays below/over limit status, and resets to limit', () => {
+    const onPlanChange = vi.fn();
+    const results = makeTakeHomeResults({
+      residenceTax: makeResidenceTaxDetails({
+        city: {
+          cityTaxableIncome: 1_444_200,
+          cityAdjustmentCredit: 1_500,
+          cityIncomeTax: 142_900,
+          cityPerCapitaTax: 3_000,
+        },
+        prefecture: {
+          prefecturalTaxableIncome: 962_800,
+          prefecturalAdjustmentCredit: 1_000,
+          prefecturalIncomeTax: 95_200,
+          prefecturalPerCapitaTax: 1_000,
+        },
+      }),
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 58_000,
+        incomeTaxReduction: 2_900,
+        residenceTaxDonationBasicDeduction: 5_600,
+        residenceTaxSpecialDeduction: 47_542,
+        municipalTaxCredit: 31_886,
+        prefecturalTaxCredit: 21_256,
+        residenceTaxReduction: 53_100,
+      }),
+    });
+
+    const { rerender } = render(
+      <FurusatoNozeiTab results={results} furusatoPlan={{}} onFurusatoPlanChange={onPlanChange} />,
+    );
+
+    const donationInput = screen.getByLabelText('Donation Amount');
+    expect(donationInput).toHaveValue('¥58,000');
+    expect(screen.queryByRole('button', { name: 'Reset to limit' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Using calculated limit/)).toBeInTheDocument();
+
+    fireEvent.change(donationInput, { target: { value: '¥30,000' } });
+    expect(onPlanChange).toHaveBeenCalledWith({ donationAmount: 30_000 });
+
+    const underLimitFurusato = makeFurusatoNozeiDetails({
+      limit: 58_000,
+      donationAmount: 30_000,
+      incomeTaxReduction: 1_500,
+      residenceTaxDonationBasicDeduction: 2_800,
+      residenceTaxSpecialDeduction: 23_772,
+      municipalTaxCredit: 15_943,
+      prefecturalTaxCredit: 10_629,
+      residenceTaxReduction: 26_500,
+    });
+    rerender(
+      <FurusatoNozeiTab
+        results={results}
+        furusatoNozei={underLimitFurusato}
+        furusatoPlan={{ donationAmount: 30_000 }}
+        onFurusatoPlanChange={onPlanChange}
+      />,
+    );
+
+    expect(screen.getByText('Cost Breakdown (custom donation)')).toBeInTheDocument();
+    expect(screen.getByText('¥28,000 below limit')).toBeInTheDocument();
+    const residenceOverviewTooltip = screen.getByTitle('Residence Tax Reduction');
+    expect(
+      within(residenceOverviewTooltip).getByText(/調整控除: ¥1,500 municipal, ¥1,000 prefectural/),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to limit' }));
+    expect(onPlanChange).toHaveBeenLastCalledWith({});
+  });
+
+  it('shows over-limit warning tooltips explaining 20% cap and Tax Return advantage over One-Stop', () => {
+    const overLimitFurusato = makeFurusatoNozeiDetails({
+      limit: 58_000,
+      donationAmount: 100_000,
+      nationalDonationIncomeCeiling: 1_424_000,
+      nationalDonationDeduction: 98_000,
+      incomeTaxReduction: 4_900,
+      residenceTaxDonationBasicDeduction: 9_800,
+      residenceTaxSpecialDeduction: 47_620,
+      municipalTaxCredit: 34_452,
+      prefecturalTaxCredit: 22_968,
+      residenceTaxReduction: 57_400,
+      calculationBreakdown: {
+        residenceTaxableIncome: 2_407_000,
+        personalDeductionDifference: 50_000,
+        basicDeductionAdjustment: 560_000,
+        adjustedTaxableIncome: 1_797_000,
+        specialDeductionRate: percentTo(3)(84.895),
+        isSeparateTaxationRate: false,
+        residenceTaxIncomeBasedForCap: 238_100,
+        maxSpecialDeduction: 47_620,
+        donationIncomeCeiling: 1_068_000,
+      },
+      oneStop: {
+        eligible: true,
+        declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[0]!.ratio,
+        residenceTaxDeclarationSpecialCredit: 2_864,
+        municipalTaxCredit: 36_171,
+        prefecturalTaxCredit: 24_114,
+        residenceTaxReduction: 60_200,
+      },
+    });
+    const results = makeTakeHomeResults({ furusatoNozei: overLimitFurusato });
+
+    render(
+      <FurusatoNozeiTab
+        results={results}
+        furusatoNozei={overLimitFurusato}
+        furusatoPlan={{ donationAmount: 100_000 }}
+      />,
+    );
+
+    expect(screen.getByText('¥42,000 over limit')).toBeInTheDocument();
+    const taxReturnWarning = screen.getByLabelText('High out-of-pocket cost warning');
+    expect(
+      within(taxReturnWarning).getByText(/exceeds the calculated limit \(¥58,000\) by ¥42,000/),
+    ).toBeInTheDocument();
+    expect(
+      within(taxReturnWarning).getByText(/statutory 20% income-based cap \(¥47,620\)/),
+    ).toBeInTheDocument();
+
+    const oneStopWarning = screen.getByLabelText('High One-Stop out-of-pocket cost warning');
+    expect(
+      within(oneStopWarning).getByText(
+        /Under One-Stop, both the Special Deduction \(特例控除\) and the Declaration Special Credit \(申告特例控除\) are capped/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(oneStopWarning).getByText(/reducing out-of-pocket cost by ¥2,100/),
+    ).toBeInTheDocument();
+  });
+
+  it('expands custom return-gift economic benefit control, drops ≈ prefixes, and resets to estimate', () => {
+    const onPlanChange = vi.fn();
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 2_101_000,
+        incomeTaxReduction: 964_300,
+        residenceTaxReduction: 1_134_600,
+        temporaryIncomeEffect: { nationalIncomeTax: 40_400, residenceTax: 8_800, total: 49_200 },
+      }),
+    });
+
+    const { rerender } = render(
+      <FurusatoNozeiTab results={results} furusatoPlan={{}} onFurusatoPlanChange={onPlanChange} />,
+    );
+
+    expect(screen.getByText(/Return gifts: Auto-estimated/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+
+    const giftInput = screen.getByRole('textbox', { name: /Economic Benefit Received This Year/ });
+    fireEvent.change(giftInput, { target: { value: '¥450,000' } });
+    expect(onPlanChange).toHaveBeenCalledWith({ giftEconomicBenefit: 450_000 });
+
+    const customGiftFurusato = makeFurusatoNozeiDetails({
+      limit: 2_101_000,
+      incomeTaxReduction: 964_300,
+      residenceTaxReduction: 1_134_600,
+      giftTemporaryIncome: {
+        isEstimated: false,
+        estimatedGiftsValue: 450_000,
+        estimatedShippingCost: 0,
+        estimatedEconomicBenefit: 450_000,
+        specialDeduction: 500_000,
+        remainingDeductionAllowance: 50_000,
+        netTemporaryIncome: 0,
+        taxableTemporaryIncome: 0,
+      },
+    });
+    rerender(
+      <FurusatoNozeiTab
+        results={results}
+        furusatoNozei={customGiftFurusato}
+        furusatoPlan={{ giftEconomicBenefit: 450_000 }}
+        onFurusatoPlanChange={onPlanChange}
+      />,
+    );
+
+    expect(screen.getByRole('rowheader', { name: 'Net Benefit' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('rowheader', { name: 'Net Estimated Benefit' }),
+    ).not.toBeInTheDocument();
+    const netBenefitRow = screen.getByRole('rowheader', { name: 'Net Benefit' }).closest('tr')!;
+    expect(within(netBenefitRow).getByText('¥447,900')).toBeInTheDocument();
+    expect(within(netBenefitRow).queryByText(/≈/)).not.toBeInTheDocument();
+
+    const tempTooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+    expect(within(tempTooltip).getByText('Temporary Income Calculation')).toBeInTheDocument();
+    expect(within(tempTooltip).getByText('Entered economic benefit:')).toBeInTheDocument();
+    expect(within(tempTooltip).queryByText(/Estimated shipping/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use estimate' }));
+    expect(onPlanChange).toHaveBeenLastCalledWith({});
   });
 });
