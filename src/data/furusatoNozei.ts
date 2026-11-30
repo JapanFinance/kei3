@@ -54,11 +54,39 @@ export const MANDATORY_RETURN_PENSION_THRESHOLD = 4_000_000;
  */
 export const ONE_STOP_MAX_MUNICIPALITIES = 5;
 
+export interface SpecialDeductionRateBand {
+  /** Maximum adjusted residence taxable income (課税総所得金額 − 人的控除差調整額), inclusive. */
+  maxAdjustedTaxableIncomeInclusive: number;
+  /** Statutory income tax rate for the band (Local Tax Act Arts. 37-2(11)(i) & 314-7(11)(i)). */
+  incomeTaxRate: Rate;
+}
+
+/**
+ * Statutory income tax rate bands used to derive the Furusato Nozei special deduction rate
+ * (特例控除割合 = 100% − 10% − incomeTaxRate × 1.021 under Local Tax Act Suppl. Art. 5-6).
+ *
+ * Source: Local Tax Act Arts. 37-2(11)(i) & 314-7(11)(i) (地方税法第37条の2第11項第一号・
+ * 第314条の7第11項第一号) and Supplementary Provisions Art. 5-6 (附則第5条の6).
+ * @see https://laws.e-gov.go.jp/law/325AC0000000226
+ * @see https://www.city.chiyoda.lg.jp/koho/kurashi/zekin/juminze/furusatonozei-seido-shinkoku.html
+ */
+export const FURUSATO_SPECIAL_DEDUCTION_BANDS: ReadonlyArray<SpecialDeductionRateBand> = [
+  { maxAdjustedTaxableIncomeInclusive: 1_950_000, incomeTaxRate: percent(5) },
+  { maxAdjustedTaxableIncomeInclusive: 3_300_000, incomeTaxRate: percent(10) },
+  { maxAdjustedTaxableIncomeInclusive: 6_950_000, incomeTaxRate: percent(20) },
+  { maxAdjustedTaxableIncomeInclusive: 9_000_000, incomeTaxRate: percent(23) },
+  { maxAdjustedTaxableIncomeInclusive: 18_000_000, incomeTaxRate: percent(33) },
+  { maxAdjustedTaxableIncomeInclusive: 40_000_000, incomeTaxRate: percent(40) },
+  { maxAdjustedTaxableIncomeInclusive: Infinity, incomeTaxRate: percent(45) },
+];
+
 export interface DeclarationSpecialCreditRatioBand {
   /** Maximum adjusted residence taxable income (課税総所得金額 − 人的控除差調整額), inclusive. */
   maxAdjustedTaxableIncomeInclusive: number;
   /** Exact statutory multiplier applied to each side's 特例控除額 to obtain 申告特例控除額. */
   ratio: Rate;
+  /** Exact statutory fraction string per Local Tax Act Suppl. Art. 7-2 (e.g. `'10.21/79.79'`). */
+  fractionLabel: string;
 }
 
 /**
@@ -74,9 +102,29 @@ export interface DeclarationSpecialCreditRatioBand {
  * @see https://laws.e-gov.go.jp/law/325AC0000000226#Sp-At_7_3
  */
 export const DECLARATION_SPECIAL_CREDIT_RATIOS: ReadonlyArray<DeclarationSpecialCreditRatioBand> = [
-  { maxAdjustedTaxableIncomeInclusive: 1_950_000, ratio: Rate.ofUnits(5_105, 84_895) },
-  { maxAdjustedTaxableIncomeInclusive: 3_300_000, ratio: Rate.ofUnits(1_021, 7_979) },
-  { maxAdjustedTaxableIncomeInclusive: 6_950_000, ratio: Rate.ofUnits(2_042, 6_958) },
-  { maxAdjustedTaxableIncomeInclusive: 9_000_000, ratio: Rate.ofUnits(23_483, 66_517) },
-  { maxAdjustedTaxableIncomeInclusive: Infinity, ratio: Rate.ofUnits(33_693, 56_307) },
+  {
+    maxAdjustedTaxableIncomeInclusive: 1_950_000,
+    ratio: Rate.ofUnits(5_105, 84_895),
+    fractionLabel: '5.105/84.895',
+  },
+  {
+    maxAdjustedTaxableIncomeInclusive: 3_300_000,
+    ratio: Rate.ofUnits(1_021, 7_979),
+    fractionLabel: '10.21/79.79',
+  },
+  {
+    maxAdjustedTaxableIncomeInclusive: 6_950_000,
+    ratio: Rate.ofUnits(2_042, 6_958),
+    fractionLabel: '20.42/69.58',
+  },
+  {
+    maxAdjustedTaxableIncomeInclusive: 9_000_000,
+    ratio: Rate.ofUnits(23_483, 66_517),
+    fractionLabel: '23.483/66.517',
+  },
+  {
+    maxAdjustedTaxableIncomeInclusive: Infinity,
+    ratio: Rate.ofUnits(33_693, 56_307),
+    fractionLabel: '33.693/56.307',
+  },
 ];

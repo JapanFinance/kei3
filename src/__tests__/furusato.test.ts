@@ -650,6 +650,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.residenceTax,
         2026,
         baseline.nationalIncomeTaxBasicDeduction!,
+        baseline.totalNetIncome,
       );
       expect(credits).toEqual({
         residenceTaxDonationBasicDeduction: 0,
@@ -678,6 +679,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.residenceTax,
         2026,
         baseline.nationalIncomeTaxBasicDeduction!,
+        baseline.totalNetIncome,
       );
       // Basic deduction is 10% of (50,000 - 2,000) = 4,800 yen
       // Special deduction is 84.895% of 48,000 = 40,749.6 yen (city ceil 24,450 + pref ceil 16,300 = 40,750)
@@ -707,11 +709,42 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.residenceTax,
         2026,
         baseline.nationalIncomeTaxBasicDeduction!,
+        baseline.totalNetIncome,
       );
       expect(credits.residenceTaxSpecialDeduction).toBe(47_620);
       expect(credits.residenceTaxDonationBasicDeduction).toBe(9_800);
       expect(credits.city).toBe(34_452);
       expect(credits.prefecture).toBe(22_968);
+    });
+
+    it('caps eligible donations at 30% of 総所得金額等 (totalNetIncome), not 課税総所得金額', () => {
+      const baseline = calculateTaxes({
+        ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+        incomeStreams: [{ id: 'test', type: 'salary', amount: 5_000_000, frequency: 'annual' }],
+        ageRange: 'age20to39' as const,
+        region: 'Tokyo',
+        healthInsuranceProvider: DEFAULT_PROVIDER,
+        dependents: [],
+        dcPlanContributions: 0,
+        manualSocialInsuranceEntry: false,
+        manualSocialInsuranceAmount: 0,
+        incomeYear: 2026,
+      });
+
+      // totalNetIncome = ¥3,560,000 (30% ceiling = ¥1,068,000) vs taxableIncome = ¥2,406,000 (30% = ¥721,800)
+      const ceiling = Math.floor(baseline.totalNetIncome * 0.3);
+      const credits = calculateFurusatoResidenceCredit(
+        2_000_000,
+        baseline.residenceTax,
+        2026,
+        baseline.nationalIncomeTaxBasicDeduction!,
+        baseline.totalNetIncome,
+      );
+
+      expect(ceiling).toBeGreaterThan(Math.floor(baseline.residenceTax.taxableIncome * 0.3));
+      expect(credits.residenceTaxDonationBasicDeduction).toBe(
+        Math.ceil((ceiling - 2_000) * 0.06) + Math.ceil((ceiling - 2_000) * 0.04),
+      );
     });
   });
 
@@ -777,6 +810,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.residenceTax,
         2026,
         baseline.nationalIncomeTaxBasicDeduction!,
+        baseline.totalNetIncome,
       );
 
       expect(oneStopCredits.residenceTaxDonationBasicDeduction).toBe(
@@ -786,6 +820,10 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.furusatoNozei.residenceTaxSpecialDeduction,
       );
       expect(oneStopCredits.declarationSpecialCredit).toBeGreaterThan(0);
+      expect(oneStopCredits.declarationSpecialCreditRatio.toDecimal()).toBeCloseTo(
+        10.21 / 79.79,
+        10,
+      );
       expect(oneStopCredits.city + oneStopCredits.prefecture).toBe(
         oneStopCredits.residenceTaxDonationBasicDeduction +
           oneStopCredits.residenceTaxSpecialDeduction +
@@ -798,6 +836,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.residenceTax,
         2026,
         baseline.nationalIncomeTaxBasicDeduction!,
+        baseline.totalNetIncome,
       );
       expect(oddDonationCredits.residenceTaxDonationBasicDeduction).toBe(802);
       expect(oddDonationCredits.city + oddDonationCredits.prefecture).toBe(
@@ -1097,6 +1136,80 @@ describe('calculateFurusatoNozeiLimit', () => {
         temporaryIncome: 500_001 - giftBenefit,
       });
       expect(oneYenNetTempIncome.furusatoNozei.oneStop?.eligible).toBe(true);
+    });
+  });
+
+  describe('calculationBreakdown', () => {
+    it('populates adjusted taxable income, basic deduction adjustment, rate, and caps', () => {
+      const result = calculateTaxes({
+        ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+        incomeStreams: [{ id: 'test', type: 'salary', amount: 5_000_000, frequency: 'annual' }],
+        ageRange: 'age20to39',
+        region: 'Tokyo',
+        healthInsuranceProvider: DEFAULT_PROVIDER,
+        dependents: [],
+        dcPlanContributions: 0,
+        manualSocialInsuranceEntry: false,
+        manualSocialInsuranceAmount: 0,
+        incomeYear: 2026,
+      });
+
+      const breakdown = result.furusatoNozei.calculationBreakdown;
+      expect(breakdown.residenceTaxableIncome).toBe(result.residenceTax.taxableIncome);
+      expect(breakdown.personalDeductionDifference).toBe(
+        result.residenceTax.personalDeductionDifference,
+      );
+      // 2026 national basic deduction at ¥5M salary is ¥670,000 -> adjustment = 670,000 - 480,000 = 190,000
+      expect(breakdown.basicDeductionAdjustment).toBe(
+        result.nationalIncomeTaxBasicDeduction! - 480_000,
+      );
+      expect(breakdown.adjustedTaxableIncome).toBe(
+        breakdown.residenceTaxableIncome -
+          breakdown.personalDeductionDifference -
+          breakdown.basicDeductionAdjustment,
+      );
+      expect(breakdown.isSeparateTaxationRate).toBe(false);
+      expect(breakdown.specialDeductionRate.toPercent(3)).toBe('84.895%');
+      expect(breakdown.residenceTaxIncomeBasedForCap).toBe(
+        result.residenceTax.totalResidenceTax - result.residenceTax.perCapitaTax,
+      );
+      expect(breakdown.maxSpecialDeduction).toBe(
+        Math.floor(breakdown.residenceTaxIncomeBasedForCap * 0.2),
+      );
+      expect(breakdown.donationIncomeCeiling).toBe(Math.floor(result.totalNetIncome * 0.3));
+    });
+
+    it('sets basicDeductionAdjustment to 0 when national basic deduction is at or below ¥480,000', () => {
+      const highIncome = calculateFNForIncome(30_000_000);
+      expect(highIncome.calculationBreakdown.basicDeductionAdjustment).toBe(0);
+    });
+
+    it('marks isSeparateTaxationRate when separate investment income fallback (74.685%) applies', () => {
+      const result = calculateTaxes({
+        ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+        incomeStreams: [
+          {
+            id: 'cap',
+            type: 'capitalGains',
+            amount: 5_000_000,
+            shareType: 'listed',
+            account: 'domesticNoWithholding',
+          },
+        ],
+        ageRange: 'age20to39',
+        region: 'Tokyo',
+        healthInsuranceProvider: DEFAULT_PROVIDER,
+        dependents: [],
+        dcPlanContributions: 0,
+        manualSocialInsuranceEntry: false,
+        manualSocialInsuranceAmount: 0,
+        incomeYear: 2026,
+      });
+
+      expect(result.furusatoNozei.calculationBreakdown.isSeparateTaxationRate).toBe(true);
+      expect(result.furusatoNozei.calculationBreakdown.specialDeductionRate.toPercent(3)).toBe(
+        '74.685%',
+      );
     });
   });
 });

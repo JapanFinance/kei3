@@ -1,7 +1,10 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../data/furusatoNozei';
+import {
+  DECLARATION_SPECIAL_CREDIT_RATIOS,
+  FURUSATO_SPECIAL_DEDUCTION_BANDS,
+} from '../data/furusatoNozei';
 import { getInvestmentIncomeTaxRates } from '../data/investmentIncomeTaxRates';
 import { RECONSTRUCTION_SURTAX_RATE } from '../data/nationalIncomeTaxBrackets';
 import { percentTo, Rate } from '../data/rate';
@@ -16,6 +19,7 @@ import {
   dependentAgeCoversBand,
 } from '../types/dependents';
 import type {
+  FurusatoResidenceTaxCalculationBreakdown,
   NonTaxableResidenceTaxStatus,
   PersonalCircumstancesInput,
   ResidenceTaxCredits,
@@ -27,6 +31,7 @@ import {
   DEFAULT_INCOME_YEAR,
   EMPTY_PERSONAL_CIRCUMSTANCES,
   NO_RESIDENCE_TAX_CREDITS,
+  ZERO_FURUSATO_CALCULATION_BREAKDOWN,
 } from '../types/tax';
 import type { TaxpayerAgeRange } from '../types/taxpayerAge';
 import {
@@ -634,6 +639,7 @@ export interface FurusatoResidenceCreditDetails {
 }
 
 export interface FurusatoOneStopResidenceCreditDetails extends FurusatoResidenceCreditDetails {
+  declarationSpecialCreditRatio: Rate;
   declarationSpecialCredit: number;
 }
 
@@ -642,6 +648,7 @@ export interface FurusatoLimitDetails {
   deductibleDonation: number;
   residenceTaxDonationBasicDeduction: number;
   residenceTaxSpecialDeduction: number;
+  calculationBreakdown: FurusatoResidenceTaxCalculationBreakdown;
 }
 
 const ZERO_FURUSATO_RESIDENCE_CREDIT: FurusatoResidenceCreditDetails = {
@@ -653,6 +660,7 @@ const ZERO_FURUSATO_RESIDENCE_CREDIT: FurusatoResidenceCreditDetails = {
 
 const ZERO_FURUSATO_ONE_STOP_RESIDENCE_CREDIT: FurusatoOneStopResidenceCreditDetails = {
   ...ZERO_FURUSATO_RESIDENCE_CREDIT,
+  declarationSpecialCreditRatio: Rate.ZERO,
   declarationSpecialCredit: 0,
 };
 
@@ -660,28 +668,38 @@ const ZERO_FURUSATO_ONE_STOP_RESIDENCE_CREDIT: FurusatoOneStopResidenceCreditDet
  * Intermediate parameters used to compute Furusato Nozei deduction caps and residence tax credits.
  */
 interface FurusatoCapParameters {
-  totalResidenceTaxableIncome: number;
   specialDeductionRate: Rate;
   /**
-   * Statutory ceiling on eligible donations based on residence taxable income (30% of total taxable income).
+   * Statutory ceiling on eligible donations (30% of 総所得金額等).
    *
-   * Statutory basis: 地方税法第37条の2第1項第1号 (市町村民税) and 第314条の7第1項第1号 (道府県民税).
+   * Statutory basis: 地方税法第37条の2第1項第1号 (道府県民税) and 第314条の7第1項第1号 (市町村民税),
+   * read with 附則第33条の2第3項第4号 and 第35条の2の2第4項 for 申告分離課税 listed investment income.
    * Total donations eligible for the residence tax credit are capped at 30% of 総所得金額等.
    */
   donationIncomeCeiling: number;
   /**
    * Maximum allowable special deduction (20% of 所得割額).
    *
-   * Statutory basis: 地方税法第37条の2第2項 (市町村民税) and 第314条の7第2項 (道府県民税).
+   * Statutory basis: 地方税法第37条の2第2項 (道府県民税) and 第314条の7第2項 (市町村民税).
    * The special deduction (特例控除額) cannot exceed 20% of the taxpayer's 所得割 amount.
    */
   maxSpecialDeduction: number;
+  calculationBreakdown: FurusatoResidenceTaxCalculationBreakdown;
+}
+
+function usesSeparateTaxationSpecialRate(
+  taxableIncome: number,
+  adjustedTaxableIncome: number,
+  separateNationalRate: Rate | undefined,
+): separateNationalRate is Rate {
+  return separateNationalRate !== undefined && (taxableIncome <= 0 || adjustedTaxableIncome < 0);
 }
 
 function getFurusatoCapParameters(
   residenceTaxDetailsForCap: ResidenceTaxDetails,
   year: number,
   nationalBasicDeduction: number,
+  totalNetIncome: number,
 ): FurusatoCapParameters | undefined {
   const residenceSeparate = residenceTaxDetailsForCap.separate;
   const residenceSeparateTaxableIncome = residenceSeparate
@@ -704,26 +722,60 @@ function getFurusatoCapParameters(
   const residentTaxAmountForIncomePortion =
     residenceTaxDetailsForCap.totalResidenceTax - residenceTaxDetailsForCap.perCapitaTax;
 
+  const residenceTaxableIncome = residenceTaxDetailsForCap.taxableIncome;
+  const personalDeductionDifference = residenceTaxDetailsForCap.personalDeductionDifference;
+  const basicDeductionAdjustment = Math.max(
+    0,
+    nationalBasicDeduction - FURUSATO_NATIONAL_BASIC_DEDUCTION_BASELINE,
+  );
+  const adjustedTaxableIncome = calculateFurusatoAdjustedTaxableIncome(
+    residenceTaxableIncome,
+    personalDeductionDifference,
+    nationalBasicDeduction,
+  );
+  const isSeparateTaxationRate = usesSeparateTaxationSpecialRate(
+    residenceTaxableIncome,
+    adjustedTaxableIncome,
+    separateNationalRate,
+  );
+
   // Special deduction rate for resident tax (特例控除割合)
   const specialDeductionRate = getSpecialDeductionMultiplier(
-    residenceTaxDetailsForCap.taxableIncome,
-    residenceTaxDetailsForCap.personalDeductionDifference,
+    residenceTaxableIncome,
+    personalDeductionDifference,
     separateNationalRate,
     nationalBasicDeduction,
   );
 
   // Statutory ceiling: donations eligible for the residence tax deduction cannot exceed 30% of
-  // total residence taxable income (地方税法第37条の2第1項第1号, 第314条の7第1項第1号).
-  const donationIncomeCeiling = FURUSATO_INCOME_CEILING_RATE.taxOn(totalResidenceTaxableIncome);
+  // 総所得金額等 (地方税法第37条の2第1項第1号, 第314条の7第1項第1号; 附則第33条の2第3項第4号,
+  // 第35条の2の2第4項 for 申告分離課税 listed investment income).
+  // Note: kei3 currently uses the same `totalNetIncome` for both national income tax and residence
+  // tax because none of the modeled income streams diverge between the two (from 2023 onward,
+  // listed investment taxation methods are unified). If separately taxed retirement income
+  // (分離課税の退職所得, 地方税法第50条の2・第328条) or unlisted small-dividend 申告不要
+  // (措法第8条の5) are added later, residence tax 総所得金額等 will differ and must be passed
+  // separately here.
+  const donationIncomeCeiling = FURUSATO_INCOME_CEILING_RATE.taxOn(Math.max(0, totalNetIncome));
   const maxSpecialDeduction = FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE.taxOn(
     residentTaxAmountForIncomePortion,
   );
 
   return {
-    totalResidenceTaxableIncome,
     specialDeductionRate,
     donationIncomeCeiling,
     maxSpecialDeduction,
+    calculationBreakdown: {
+      residenceTaxableIncome,
+      personalDeductionDifference,
+      basicDeductionAdjustment,
+      adjustedTaxableIncome,
+      specialDeductionRate,
+      isSeparateTaxationRate,
+      residenceTaxIncomeBasedForCap: residentTaxAmountForIncomePortion,
+      maxSpecialDeduction,
+      donationIncomeCeiling,
+    },
   };
 }
 
@@ -802,12 +854,18 @@ export function calculateFurusatoOneStopResidenceCredit(
   residenceTaxDetailsForCap: ResidenceTaxDetails,
   year: number,
   nationalBasicDeduction: number,
+  totalNetIncome: number,
 ): FurusatoOneStopResidenceCreditDetails {
   if (donationAmount <= FURUSATO_OUT_OF_POCKET_COST) {
     return ZERO_FURUSATO_ONE_STOP_RESIDENCE_CREDIT;
   }
 
-  const params = getFurusatoCapParameters(residenceTaxDetailsForCap, year, nationalBasicDeduction);
+  const params = getFurusatoCapParameters(
+    residenceTaxDetailsForCap,
+    year,
+    nationalBasicDeduction,
+    totalNetIncome,
+  );
   if (!params) {
     return ZERO_FURUSATO_ONE_STOP_RESIDENCE_CREDIT;
   }
@@ -833,6 +891,7 @@ export function calculateFurusatoOneStopResidenceCredit(
   return {
     residenceTaxDonationBasicDeduction,
     residenceTaxSpecialDeduction,
+    declarationSpecialCreditRatio: ratio,
     declarationSpecialCredit,
     city: cityBasic + citySpecial + cityDeclarationSpecial,
     prefecture: prefectureBasic + prefectureSpecial + prefectureDeclarationSpecial,
@@ -848,12 +907,18 @@ export function calculateFurusatoResidenceCredit(
   residenceTaxDetailsForCap: ResidenceTaxDetails,
   year: number,
   nationalBasicDeduction: number,
+  totalNetIncome: number,
 ): FurusatoResidenceCreditDetails {
   if (donationAmount <= FURUSATO_OUT_OF_POCKET_COST) {
     return ZERO_FURUSATO_RESIDENCE_CREDIT;
   }
 
-  const params = getFurusatoCapParameters(residenceTaxDetailsForCap, year, nationalBasicDeduction);
+  const params = getFurusatoCapParameters(
+    residenceTaxDetailsForCap,
+    year,
+    nationalBasicDeduction,
+    totalNetIncome,
+  );
   if (!params) {
     return ZERO_FURUSATO_RESIDENCE_CREDIT;
   }
@@ -873,6 +938,7 @@ export function calculateFurusatoLimit(
   taxableIncomeForNationalIncomeTax: number,
   residenceTaxDetailsForCap: ResidenceTaxDetails,
   nationalBasicDeduction: number,
+  totalNetIncome: number,
   reported?: { nationalTaxable: SeparateNetIncome; year: number },
 ): FurusatoLimitDetails {
   const nationalClasses: IncomeClassAmounts = {
@@ -885,6 +951,7 @@ export function calculateFurusatoLimit(
     deductibleDonation: 0,
     residenceTaxDonationBasicDeduction: 0,
     residenceTaxSpecialDeduction: 0,
+    calculationBreakdown: ZERO_FURUSATO_CALCULATION_BREAKDOWN,
   };
 
   if (nationalClasses.aggregate + nationalClasses.dividends + nationalClasses.capitalGains <= 0) {
@@ -895,6 +962,7 @@ export function calculateFurusatoLimit(
     residenceTaxDetailsForCap,
     reported?.year ?? DEFAULT_INCOME_YEAR,
     nationalBasicDeduction,
+    totalNetIncome,
   );
   if (!params) {
     return noLimit;
@@ -919,6 +987,7 @@ export function calculateFurusatoLimit(
     deductibleDonation,
     residenceTaxDonationBasicDeduction: credits.residenceTaxDonationBasicDeduction,
     residenceTaxSpecialDeduction: credits.residenceTaxSpecialDeduction,
+    calculationBreakdown: params.calculationBreakdown,
   };
 }
 
@@ -953,6 +1022,18 @@ export function calculateFurusatoAdjustedTaxableIncome(
     nationalBasicDeduction - FURUSATO_NATIONAL_BASIC_DEDUCTION_BASELINE,
   );
   return taxableIncome - (personalDeductionDifference + basicDeductionAdjustment);
+}
+
+/**
+ * Derives the Furusato Nozei special deduction rate (特例控除割合) from an income tax rate
+ * under Local Tax Act Suppl. Art. 5-6 (`90% − incomeTaxRate × 1.021`).
+ */
+export function computeSpecialDeductionRate(incomeTaxRate: Rate): Rate {
+  // 附則第5条の6 read-replacement: fold the 復興特別所得税 factor into the ratio
+  const surtax = incomeTaxRate.times(RECONSTRUCTION_SURTAX_RATE);
+  const totalIncomeTaxRate = incomeTaxRate.plus(surtax);
+
+  return ONE_HUNDRED_PERCENT.minus(DONATION_BASIC_DEDUCTION_RATE).minus(totalIncomeTaxRate);
 }
 
 /**
@@ -1004,21 +1085,18 @@ export function getSpecialDeductionMultiplier(
     nationalBasicDeduction,
   );
   let incomeTaxRate: Rate;
-  if (separateNationalRate !== undefined && (taxableIncome <= 0 || adjustedTaxableIncome < 0)) {
+  if (usesSeparateTaxationSpecialRate(taxableIncome, adjustedTaxableIncome, separateNationalRate)) {
     incomeTaxRate = separateNationalRate;
-  } else if (adjustedTaxableIncome <= 1950000) incomeTaxRate = percent(5);
-  else if (adjustedTaxableIncome <= 3300000) incomeTaxRate = percent(10);
-  else if (adjustedTaxableIncome <= 6950000) incomeTaxRate = percent(20);
-  else if (adjustedTaxableIncome <= 9000000) incomeTaxRate = percent(23);
-  else if (adjustedTaxableIncome <= 18000000) incomeTaxRate = percent(33);
-  else if (adjustedTaxableIncome <= 40000000) incomeTaxRate = percent(40);
-  else incomeTaxRate = percent(45); // Over 40 million
+  } else {
+    const matchedBand = FURUSATO_SPECIAL_DEDUCTION_BANDS.find(
+      band => adjustedTaxableIncome <= band.maxAdjustedTaxableIncomeInclusive,
+    );
+    incomeTaxRate =
+      matchedBand?.incomeTaxRate ??
+      FURUSATO_SPECIAL_DEDUCTION_BANDS[FURUSATO_SPECIAL_DEDUCTION_BANDS.length - 1]!.incomeTaxRate;
+  }
 
-  // 附則第5条の6 read-replacement: fold the 復興特別所得税 factor into the ratio
-  const surtax = incomeTaxRate.times(RECONSTRUCTION_SURTAX_RATE);
-  const totalIncomeTaxRate = incomeTaxRate.plus(surtax);
-
-  return ONE_HUNDRED_PERCENT.minus(DONATION_BASIC_DEDUCTION_RATE).minus(totalIncomeTaxRate);
+  return computeSpecialDeductionRate(incomeTaxRate);
 }
 
 /**

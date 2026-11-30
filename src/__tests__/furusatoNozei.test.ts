@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../data/furusatoNozei';
 import {
   DEFAULT_PROVIDER,
   DEPENDENT_COVERAGE_ID,
@@ -80,6 +81,7 @@ describe('getFurusatoOutOfPocketCost and isHighOutOfPocketCost', () => {
       residenceTaxReduction: 76_400,
       oneStop: {
         eligible: true,
+        declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[2]!.ratio,
         residenceTaxDeclarationSpecialCredit: 19_605,
         municipalTaxCredit: 57_602,
         prefecturalTaxCredit: 38_401,
@@ -90,6 +92,7 @@ describe('getFurusatoOutOfPocketCost and isHighOutOfPocketCost', () => {
       limit: 50_000,
       oneStop: {
         eligible: true,
+        declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[1]!.ratio,
         residenceTaxDeclarationSpecialCredit: 5_000,
         municipalTaxCredit: 28_800,
         prefecturalTaxCredit: 19_200,

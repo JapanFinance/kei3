@@ -5480,17 +5480,30 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       // national income tax falls from 191,100 to 188,500 (a 2,600 net reduction), and residence
       // tax falls from 277,300 to 214,000 (a 63,300 net reduction).
       // Out-of-pocket cost is 69,000 − 63,300 − 2,600 = 3,100.
-      expect(result.furusatoNozei).toEqual({
+      expect(result.furusatoNozei).toMatchObject({
         limit: 69_000,
         incomeTaxReduction: 2_600,
         residenceTaxDonationBasicDeduction: 6_700,
         residenceTaxSpecialDeduction: 56_880,
         residenceTaxReduction: 63_300,
+        calculationBreakdown: {
+          residenceTaxableIncome: 2_407_000,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 560_000,
+          adjustedTaxableIncome: 1_797_000,
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 288_100,
+          maxSpecialDeduction: 57_620,
+          donationIncomeCeiling: 1_368_000,
+        },
         oneStop: {
           eligible: false,
           ineligibleReasons: ['reportedInvestmentIncome', 'foreignTaxCredit'],
         },
       });
+      expect(result.furusatoNozei.calculationBreakdown.specialDeductionRate.toPercent(3)).toBe(
+        '84.895%',
+      );
       expect(getFurusatoOutOfPocketCost(result.furusatoNozei)).toBe(3_100);
       expect(
         calculateTaxes(salaryInputs([{ ...foreignDividend(true), foreignTax: 0 }])).furusatoNozei

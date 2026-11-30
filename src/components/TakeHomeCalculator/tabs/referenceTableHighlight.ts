@@ -12,10 +12,15 @@
  * so the displayed rows and the highlighted row can never drift apart.
  */
 
+import {
+  DECLARATION_SPECIAL_CREDIT_RATIOS,
+  FURUSATO_SPECIAL_DEDUCTION_BANDS,
+} from '../../../data/furusatoNozei';
 import type { BasicDeductionTier } from '../../../data/nationalBasicDeduction';
 import { NATIONAL_INCOME_TAX_BRACKETS } from '../../../data/nationalIncomeTaxBrackets';
 import { RESIDENCE_TAX_BASIC_DEDUCTION_TIERS } from '../../../data/residenceTaxBasicDeduction';
 import { formatNumber } from '../../../utils/formatters';
+import { computeSpecialDeductionRate } from '../../../utils/residenceTax';
 
 // ── National income tax basic deduction (基礎控除) ─────────────────────────────────────────────
 
@@ -143,4 +148,55 @@ export const getEmploymentIncomeDeductionHighlightIndex = (
   const tierIdx = standardTiers.findIndex(tier => grossEmploymentIncome <= tier.grossMaxInclusive);
   // The final tier is the Infinity cap, so a positive gross always matches; guard defensively.
   return tierIdx === -1 ? standardTiers.length : tierIdx + 1;
+};
+
+// ── Furusato Nozei special deduction rate (特例控除割合 / 申告特例控除割合) ─────────────────────
+
+const formatMillions = (yen: number): string => `${yen / 1_000_000}M`;
+
+/**
+ * Displayed rows for the Furusato Nozei statutory rate table (`特例控除割合` and, when One-Stop
+ * is eligible, `申告特例控除割合`), derived directly from {@link FURUSATO_SPECIAL_DEDUCTION_BANDS}
+ * and {@link DECLARATION_SPECIAL_CREDIT_RATIOS}.
+ */
+export const buildFurusatoSpecialDeductionRateRows = (includeOneStopRatio: boolean): string[][] =>
+  FURUSATO_SPECIAL_DEDUCTION_BANDS.map((band, i, arr) => {
+    let range: string;
+    if (i === 0) {
+      range = `≤ ${formatMillions(band.maxAdjustedTaxableIncomeInclusive)}`;
+    } else if (!isFinite(band.maxAdjustedTaxableIncomeInclusive)) {
+      range = `> ${formatMillions(arr[i - 1]!.maxAdjustedTaxableIncomeInclusive)}`;
+    } else {
+      range = `${formatMillions(arr[i - 1]!.maxAdjustedTaxableIncomeInclusive)}–${formatMillions(band.maxAdjustedTaxableIncomeInclusive)}`;
+    }
+    const specialRate = computeSpecialDeductionRate(band.incomeTaxRate).toPercent(3);
+    if (!includeOneStopRatio) {
+      return [range, specialRate];
+    }
+    const declarationBand =
+      DECLARATION_SPECIAL_CREDIT_RATIOS.find(
+        d => band.maxAdjustedTaxableIncomeInclusive <= d.maxAdjustedTaxableIncomeInclusive,
+      ) ?? DECLARATION_SPECIAL_CREDIT_RATIOS[DECLARATION_SPECIAL_CREDIT_RATIOS.length - 1]!;
+    const isCapped = !isFinite(declarationBand.maxAdjustedTaxableIncomeInclusive);
+    return [range, specialRate, `${declarationBand.fractionLabel}${isCapped ? '*' : ''}`];
+  });
+
+/**
+ * Row index for the Furusato Nozei statutory rate table. Returns `undefined` when the
+ * separate-taxation fallback rate (74.685%) applies so no aggregate band row is highlighted.
+ *
+ * @param adjustedTaxableIncome 課税総所得金額 − 人的控除差調整額, in yen (may be `≤ 0`)
+ * @param isSeparateTaxationRate True when Local Tax Act Suppl. Art. 5-5(1)(v) fallback applied
+ */
+export const getFurusatoSpecialDeductionRateHighlightIndex = (
+  adjustedTaxableIncome: number,
+  isSeparateTaxationRate: boolean,
+): number | undefined => {
+  if (isSeparateTaxationRate) {
+    return undefined;
+  }
+  const idx = FURUSATO_SPECIAL_DEDUCTION_BANDS.findIndex(
+    band => adjustedTaxableIncome <= band.maxAdjustedTaxableIncomeInclusive,
+  );
+  return idx === -1 ? FURUSATO_SPECIAL_DEDUCTION_BANDS.length - 1 : idx;
 };

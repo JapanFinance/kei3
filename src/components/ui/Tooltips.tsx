@@ -56,7 +56,16 @@ const BaseTooltip: React.FC<BaseTooltipProps> = ({
   const handleClose = () => setOpen(false);
 
   const tooltipContent = (
-    <Box sx={{ maxWidth: 420, p: 1, fontSize: contentFontSize }}>
+    <Box
+      sx={{
+        maxWidth: 420,
+        maxHeight: '75vh',
+        overflowY: 'auto',
+        py: 1.5,
+        px: 2,
+        fontSize: contentFontSize,
+      }}
+    >
       {title && (
         <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
           {title}
@@ -125,6 +134,7 @@ const BaseTooltip: React.FC<BaseTooltipProps> = ({
         tooltip: {
           sx: {
             maxWidth: 420,
+            p: 0,
             bgcolor: 'background.paper',
             color: 'text.primary',
             border: '1px solid',

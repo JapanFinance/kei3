@@ -6,6 +6,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 
 import TakeHomeResultsDisplay from '../components/TakeHomeCalculator/TakeHomeResults';
+import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../data/furusatoNozei';
 import { theme } from '../theme';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
 import type { TakeHomeInputs, TakeHomeResults } from '../types/tax';
@@ -140,6 +141,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
         residenceTaxReduction: 76_400,
         oneStop: {
           eligible: true,
+          declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[2]!.ratio,
           residenceTaxDeclarationSpecialCredit: 19_605,
           municipalTaxCredit: 57_602,
           prefecturalTaxCredit: 38_401,
@@ -167,6 +169,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
         residenceTaxReduction: 40_000,
         oneStop: {
           eligible: true,
+          declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[1]!.ratio,
           residenceTaxDeclarationSpecialCredit: 5_000,
           municipalTaxCredit: 27_000,
           prefecturalTaxCredit: 18_000,
@@ -194,6 +197,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
         residenceTaxReduction: 40_000,
         oneStop: {
           eligible: true,
+          declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[1]!.ratio,
           residenceTaxDeclarationSpecialCredit: 5_000,
           municipalTaxCredit: 27_000,
           prefecturalTaxCredit: 18_000,

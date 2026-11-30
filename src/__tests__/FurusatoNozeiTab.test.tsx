@@ -6,7 +6,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
 import FurusatoNozeiTab from '../components/TakeHomeCalculator/tabs/FurusatoNozeiTab';
-import { percentTo } from '../data/rate';
+import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../data/furusatoNozei';
+import { percentTo, Rate } from '../data/rate';
 import type {
   ForeignTaxCreditResult,
   HighIncomeMinimumTaxResult,
@@ -458,7 +459,8 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     expect(
       screen.queryByRole('button', { name: /Gift Temporary Income Effect/ }),
     ).not.toBeInTheDocument();
-    expect(screen.getAllByText('¥0')).toHaveLength(2);
+    const giftRow = screen.getByText('Gift Temporary Income Effect').closest('tr')!;
+    expect(within(giftRow).getAllByText('¥0')).toHaveLength(2);
     expect(screen.queryByLabelText('Taxable temporary income warning')).not.toBeInTheDocument();
     expect(screen.queryByText('Income tax & surtax')).not.toBeInTheDocument();
 
@@ -493,7 +495,8 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     expect(
       screen.queryByRole('button', { name: /Gift Temporary Income Effect/ }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText('¥0')).toBeInTheDocument();
+    const giftRow = screen.getByText('Gift Temporary Income Effect').closest('tr')!;
+    expect(within(giftRow).getByText('¥0')).toBeInTheDocument();
     expect(screen.queryByText('≈ ¥0')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Taxable temporary income warning')).not.toBeInTheDocument();
   });
@@ -624,6 +627,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
         residenceTaxReduction: 76_400,
         oneStop: {
           eligible: true,
+          declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[2]!.ratio,
           residenceTaxDeclarationSpecialCredit: 19_605,
           municipalTaxCredit: 57_602,
           prefecturalTaxCredit: 38_401,
@@ -635,7 +639,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
   it('renders aligned desktop two-column table with One-Stop and Tax Return breakdowns and collapsible details', () => {
     render(<FurusatoNozeiTab results={makeEligibleBracketShiftResults()} />);
 
-    expect(screen.getByRole('columnheader', { name: /One-Stop/ })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /^One-Stop(?! Ratio)/ })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Tax Return/ })).toBeInTheDocument();
 
     const outOfPocketRows = screen.getAllByRole('rowheader', { name: 'Out-of-Pocket Cost' });
@@ -654,9 +658,11 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     expect(within(netBenefitRow).getByText('≈ ¥23,970')).toBeInTheDocument();
     expect(within(netBenefitRow).getByText('≈ ¥14,170')).toBeInTheDocument();
 
+    const residenceOverviewTooltip = screen.getByTitle('Residence Tax Reduction');
     expect(
-      screen.getByText(/Declaration Special Credit \(申告特例控除 — One-Stop only\):/),
+      within(residenceOverviewTooltip).getByText(/Declaration Special Credit \(申告特例控除\)/),
     ).toBeInTheDocument();
+    expect(within(residenceOverviewTooltip).getByText('(One-Stop only)')).toBeInTheDocument();
 
     const residenceToggle = screen.getByRole('button', { name: /Residence Tax Reduction/ });
     expect(residenceToggle).not.toHaveAttribute('aria-controls');
@@ -678,7 +684,9 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
       name: /Tax Return.*Cost: ¥11,800/,
       hidden: true,
     });
-    const table = screen.getByRole('columnheader', { name: /One-Stop/ }).closest('table')!;
+    const table = screen
+      .getByRole('columnheader', { name: /^One-Stop(?! Ratio)/ })
+      .closest('table')!;
     expect(oneStopBtn).toHaveAttribute('aria-pressed', 'true');
     expect(taxReturnBtn).toHaveAttribute('aria-pressed', 'false');
     expect(table).toHaveAttribute('data-mobile-method', 'oneStop');
@@ -697,6 +705,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
         residenceTaxReduction: 40_000,
         oneStop: {
           eligible: true,
+          declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[1]!.ratio,
           residenceTaxDeclarationSpecialCredit: 5_000,
           municipalTaxCredit: 27_000,
           prefecturalTaxCredit: 18_000,
@@ -717,10 +726,9 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     });
     expect(taxReturnBtn).toHaveAttribute('aria-pressed', 'true');
     expect(oneStopBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('columnheader', { name: /One-Stop/ }).closest('table')).toHaveAttribute(
-      'data-mobile-method',
-      'taxReturn',
-    );
+    expect(
+      screen.getByRole('columnheader', { name: /^One-Stop(?! Ratio)/ }).closest('table'),
+    ).toHaveAttribute('data-mobile-method', 'taxReturn');
   });
 
   it('disables the One-Stop column and toggle option with tooltip triggers when One-Stop is unavailable', () => {
@@ -740,7 +748,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
 
     render(<FurusatoNozeiTab results={results} />);
 
-    const oneStopHeader = screen.getByRole('columnheader', { name: /One-Stop/ });
+    const oneStopHeader = screen.getByRole('columnheader', { name: /^One-Stop(?! Ratio)/ });
     expect(oneStopHeader).toBeInTheDocument();
     expect(within(oneStopHeader).getByText('Unavailable')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Tax Return/ })).toBeInTheDocument();
@@ -757,10 +765,9 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     });
     expect(oneStopBtn).toBeDisabled();
     expect(taxReturnBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('columnheader', { name: /One-Stop/ }).closest('table')).toHaveAttribute(
-      'data-mobile-method',
-      'taxReturn',
-    );
+    expect(
+      screen.getByRole('columnheader', { name: /^One-Stop(?! Ratio)/ }).closest('table'),
+    ).toHaveAttribute('data-mobile-method', 'taxReturn');
 
     const oneStopTooltip = screen.getAllByLabelText('One-Stop Exception system info')[0]!;
     expect(within(oneStopTooltip).getByText(/Detected filing triggers:/)).toBeInTheDocument();
@@ -777,6 +784,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
         residenceTaxReduction: 40_000,
         oneStop: {
           eligible: true,
+          declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[1]!.ratio,
           residenceTaxDeclarationSpecialCredit: 5_000,
           municipalTaxCredit: 27_000,
           prefecturalTaxCredit: 18_000,
@@ -804,6 +812,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
         residenceTaxReduction: 40_000,
         oneStop: {
           eligible: true,
+          declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[1]!.ratio,
           residenceTaxDeclarationSpecialCredit: 5_000,
           municipalTaxCredit: 27_000,
           prefecturalTaxCredit: 18_000,
@@ -840,5 +849,218 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     const defaultTheme = createTheme();
     expect(getComputedStyle(municipalLabel).color).toBe(defaultTheme.palette.text.secondary);
     expect(getComputedStyle(prefecturalLabel).color).toBe(defaultTheme.palette.text.secondary);
+  });
+});
+
+describe('FurusatoResidenceTaxCalculationTooltip', () => {
+  it('renders adjusted taxable income, highlighted rate table, 20% cap, One-Stop ratio, and Chiyoda link', () => {
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 77_000,
+        incomeTaxReduction: 7_600,
+        residenceTaxDonationBasicDeduction: 7_500,
+        residenceTaxSpecialDeduction: 59_800,
+        residenceTaxReduction: 67_300,
+        calculationBreakdown: {
+          residenceTaxableIncome: 3_150_000,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 190_000,
+          adjustedTaxableIncome: 2_910_000,
+          specialDeductionRate: percentTo(3)(79.79),
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 310_000,
+          maxSpecialDeduction: 62_000,
+          donationIncomeCeiling: 945_000,
+        },
+        oneStop: {
+          eligible: true,
+          declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[1]!.ratio,
+          residenceTaxDeclarationSpecialCredit: 7_652,
+          municipalTaxCredit: 44_972,
+          prefecturalTaxCredit: 29_980,
+          residenceTaxReduction: 74_900,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+    expect(within(calcTooltip).getByText('¥3,150,000')).toBeInTheDocument();
+    expect(within(calcTooltip).getByText('-¥50,000')).toBeInTheDocument();
+    expect(within(calcTooltip).getByText('Basic deduction adjustment')).toBeInTheDocument();
+    expect(within(calcTooltip).getByText('基礎控除 − ¥480,000')).toBeInTheDocument();
+    expect(within(calcTooltip).getByText('-¥190,000')).toBeInTheDocument();
+    expect(within(calcTooltip).getByText('¥2,910,000')).toBeInTheDocument();
+
+    expect(within(calcTooltip).getByText('(申告特例控除割合)')).toBeInTheDocument();
+    const highlightedRow = within(calcTooltip).getByText('1.95M–3.3M').closest('tr')!;
+    expect(highlightedRow).toHaveAttribute('aria-current', 'true');
+
+    expect(
+      within(calcTooltip).getByText(/20% cap \(20% × ¥310,000 所得割\): ¥62,000/),
+    ).toBeInTheDocument();
+    expect(
+      within(calcTooltip).getByText(
+        /Donation ceiling \(30% × total net income, 総所得金額等\): ¥945,000/,
+      ),
+    ).toBeInTheDocument();
+    expect(within(calcTooltip).getAllByText(/10\.21\/79\.79/)).toHaveLength(2);
+    expect(within(calcTooltip).queryByText(/≈/)).not.toBeInTheDocument();
+    expect(
+      within(calcTooltip).getByRole('link', {
+        name: /ふるさと納税の制度と申告手続き \(Chiyoda Ward\)/,
+      }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.city.chiyoda.lg.jp/koho/kurashi/zekin/juminze/furusatonozei-seido-shinkoku.html',
+    );
+  });
+
+  it('omits One-Stop column and basic deduction adjustment when ineligible and adjustment is 0', () => {
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 200_000,
+        incomeTaxReduction: 40_000,
+        residenceTaxDonationBasicDeduction: 19_800,
+        residenceTaxSpecialDeduction: 137_800,
+        residenceTaxReduction: 157_600,
+        calculationBreakdown: {
+          residenceTaxableIncome: 5_000_000,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 0,
+          adjustedTaxableIncome: 4_950_000,
+          specialDeductionRate: percentTo(3)(69.58),
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 700_000,
+          maxSpecialDeduction: 140_000,
+          donationIncomeCeiling: 1_500_000,
+        },
+        oneStop: {
+          eligible: false,
+          ineligibleReasons: ['businessOrMiscIncome'],
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+    expect(within(calcTooltip).queryByText(/Basic deduction adjustment/)).not.toBeInTheDocument();
+    expect(within(calcTooltip).queryByText('(申告特例控除割合)')).not.toBeInTheDocument();
+    expect(
+      within(calcTooltip).queryByText(/Declaration Special Credit \(申告特例控除\)/),
+    ).not.toBeInTheDocument();
+    const highlightedRow = within(calcTooltip).getByText('3.3M–6.95M').closest('tr')!;
+    expect(highlightedRow).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('shows separate-taxation 74.685% note and suppresses aggregate row highlighting when applicable', () => {
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 50_000,
+        incomeTaxReduction: 7_300,
+        residenceTaxDonationBasicDeduction: 4_800,
+        residenceTaxSpecialDeduction: 35_850,
+        residenceTaxReduction: 40_650,
+        calculationBreakdown: {
+          residenceTaxableIncome: 0,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 0,
+          adjustedTaxableIncome: -50_000,
+          specialDeductionRate: percentTo(3)(74.685),
+          isSeparateTaxationRate: true,
+          residenceTaxIncomeBasedForCap: 200_000,
+          maxSpecialDeduction: 40_000,
+          donationIncomeCeiling: 1_200_000,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+    expect(within(calcTooltip).getByText(/statutory separate-taxation rate/i)).toBeInTheDocument();
+    expect(within(calcTooltip).getAllByText(/74\.685%/).length).toBeGreaterThanOrEqual(1);
+    const rows = within(calcTooltip).getAllByRole('row');
+    for (const row of rows) {
+      expect(row).not.toHaveAttribute('aria-current', 'true');
+    }
+  });
+
+  it('handles limits below ¥2,000 without negative steps or 0.000% One-Stop ratio fallback', () => {
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 1_000,
+        incomeTaxReduction: 0,
+        residenceTaxDonationBasicDeduction: 0,
+        residenceTaxSpecialDeduction: 0,
+        residenceTaxReduction: 0,
+        calculationBreakdown: {
+          residenceTaxableIncome: 5_000,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 0,
+          adjustedTaxableIncome: -45_000,
+          specialDeductionRate: percentTo(3)(84.895),
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 500,
+          maxSpecialDeduction: 100,
+          donationIncomeCeiling: 1_500,
+        },
+        oneStop: {
+          eligible: true,
+          declarationSpecialCreditRatio: Rate.ZERO,
+          residenceTaxDeclarationSpecialCredit: 0,
+          municipalTaxCredit: 0,
+          prefecturalTaxCredit: 0,
+          residenceTaxReduction: 0,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+    expect(within(calcTooltip).getByText('Deductible Donation')).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/max\(¥1,000 − ¥2,000, ¥0\)/)).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/10% × ¥0/)).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/min\(¥0, ¥100\)/)).toBeInTheDocument();
+    expect(
+      within(calcTooltip).getByText(/\(no deductible donation above ¥2,000\)/),
+    ).toBeInTheDocument();
+    expect(within(calcTooltip).queryByText(/0\.000%/)).not.toBeInTheDocument();
+  });
+
+  it('uses Rate.ceilOn for uncapped special deduction so fractional yen round up without spurious split note', () => {
+    // ¥56,000 × 84.895% = 47,541.2 -> ceilOn gives ¥47,542 (Math.round would give ¥47,541).
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 58_000,
+        incomeTaxReduction: 2_900,
+        residenceTaxDonationBasicDeduction: 5_600,
+        residenceTaxSpecialDeduction: 47_542,
+        residenceTaxReduction: 53_100,
+        calculationBreakdown: {
+          residenceTaxableIncome: 2_407_000,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 560_000,
+          adjustedTaxableIncome: 1_797_000,
+          specialDeductionRate: percentTo(3)(84.895),
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 238_100,
+          maxSpecialDeduction: 47_620,
+          donationIncomeCeiling: 1_068_000,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+    expect(within(calcTooltip).getByText(/¥56,000 × 84\.895% = ¥47,542/)).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/min\(¥47,542, ¥47,620\)/)).toBeInTheDocument();
+    expect(
+      within(calcTooltip).queryByText(/rounded up for municipal\/prefectural split/),
+    ).not.toBeInTheDocument();
   });
 });

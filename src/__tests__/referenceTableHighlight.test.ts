@@ -9,9 +9,11 @@ import {
   getResidenceBasicDeductionHighlightIndex,
   getNationalIncomeTaxBracketHighlightIndex,
   getEmploymentIncomeDeductionHighlightIndex,
+  getFurusatoSpecialDeductionRateHighlightIndex,
   buildNationalBasicDeductionRows,
   buildResidenceBasicDeductionRows,
   buildNationalIncomeTaxBracketRows,
+  buildFurusatoSpecialDeductionRateRows,
 } from '../components/TakeHomeCalculator/tabs/referenceTableHighlight';
 import { getNationalBasicDeductionTiers } from '../data/nationalBasicDeduction';
 import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDeduction';
@@ -239,5 +241,53 @@ describe('table ↔ highlight consistency', () => {
         rows[idx]?.[1],
       );
     }
+  });
+});
+
+describe('buildFurusatoSpecialDeductionRateRows and highlight', () => {
+  it('renders the 7 statutory 特例控除割合 rows without One-Stop column', () => {
+    expect(buildFurusatoSpecialDeductionRateRows(false)).toEqual([
+      ['≤ 1.95M', '84.895%'],
+      ['1.95M–3.3M', '79.79%'],
+      ['3.3M–6.95M', '69.58%'],
+      ['6.95M–9M', '66.517%'],
+      ['9M–18M', '56.307%'],
+      ['18M–40M', '49.16%'],
+      ['> 40M', '44.055%'],
+    ]);
+  });
+
+  it('includes the capped 申告特例控除割合 column with exact statutory fractions when One-Stop is enabled', () => {
+    expect(buildFurusatoSpecialDeductionRateRows(true)).toEqual([
+      ['≤ 1.95M', '84.895%', '5.105/84.895'],
+      ['1.95M–3.3M', '79.79%', '10.21/79.79'],
+      ['3.3M–6.95M', '69.58%', '20.42/69.58'],
+      ['6.95M–9M', '66.517%', '23.483/66.517'],
+      ['9M–18M', '56.307%', '33.693/56.307*'],
+      ['18M–40M', '49.16%', '33.693/56.307*'],
+      ['> 40M', '44.055%', '33.693/56.307*'],
+    ]);
+  });
+
+  it('highlights the matching band across all inclusive boundaries including <= 0', () => {
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(-50_000, false)).toBe(0);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(0, false)).toBe(0);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(1_950_000, false)).toBe(0);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(1_950_001, false)).toBe(1);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(3_300_000, false)).toBe(1);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(3_300_001, false)).toBe(2);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(6_950_000, false)).toBe(2);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(6_950_001, false)).toBe(3);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(9_000_000, false)).toBe(3);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(9_000_001, false)).toBe(4);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(18_000_000, false)).toBe(4);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(18_000_001, false)).toBe(5);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(40_000_000, false)).toBe(5);
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(40_000_001, false)).toBe(6);
+  });
+
+  it('returns undefined when separate-taxation fallback rate applies', () => {
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(0, true)).toBeUndefined();
+    expect(getFurusatoSpecialDeductionRateHighlightIndex(-200_000, true)).toBeUndefined();
   });
 });
