@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import FurusatoNozeiTab from '../components/TakeHomeCalculator/tabs/FurusatoNozeiTab';
 import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../data/furusatoNozei';
-import { percentTo } from '../data/rate';
+import { percentTo, Rate } from '../data/rate';
 import type {
   ForeignTaxCreditResult,
   HighIncomeMinimumTaxResult,
@@ -903,7 +903,7 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     ).toBeInTheDocument();
     expect(
       within(calcTooltip).getByText(
-        /Donation ceiling \(30% × total residence taxable income\): ¥945,000/,
+        /Donation ceiling \(30% × total net income, 総所得金額等\): ¥945,000/,
       ),
     ).toBeInTheDocument();
     expect(within(calcTooltip).getAllByText(/10\.21\/79\.79/)).toHaveLength(2);
@@ -989,5 +989,48 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     for (const row of rows) {
       expect(row).not.toHaveAttribute('aria-current', 'true');
     }
+  });
+
+  it('handles limits below ¥2,000 without negative steps or 0.000% One-Stop ratio fallback', () => {
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 1_000,
+        incomeTaxReduction: 0,
+        residenceTaxDonationBasicDeduction: 0,
+        residenceTaxSpecialDeduction: 0,
+        residenceTaxReduction: 0,
+        calculationBreakdown: {
+          residenceTaxableIncome: 5_000,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 0,
+          adjustedTaxableIncome: -45_000,
+          specialDeductionRate: percentTo(3)(84.895),
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 500,
+          maxSpecialDeduction: 100,
+          donationIncomeCeiling: 1_500,
+        },
+        oneStop: {
+          eligible: true,
+          declarationSpecialCreditRatio: Rate.ZERO,
+          residenceTaxDeclarationSpecialCredit: 0,
+          municipalTaxCredit: 0,
+          prefecturalTaxCredit: 0,
+          residenceTaxReduction: 0,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+    expect(within(calcTooltip).getByText('Deductible Donation')).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/max\(¥1,000 − ¥2,000, ¥0\)/)).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/10% × ¥0/)).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/min\(¥0, ¥100\)/)).toBeInTheDocument();
+    expect(
+      within(calcTooltip).getByText(/\(no deductible donation above ¥2,000\)/),
+    ).toBeInTheDocument();
+    expect(within(calcTooltip).queryByText(/0\.000%/)).not.toBeInTheDocument();
   });
 });

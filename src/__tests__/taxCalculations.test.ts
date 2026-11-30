@@ -5494,7 +5494,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
           isSeparateTaxationRate: false,
           residenceTaxIncomeBasedForCap: 288_100,
           maxSpecialDeduction: 57_620,
-          donationIncomeCeiling: 1_022_100,
+          donationIncomeCeiling: 1_368_000,
         },
         oneStop: {
           eligible: false,

@@ -668,19 +668,19 @@ const ZERO_FURUSATO_ONE_STOP_RESIDENCE_CREDIT: FurusatoOneStopResidenceCreditDet
  * Intermediate parameters used to compute Furusato Nozei deduction caps and residence tax credits.
  */
 interface FurusatoCapParameters {
-  totalResidenceTaxableIncome: number;
   specialDeductionRate: Rate;
   /**
-   * Statutory ceiling on eligible donations based on residence taxable income (30% of total taxable income).
+   * Statutory ceiling on eligible donations (30% of 総所得金額等).
    *
-   * Statutory basis: 地方税法第37条の2第1項第1号 (市町村民税) and 第314条の7第1項第1号 (道府県民税).
+   * Statutory basis: 地方税法第37条の2第1項第1号 (道府県民税) and 第314条の7第1項第1号 (市町村民税),
+   * read with 附則第33条の2第3項第4号 and 第35条の2の2第4項 for 申告分離課税 listed investment income.
    * Total donations eligible for the residence tax credit are capped at 30% of 総所得金額等.
    */
   donationIncomeCeiling: number;
   /**
    * Maximum allowable special deduction (20% of 所得割額).
    *
-   * Statutory basis: 地方税法第37条の2第2項 (市町村民税) and 第314条の7第2項 (道府県民税).
+   * Statutory basis: 地方税法第37条の2第2項 (道府県民税) and 第314条の7第2項 (市町村民税).
    * The special deduction (特例控除額) cannot exceed 20% of the taxpayer's 所得割 amount.
    */
   maxSpecialDeduction: number;
@@ -699,6 +699,7 @@ function getFurusatoCapParameters(
   residenceTaxDetailsForCap: ResidenceTaxDetails,
   year: number,
   nationalBasicDeduction: number,
+  totalNetIncome: number,
 ): FurusatoCapParameters | undefined {
   const residenceSeparate = residenceTaxDetailsForCap.separate;
   const residenceSeparateTaxableIncome = residenceSeparate
@@ -747,14 +748,20 @@ function getFurusatoCapParameters(
   );
 
   // Statutory ceiling: donations eligible for the residence tax deduction cannot exceed 30% of
-  // total residence taxable income (地方税法第37条の2第1項第1号, 第314条の7第1項第1号).
-  const donationIncomeCeiling = FURUSATO_INCOME_CEILING_RATE.taxOn(totalResidenceTaxableIncome);
+  // 総所得金額等 (地方税法第37条の2第1項第1号, 第314条の7第1項第1号; 附則第33条の2第3項第4号,
+  // 第35条の2の2第4項 for 申告分離課税 listed investment income).
+  // Note: kei3 currently uses the same `totalNetIncome` for both national income tax and residence
+  // tax because none of the modeled income streams diverge between the two (from 2023 onward,
+  // listed investment taxation methods are unified). If separately taxed retirement income
+  // (分離課税の退職所得, 地方税法第50条の2・第328条) or unlisted small-dividend 申告不要
+  // (措法第8条の5) are added later, residence tax 総所得金額等 will differ and must be passed
+  // separately here.
+  const donationIncomeCeiling = FURUSATO_INCOME_CEILING_RATE.taxOn(Math.max(0, totalNetIncome));
   const maxSpecialDeduction = FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE.taxOn(
     residentTaxAmountForIncomePortion,
   );
 
   return {
-    totalResidenceTaxableIncome,
     specialDeductionRate,
     donationIncomeCeiling,
     maxSpecialDeduction,
@@ -847,12 +854,18 @@ export function calculateFurusatoOneStopResidenceCredit(
   residenceTaxDetailsForCap: ResidenceTaxDetails,
   year: number,
   nationalBasicDeduction: number,
+  totalNetIncome: number,
 ): FurusatoOneStopResidenceCreditDetails {
   if (donationAmount <= FURUSATO_OUT_OF_POCKET_COST) {
     return ZERO_FURUSATO_ONE_STOP_RESIDENCE_CREDIT;
   }
 
-  const params = getFurusatoCapParameters(residenceTaxDetailsForCap, year, nationalBasicDeduction);
+  const params = getFurusatoCapParameters(
+    residenceTaxDetailsForCap,
+    year,
+    nationalBasicDeduction,
+    totalNetIncome,
+  );
   if (!params) {
     return ZERO_FURUSATO_ONE_STOP_RESIDENCE_CREDIT;
   }
@@ -894,12 +907,18 @@ export function calculateFurusatoResidenceCredit(
   residenceTaxDetailsForCap: ResidenceTaxDetails,
   year: number,
   nationalBasicDeduction: number,
+  totalNetIncome: number,
 ): FurusatoResidenceCreditDetails {
   if (donationAmount <= FURUSATO_OUT_OF_POCKET_COST) {
     return ZERO_FURUSATO_RESIDENCE_CREDIT;
   }
 
-  const params = getFurusatoCapParameters(residenceTaxDetailsForCap, year, nationalBasicDeduction);
+  const params = getFurusatoCapParameters(
+    residenceTaxDetailsForCap,
+    year,
+    nationalBasicDeduction,
+    totalNetIncome,
+  );
   if (!params) {
     return ZERO_FURUSATO_RESIDENCE_CREDIT;
   }
@@ -919,6 +938,7 @@ export function calculateFurusatoLimit(
   taxableIncomeForNationalIncomeTax: number,
   residenceTaxDetailsForCap: ResidenceTaxDetails,
   nationalBasicDeduction: number,
+  totalNetIncome: number,
   reported?: { nationalTaxable: SeparateNetIncome; year: number },
 ): FurusatoLimitDetails {
   const nationalClasses: IncomeClassAmounts = {
@@ -942,6 +962,7 @@ export function calculateFurusatoLimit(
     residenceTaxDetailsForCap,
     reported?.year ?? DEFAULT_INCOME_YEAR,
     nationalBasicDeduction,
+    totalNetIncome,
   );
   if (!params) {
     return noLimit;

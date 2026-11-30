@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 import React from 'react';
 
 import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../../../data/furusatoNozei';
+import { Rate } from '../../../data/rate';
 import type { FurusatoNozeiDetails } from '../../../types/tax';
 import { formatJPY } from '../../../utils/formatters';
 import { FURUSATO_OUT_OF_POCKET_COST } from '../../../utils/residenceTax';
@@ -71,11 +72,15 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
   const uncappedSpecialDeduction = Math.round(
     deductibleDonation * breakdown.specialDeductionRate.toDecimal(),
   );
-  const declarationFractionLabel = isOneStopEligible
-    ? (DECLARATION_SPECIAL_CREDIT_RATIOS.find(band =>
-        band.ratio.equals(oneStop.declarationSpecialCreditRatio),
-      )?.fractionLabel ?? oneStop.declarationSpecialCreditRatio.toPercent(3))
-    : undefined;
+  const specialDeductionDiffersFromMin =
+    furusatoNozei.residenceTaxSpecialDeduction !==
+    Math.min(uncappedSpecialDeduction, breakdown.maxSpecialDeduction);
+  const declarationFractionLabel =
+    isOneStopEligible && !oneStop.declarationSpecialCreditRatio.equals(Rate.ZERO)
+      ? (DECLARATION_SPECIAL_CREDIT_RATIOS.find(band =>
+          band.ratio.equals(oneStop.declarationSpecialCreditRatio),
+        )?.fractionLabel ?? oneStop.declarationSpecialCreditRatio.toPercent(3))
+      : undefined;
 
   return (
     <DetailedTooltip
@@ -86,47 +91,42 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
         <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
           1. Adjusted Taxable Income
         </Typography>
-        <table
-          style={{
+        <Box
+          component="table"
+          sx={{
             width: '100%',
             borderCollapse: 'collapse',
             fontSize: '0.85rem',
             fontVariantNumeric: 'tabular-nums',
-            marginBottom: 8,
+            mb: 1,
+            '& td': { py: '2px', px: 0 },
+            '& td:first-of-type': { pr: 1 },
+            '& td:last-of-type': { textAlign: 'right', whiteSpace: 'nowrap' },
           }}
         >
           <tbody>
             <tr>
-              <td style={{ padding: '2px 8px 2px 0' }}>
-                {renderStackedLabel('Residence taxable income', '課税総所得金額')}
-              </td>
-              <td style={{ padding: '2px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                {formatJPY(breakdown.residenceTaxableIncome)}
-              </td>
+              <td>{renderStackedLabel('Residence taxable income', '課税総所得金額')}</td>
+              <td>{formatJPY(breakdown.residenceTaxableIncome)}</td>
             </tr>
             <tr>
-              <td style={{ padding: '2px 8px 2px 0' }}>
-                {renderStackedLabel('Personal deduction difference', '人的控除額の差')}
-              </td>
-              <td style={{ padding: '2px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                {formatSubtracted(breakdown.personalDeductionDifference)}
-              </td>
+              <td>{renderStackedLabel('Personal deduction difference', '人的控除額の差')}</td>
+              <td>{formatSubtracted(breakdown.personalDeductionDifference)}</td>
             </tr>
             {breakdown.basicDeductionAdjustment > 0 && (
               <tr>
-                <td style={{ padding: '2px 8px 2px 0' }}>
-                  {renderStackedLabel('Basic deduction adjustment', '基礎控除 − ¥480,000')}
-                </td>
-                <td style={{ padding: '2px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  {formatSubtracted(breakdown.basicDeductionAdjustment)}
-                </td>
+                <td>{renderStackedLabel('Basic deduction adjustment', '基礎控除 − ¥480,000')}</td>
+                <td>{formatSubtracted(breakdown.basicDeductionAdjustment)}</td>
               </tr>
             )}
-            <Box component="tr" sx={{ borderTop: '1px solid', borderColor: 'divider' }}>
-              <td style={{ padding: '4px 8px 4px 0', fontWeight: 600 }}>
+            <Box
+              component="tr"
+              sx={{ borderTop: '1px solid', borderColor: 'divider', '& td': { py: '4px' } }}
+            >
+              <Box component="td" sx={{ fontWeight: 600 }}>
                 Adjusted taxable income:
-              </td>
-              <td style={{ padding: '4px 0', textAlign: 'right', whiteSpace: 'nowrap' }}>
+              </Box>
+              <td>
                 <Box
                   component="span"
                   sx={
@@ -146,7 +146,7 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
               </td>
             </Box>
           </tbody>
-        </table>
+        </Box>
 
         <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
           2. Statutory Rate Lookup
@@ -157,8 +157,9 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
               Aggregate taxable income is ¥0 or offset by the personal deduction difference
               adjustment while investment income is reported under separate taxation (申告分離課税),
               so the statutory separate-taxation rate{' '}
-              <strong>{breakdown.specialDeductionRate.toPercent(3)}</strong> (90% − 15% × 1.021)
-              applies instead of the aggregate table below.
+              <strong>{breakdown.specialDeductionRate.toPercent(3)}</strong> (90% −
+              separate-taxation income tax rate × 1.021) applies instead of the aggregate table
+              below.
             </Typography>
           </Box>
         )}
@@ -176,7 +177,8 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
             Upper bounds inclusive.
           </Typography>
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-            特例控除割合 = 90% − (income tax rate × 1.021).
+            特例控除割合 = 90% − (income tax rate × 1.021, including 2.1% reconstruction surtax /
+            復興特別所得税).
           </Typography>
           {isOneStopEligible && (
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
@@ -192,14 +194,23 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
         <Box sx={{ p: 1, bgcolor: 'action.hover', borderRadius: 1 }}>
           <Typography variant="body2" sx={{ fontSize: '0.85rem', mb: 0.75 }}>
             <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>
-              Basic Deduction (基本控除)
+              Deductible Donation
             </Box>
-            10% × ({formatJPY(eligibleDonation)} − ¥2,000) ={' '}
-            <strong>{formatJPY(furusatoNozei.residenceTaxDonationBasicDeduction)}</strong>
+            {eligibleDonation >= FURUSATO_OUT_OF_POCKET_COST
+              ? `${formatJPY(eligibleDonation)} − ¥2,000 = `
+              : `max(${formatJPY(eligibleDonation)} − ¥2,000, ¥0) = `}
+            <strong>{formatJPY(deductibleDonation)}</strong>
             <Box component="span" sx={{ display: 'block', color: 'text.secondary' }}>
-              Donation ceiling (30% × total residence taxable income):{' '}
+              Donation ceiling (30% × total net income, 総所得金額等):{' '}
               {formatJPY(breakdown.donationIncomeCeiling)}
             </Box>
+          </Typography>
+          <Typography variant="body2" sx={{ fontSize: '0.85rem', mb: 0.75 }}>
+            <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>
+              Basic Deduction (基本控除)
+            </Box>
+            10% × {formatJPY(deductibleDonation)} ={' '}
+            <strong>{formatJPY(furusatoNozei.residenceTaxDonationBasicDeduction)}</strong>
           </Typography>
           <Typography
             variant="body2"
@@ -208,15 +219,24 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
             <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>
               Special Deduction (特例控除)
             </Box>
-            ({formatJPY(deductibleDonation)} × {breakdown.specialDeductionRate.toPercent(3)}) ={' '}
+            {formatJPY(deductibleDonation)} × {breakdown.specialDeductionRate.toPercent(3)} ={' '}
             {formatJPY(uncappedSpecialDeduction)}
             <Box component="span" sx={{ display: 'block', color: 'text.secondary' }}>
               20% cap (20% × {formatJPY(breakdown.residenceTaxIncomeBasedForCap)} 所得割):{' '}
               {formatJPY(breakdown.maxSpecialDeduction)}
             </Box>
             <Box component="span" sx={{ display: 'block' }}>
-              Applied credit (municipal + prefectural, each ceiled to ¥1):{' '}
+              Applied credit: min({formatJPY(uncappedSpecialDeduction)},{' '}
+              {formatJPY(breakdown.maxSpecialDeduction)}) ={' '}
               <strong>{formatJPY(furusatoNozei.residenceTaxSpecialDeduction)}</strong>
+              {specialDeductionDiffersFromMin && (
+                <>
+                  {' '}
+                  <Box component="span" sx={{ color: 'text.secondary' }}>
+                    (rounded up for municipal/prefectural split)
+                  </Box>
+                </>
+              )}
             </Box>
           </Typography>
           {isOneStopEligible && (
@@ -224,8 +244,19 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
               <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>
                 Declaration Special Credit (申告特例控除 — One-Stop only)
               </Box>
-              特例控除 × 申告特例控除割合 ({declarationFractionLabel}, per side ceiled to ¥1) ={' '}
-              <strong>{formatJPY(oneStop.residenceTaxDeclarationSpecialCredit)}</strong>
+              {declarationFractionLabel ? (
+                <>
+                  特例控除 × 申告特例控除割合 ({declarationFractionLabel}) ={' '}
+                  <strong>{formatJPY(oneStop.residenceTaxDeclarationSpecialCredit)}</strong>
+                </>
+              ) : (
+                <>
+                  <strong>{formatJPY(oneStop.residenceTaxDeclarationSpecialCredit)}</strong>{' '}
+                  <Box component="span" sx={{ color: 'text.secondary' }}>
+                    (no deductible donation above ¥2,000)
+                  </Box>
+                </>
+              )}
             </Typography>
           )}
         </Box>

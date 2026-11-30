@@ -1469,6 +1469,7 @@ export const calculateTaxes = (inputs: TakeHomeInputs): TakeHomeResults => {
           preCreditResidenceTax,
           incomeYear,
           nationalIncomeTaxBasicDeduction,
+          netIncome,
         )
       : undefined;
   const furusatoCreditsApplicable =
@@ -1544,6 +1545,7 @@ export const calculateTaxes = (inputs: TakeHomeInputs): TakeHomeResults => {
       nationalTaxableClasses.aggregate,
       preCreditResidenceTax,
       nationalIncomeTaxBasicDeduction,
+      netIncome,
       hasSeparateReportedInvestment
         ? {
             nationalTaxable: {
@@ -1623,6 +1625,7 @@ export const calculateTaxes = (inputs: TakeHomeInputs): TakeHomeResults => {
           preCreditResidenceTax,
           incomeYear,
           nationalIncomeTaxBasicDeduction,
+          netIncome,
         );
         const oneStopResidenceTax = calculateResidenceTax(
           netIncome,
