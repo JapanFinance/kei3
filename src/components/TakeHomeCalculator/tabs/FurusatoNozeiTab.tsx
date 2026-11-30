@@ -855,7 +855,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
           border: 1,
           borderColor: 'divider',
           borderRadius: 2,
-          bgcolor: theme => alpha(theme.palette.action.hover, 0.35),
+          bgcolor: 'background.paper',
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
@@ -868,7 +868,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
             step={1_000}
             shiftStep={10_000}
             min={0}
-            sx={{ flex: '1 1 160px', minWidth: 140, bgcolor: 'background.paper', borderRadius: 1 }}
+            sx={{ flex: '1 1 160px', minWidth: 140 }}
           />
           {isCustomDonation && (
             <Button
@@ -1008,7 +1008,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
                       ` Auto-estimate: ≈ ${formatJPY(autoGiftEstimate.estimatedEconomicBenefit)} (${combinedPct}).`}
                   </>
                 }
-                sx={{ width: '100%', bgcolor: 'background.paper', borderRadius: 1 }}
+                sx={{ width: '100%' }}
               />
             </Box>
           </Collapse>
