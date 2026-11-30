@@ -181,8 +181,7 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
           Upper bounds inclusive.
         </Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-          特例控除割合 = 90% − (income tax rate × 1.021, including 2.1% reconstruction surtax /
-          復興特別所得税).
+          特例控除割合 = 90% − (income tax rate × 1.021, including 2.1% reconstruction surtax).
         </Typography>
         {isOneStopEligible && (
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
