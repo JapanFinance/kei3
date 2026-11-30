@@ -1030,4 +1030,37 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     ).toBeInTheDocument();
     expect(within(calcTooltip).queryByText(/0\.000%/)).not.toBeInTheDocument();
   });
+
+  it('uses Rate.ceilOn for uncapped special deduction so fractional yen round up without spurious split note', () => {
+    // ¥56,000 × 84.895% = 47,541.2 -> ceilOn gives ¥47,542 (Math.round would give ¥47,541).
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 58_000,
+        incomeTaxReduction: 2_900,
+        residenceTaxDonationBasicDeduction: 5_600,
+        residenceTaxSpecialDeduction: 47_542,
+        residenceTaxReduction: 53_100,
+        calculationBreakdown: {
+          residenceTaxableIncome: 2_407_000,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 560_000,
+          adjustedTaxableIncome: 1_797_000,
+          specialDeductionRate: percentTo(3)(84.895),
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 238_100,
+          maxSpecialDeduction: 47_620,
+          donationIncomeCeiling: 1_068_000,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+    expect(within(calcTooltip).getByText(/¥56,000 × 84\.895% = ¥47,542/)).toBeInTheDocument();
+    expect(within(calcTooltip).getByText(/min\(¥47,542, ¥47,620\)/)).toBeInTheDocument();
+    expect(
+      within(calcTooltip).queryByText(/rounded up for municipal\/prefectural split/),
+    ).not.toBeInTheDocument();
+  });
 });
