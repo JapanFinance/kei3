@@ -7,7 +7,7 @@ import { DEFAULT_PROVIDER } from '../types/healthInsurance';
 import type { FurusatoNozeiDetails } from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import {
-  estimateFurusatoTemporaryIncome,
+  calculateFurusatoTemporaryIncome,
   getFurusatoOneStopOutOfPocketCost,
   getFurusatoOutOfPocketCost,
 } from '../utils/furusatoNozei';
@@ -1128,9 +1128,9 @@ describe('calculateFurusatoNozeiLimit', () => {
       });
 
       const baseline = calculateTaxes(baseSalaryInputs(5_000_000));
-      const giftBenefit = estimateFurusatoTemporaryIncome(
+      const giftBenefit = calculateFurusatoTemporaryIncome(
         baseline.furusatoNozei.limit,
-      ).estimatedEconomicBenefit;
+      ).economicBenefit;
       const oneYenNetTempIncome = calculateTaxes({
         ...baseSalaryInputs(5_000_000),
         temporaryIncome: 500_001 - giftBenefit,

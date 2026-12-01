@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ThemeProvider } from '@mui/material/styles';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 
 import TakeHomeResultsDisplay from '../components/TakeHomeCalculator/TakeHomeResults';
@@ -11,6 +11,8 @@ import { theme } from '../theme';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
 import type { TakeHomeInputs, TakeHomeResults } from '../types/tax';
 import { DEFAULT_INCOME_YEAR, EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import { formatJPY } from '../utils/formatters';
+import { calculateTaxes } from '../utils/taxCalculations';
 import { makeFurusatoNozeiDetails, makeTakeHomeResults } from './fixtures/takeHomeResults';
 
 const baseInputs: TakeHomeInputs = {
@@ -215,5 +217,40 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
     const titleEl = screen.getByTitle('High out-of-pocket cost when using One-Stop');
     expect(titleEl).toBeInTheDocument();
     expect(titleEl.parentElement).toHaveClass('MuiSvgIcon-colorWarning');
+  });
+
+  it('persists custom Furusato donation across tab switches, updates tab warning badge, and leaves Summary unchanged', () => {
+    const results = calculateTaxes(baseInputs);
+
+    render(
+      <ThemeProvider theme={theme}>
+        <TakeHomeResultsDisplay results={results} inputs={baseInputs} />
+      </ThemeProvider>,
+    );
+
+    const baselineTakeHomeText = formatJPY(results.takeHomeIncome);
+    expect(screen.getByText(baselineTakeHomeText)).toBeInTheDocument();
+    expect(screen.queryByTitle('High out-of-pocket cost')).not.toBeInTheDocument();
+
+    // Switch to Furusato Nozei tab and enter an over-limit donation
+    fireEvent.click(screen.getByRole('tab', { name: /Furusato/ }));
+    const donationInput = screen.getByLabelText('Annual Donation Total');
+    expect(donationInput).toHaveValue(formatJPY(results.furusatoNozei.limit));
+
+    fireEvent.change(donationInput, { target: { value: '¥100,000' } });
+
+    expect(screen.getByTitle('High out-of-pocket cost')).toBeInTheDocument();
+    expect(screen.getByText('¥42,000 over limit')).toBeInTheDocument();
+
+    // Switch back to Summary tab: take-home pay is unaffected and warning icon stays visible
+    fireEvent.click(screen.getByRole('tab', { name: 'Summary' }));
+    expect(screen.getByText(baselineTakeHomeText)).toBeInTheDocument();
+    expect(screen.getByTitle('High out-of-pocket cost')).toBeInTheDocument();
+
+    // Switch back to Furusato Nozei tab: entered donation persisted; resetting clears warning
+    fireEvent.click(screen.getByRole('tab', { name: /Furusato/ }));
+    expect(screen.getByLabelText('Annual Donation Total')).toHaveValue('¥100,000');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to limit' }));
+    expect(screen.queryByTitle('High out-of-pocket cost')).not.toBeInTheDocument();
   });
 });

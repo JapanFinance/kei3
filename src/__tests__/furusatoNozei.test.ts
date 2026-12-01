@@ -18,14 +18,18 @@ import {
   type TakeHomeInputs,
 } from '../types/tax';
 import {
-  estimateFurusatoTemporaryIncome,
+  calculateFurusatoTemporaryIncome,
   evaluateOneStopIneligibilityReasons,
   getFurusatoOneStopOutOfPocketCost,
   getFurusatoOutOfPocketCost,
   isHighOutOfPocketCost,
   type OneStopEligibilityDerived,
 } from '../utils/furusatoNozei';
-import { calculateTaxes, totalSocialInsurancePaid } from '../utils/taxCalculations';
+import {
+  calculateTaxes,
+  simulateFurusatoNozei,
+  totalSocialInsurancePaid,
+} from '../utils/taxCalculations';
 import { makeFurusatoNozeiDetails } from './fixtures/takeHomeResults';
 
 const baseInputs = {
@@ -112,21 +116,23 @@ describe('getFurusatoOutOfPocketCost and isHighOutOfPocketCost', () => {
   });
 });
 
-describe('estimateFurusatoTemporaryIncome', () => {
+describe('calculateFurusatoTemporaryIncome', () => {
   it('returns zeros for gift benefit and taxable income when donation amount is zero or negative', () => {
-    expect(estimateFurusatoTemporaryIncome(0)).toEqual({
-      estimatedGiftsValue: 0,
-      estimatedShippingCost: 0,
-      estimatedEconomicBenefit: 0,
+    expect(calculateFurusatoTemporaryIncome(0)).toEqual({
+      isEstimated: true,
+      giftsValue: 0,
+      shippingCost: 0,
+      economicBenefit: 0,
       specialDeduction: 500_000,
       remainingDeductionAllowance: 500_000,
       netTemporaryIncome: 0,
       taxableTemporaryIncome: 0,
     });
-    expect(estimateFurusatoTemporaryIncome(-10_000)).toEqual({
-      estimatedGiftsValue: 0,
-      estimatedShippingCost: 0,
-      estimatedEconomicBenefit: 0,
+    expect(calculateFurusatoTemporaryIncome(-10_000)).toEqual({
+      isEstimated: true,
+      giftsValue: 0,
+      shippingCost: 0,
+      economicBenefit: 0,
       specialDeduction: 500_000,
       remainingDeductionAllowance: 500_000,
       netTemporaryIncome: 0,
@@ -134,42 +140,77 @@ describe('estimateFurusatoTemporaryIncome', () => {
     });
   });
 
-  it('estimates gifts (26.5%) and shipping (5.7%), reconciles benefit, and tracks remaining allowance below ¥500,000', () => {
-    const estimate = estimateFurusatoTemporaryIncome(60_000);
+  it('uses custom economic benefit directly without shipping split when provided', () => {
+    const zeroBenefit = calculateFurusatoTemporaryIncome(2_000_000, 0, 0);
+    const taxableBenefit = calculateFurusatoTemporaryIncome(2_000_000, 0, 620_000);
+    const sharedAllowance = calculateFurusatoTemporaryIncome(100_000, 450_000, 100_000);
 
-    expect(estimate.estimatedGiftsValue).toBe(15_900);
-    expect(estimate.estimatedShippingCost).toBe(3_420);
-    expect(estimate.estimatedEconomicBenefit).toBe(19_320);
-    expect(estimate.estimatedGiftsValue + estimate.estimatedShippingCost).toBe(
-      estimate.estimatedEconomicBenefit,
-    );
+    expect(zeroBenefit).toEqual({
+      isEstimated: false,
+      giftsValue: 0,
+      shippingCost: 0,
+      economicBenefit: 0,
+      specialDeduction: 500_000,
+      remainingDeductionAllowance: 500_000,
+      netTemporaryIncome: 0,
+      taxableTemporaryIncome: 0,
+    });
+    expect(taxableBenefit).toEqual({
+      isEstimated: false,
+      giftsValue: 620_000,
+      shippingCost: 0,
+      economicBenefit: 620_000,
+      specialDeduction: 500_000,
+      remainingDeductionAllowance: 0,
+      netTemporaryIncome: 120_000,
+      taxableTemporaryIncome: 60_000,
+    });
+    expect(sharedAllowance).toEqual({
+      isEstimated: false,
+      giftsValue: 100_000,
+      shippingCost: 0,
+      economicBenefit: 100_000,
+      specialDeduction: 500_000,
+      remainingDeductionAllowance: 0,
+      netTemporaryIncome: 50_000,
+      taxableTemporaryIncome: 25_000,
+    });
+  });
+
+  it('estimates gifts (26.5%) and shipping (5.7%), reconciles benefit, and tracks remaining allowance below ¥500,000', () => {
+    const estimate = calculateFurusatoTemporaryIncome(60_000);
+
+    expect(estimate.giftsValue).toBe(15_900);
+    expect(estimate.shippingCost).toBe(3_420);
+    expect(estimate.economicBenefit).toBe(19_320);
+    expect(estimate.giftsValue + estimate.shippingCost).toBe(estimate.economicBenefit);
     expect(estimate.remainingDeductionAllowance).toBe(480_680);
     expect(estimate.netTemporaryIncome).toBe(0);
     expect(estimate.taxableTemporaryIncome).toBe(0);
   });
 
   it('matches the ¥500,000 benefit threshold in the tax engine', () => {
-    const below = estimateFurusatoTemporaryIncome(1_552_000);
-    const above = estimateFurusatoTemporaryIncome(1_553_000);
+    const below = calculateFurusatoTemporaryIncome(1_552_000);
+    const above = calculateFurusatoTemporaryIncome(1_553_000);
 
-    expect(below.estimatedEconomicBenefit).toBe(499_744);
+    expect(below.economicBenefit).toBe(499_744);
     expect(below.netTemporaryIncome).toBe(0);
-    expect(above.estimatedEconomicBenefit).toBe(500_066);
+    expect(above.economicBenefit).toBe(500_066);
     expect(above.netTemporaryIncome).toBe(66);
   });
 
   it('floors ½ taxable temporary income to whole yen above ¥500,000', () => {
-    const estimate = estimateFurusatoTemporaryIncome(1_553_005);
+    const estimate = calculateFurusatoTemporaryIncome(1_553_005);
 
-    expect(estimate.estimatedEconomicBenefit).toBe(500_067);
+    expect(estimate.economicBenefit).toBe(500_067);
     expect(estimate.remainingDeductionAllowance).toBe(0);
     expect(estimate.netTemporaryIncome).toBe(67);
     expect(estimate.taxableTemporaryIncome).toBe(33);
   });
 
   it('computes incremental net and ½ taxable temporary income when prior temporary income shares the ¥500,000 deduction', () => {
-    const straddling = estimateFurusatoTemporaryIncome(60_000, 490_000);
-    const alreadyAbove = estimateFurusatoTemporaryIncome(60_000, 500_001);
+    const straddling = calculateFurusatoTemporaryIncome(60_000, 490_000);
+    const alreadyAbove = calculateFurusatoTemporaryIncome(60_000, 500_001);
 
     // 490,000 + 19,320 = 509,320 -> net = 9,320; ½ = 4,660
     expect(straddling.remainingDeductionAllowance).toBe(0);
@@ -199,15 +240,15 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const results = calculateTaxes(highInputs);
     const limit = results.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...highInputs, furusatoDonation: limit });
     const withDonationAndTemp = calculateTaxes({
       ...highInputs,
       furusatoDonation: limit,
-      temporaryIncome: benefit.estimatedEconomicBenefit,
+      temporaryIncome: benefit.economicBenefit,
     });
 
-    expect(benefit.estimatedEconomicBenefit).toBeGreaterThan(500_000);
+    expect(benefit.economicBenefit).toBeGreaterThan(500_000);
     expect(results.furusatoNozei.temporaryIncomeEffect).toEqual({
       nationalIncomeTax: withDonationAndTemp.nationalIncomeTax - withDonationOnly.nationalIncomeTax,
       residenceTax:
@@ -233,11 +274,11 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const baseline = calculateTaxes(bracketShiftInputs);
     const limit = baseline.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const joint = calculateTaxes({
       ...bracketShiftInputs,
       furusatoDonation: limit,
-      temporaryIncome: benefit.estimatedEconomicBenefit,
+      temporaryIncome: benefit.economicBenefit,
     });
 
     const exactJointOutOfPocket =
@@ -263,15 +304,15 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       [aboveThresholdInputs, above],
     ] as const) {
       const limit = results.furusatoNozei.limit;
-      const benefit = estimateFurusatoTemporaryIncome(limit);
-      expect(benefit.estimatedEconomicBenefit).toBeLessThan(500_000);
-      expect(inputs.temporaryIncome + benefit.estimatedEconomicBenefit).toBeGreaterThan(500_000);
+      const benefit = calculateFurusatoTemporaryIncome(limit);
+      expect(benefit.economicBenefit).toBeLessThan(500_000);
+      expect(inputs.temporaryIncome + benefit.economicBenefit).toBeGreaterThan(500_000);
 
       const withDonationOnly = calculateTaxes({ ...inputs, furusatoDonation: limit });
       const withDonationAndTemp = calculateTaxes({
         ...inputs,
         furusatoDonation: limit,
-        temporaryIncome: inputs.temporaryIncome + benefit.estimatedEconomicBenefit,
+        temporaryIncome: inputs.temporaryIncome + benefit.economicBenefit,
       });
 
       const nationalDelta =
@@ -302,12 +343,12 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const baseline = calculateTaxes(nhiInputs);
     const limit = baseline.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...nhiInputs, furusatoDonation: limit });
     const withDonationAndTemp = calculateTaxes({
       ...nhiInputs,
       furusatoDonation: limit,
-      temporaryIncome: nhiInputs.temporaryIncome + benefit.estimatedEconomicBenefit,
+      temporaryIncome: nhiInputs.temporaryIncome + benefit.economicBenefit,
     });
 
     const siDelta =
@@ -343,12 +384,12 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const baseline = calculateTaxes(elderlyInputs);
     const limit = baseline.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...elderlyInputs, furusatoDonation: limit });
     const withDonationAndTemp = calculateTaxes({
       ...elderlyInputs,
       furusatoDonation: limit,
-      temporaryIncome: elderlyInputs.temporaryIncome + benefit.estimatedEconomicBenefit,
+      temporaryIncome: elderlyInputs.temporaryIncome + benefit.economicBenefit,
     });
 
     const siDelta =
@@ -381,11 +422,11 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const baseline = calculateTaxes(ltcCliffInputs);
     const limit = baseline.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const joint = calculateTaxes({
       ...ltcCliffInputs,
       furusatoDonation: limit,
-      temporaryIncome: ltcCliffInputs.temporaryIncome + benefit.estimatedEconomicBenefit,
+      temporaryIncome: ltcCliffInputs.temporaryIncome + benefit.economicBenefit,
     });
     const effect = baseline.furusatoNozei.temporaryIncomeEffect;
 
@@ -423,12 +464,12 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const results = calculateTaxes(minTaxInputs);
     const limit = results.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...minTaxInputs, furusatoDonation: limit });
     const withDonationAndTemp = calculateTaxes({
       ...minTaxInputs,
       furusatoDonation: limit,
-      temporaryIncome: benefit.estimatedEconomicBenefit,
+      temporaryIncome: benefit.economicBenefit,
     });
 
     expect(results.highIncomeMinimumTax).toBeDefined();
@@ -457,7 +498,7 @@ describe('evaluateOneStopIneligibilityReasons', () => {
   };
 
   const baseDerived: OneStopEligibilityDerived = {
-    giftTemporaryIncome: estimateFurusatoTemporaryIncome(60_000),
+    giftTemporaryIncome: calculateFurusatoTemporaryIncome(60_000),
     hasEmploymentIncome: true,
     grossEmploymentIncome: 6_000_000,
     netEmploymentIncome: 4_360_000,
@@ -648,5 +689,158 @@ describe('evaluateOneStopIneligibilityReasons', () => {
     expect(nonzeroRealEstateWithForeignTaxOnly).toEqual(['realEstateIncome']);
     expect(rejectedYear1HomeLoan).toEqual([]);
     expect(oneYenNetTempIncome).toEqual([]);
+  });
+});
+
+describe('simulateFurusatoNozei with user-entered donation plans', () => {
+  const salary5MInputs: TakeHomeInputs = {
+    ...baseInputs,
+    incomeStreams: [{ id: 's1', type: 'salary', amount: 5_000_000, frequency: 'annual' }],
+  };
+
+  it('matches default calculateTaxes furusatoNozei when no custom plan overrides are provided', () => {
+    const baseline = calculateTaxes(salary5MInputs);
+    const simulated = simulateFurusatoNozei(salary5MInputs);
+
+    expect(simulated).toEqual(baseline.furusatoNozei);
+    expect(simulated.donationAmount).toBe(simulated.limit);
+  });
+
+  it('produces zero reductions and exact out-of-pocket cost for donations at or below ¥2,000', () => {
+    const zeroDonation = simulateFurusatoNozei(salary5MInputs, { donationAmount: 0 });
+    const atThreshold = simulateFurusatoNozei(salary5MInputs, { donationAmount: 2_000 });
+
+    expect(zeroDonation.donationAmount).toBe(0);
+    expect(zeroDonation.incomeTaxReduction).toBe(0);
+    expect(zeroDonation.residenceTaxReduction).toBe(0);
+    expect(zeroDonation.municipalTaxCredit).toBe(0);
+    expect(zeroDonation.prefecturalTaxCredit).toBe(0);
+    expect(getFurusatoOutOfPocketCost(zeroDonation)).toBe(0);
+    expect(getFurusatoOneStopOutOfPocketCost(zeroDonation)).toBe(0);
+
+    expect(atThreshold.donationAmount).toBe(2_000);
+    expect(atThreshold.nationalDonationDeduction).toBe(0);
+    expect(atThreshold.residenceTaxDonationBasicDeduction).toBe(0);
+    expect(atThreshold.residenceTaxSpecialDeduction).toBe(0);
+    expect(getFurusatoOutOfPocketCost(atThreshold)).toBe(2_000);
+    expect(getFurusatoOneStopOutOfPocketCost(atThreshold)).toBe(2_000);
+  });
+
+  it('computes exact under-limit deductions, per-side residence credits, and nominal cost', () => {
+    const simulated = simulateFurusatoNozei(salary5MInputs, { donationAmount: 30_000 });
+
+    expect(simulated.limit).toBe(58_000);
+    expect(simulated.donationAmount).toBe(30_000);
+    expect(simulated.nationalDonationDeduction).toBe(28_000);
+    // Basic: 10% of 28,000 = 2,800 (city 1,680 + pref 1,120)
+    // Special: 84.895% of 28,000 = 23,770.6 (city ceil 14,263 + pref ceil 9,509 = 23,772)
+    expect(simulated.residenceTaxDonationBasicDeduction).toBe(2_800);
+    expect(simulated.residenceTaxSpecialDeduction).toBe(23_772);
+    expect(simulated.municipalTaxCredit).toBe(15_943);
+    expect(simulated.prefecturalTaxCredit).toBe(10_629);
+    expect(getFurusatoOutOfPocketCost(simulated)).toBeLessThanOrEqual(2_200);
+    expect(getFurusatoOneStopOutOfPocketCost(simulated)).toBeLessThanOrEqual(2_200);
+  });
+
+  it('shows Tax Return beating One-Stop when donating above the limit because One-Stop caps Declaration Special Credit', () => {
+    const simulated = simulateFurusatoNozei(salary5MInputs, { donationAmount: 100_000 });
+
+    expect(simulated.limit).toBe(58_000);
+    expect(simulated.donationAmount).toBe(100_000);
+    expect(simulated.residenceTaxSpecialDeduction).toBe(
+      simulated.calculationBreakdown.maxSpecialDeduction,
+    );
+    expect(simulated.oneStop?.eligible).toBe(true);
+    const taxReturnCost = getFurusatoOutOfPocketCost(simulated);
+    const oneStopCost = getFurusatoOneStopOutOfPocketCost(simulated)!;
+    expect(taxReturnCost).toBeGreaterThan(2_200);
+    expect(oneStopCost).toBeGreaterThan(taxReturnCost);
+  });
+
+  it('clamps deductions at both 30% residence ceiling and 40% national ceiling for very large donations', () => {
+    const baseline = calculateTaxes(salary5MInputs);
+    const hugeDonation = 3_000_000;
+    const simulated = simulateFurusatoNozei(salary5MInputs, { donationAmount: hugeDonation });
+
+    const expectedNationalCeiling = Math.floor(baseline.totalNetIncome * 0.4);
+    const expectedResidenceCeiling = Math.floor(baseline.totalNetIncome * 0.3);
+    expect(simulated.nationalDonationIncomeCeiling).toBe(expectedNationalCeiling);
+    expect(simulated.nationalDonationDeduction).toBe(expectedNationalCeiling - 2_000);
+    expect(simulated.calculationBreakdown.donationIncomeCeiling).toBe(expectedResidenceCeiling);
+    expect(simulated.residenceTaxDonationBasicDeduction).toBe(
+      Math.ceil((expectedResidenceCeiling - 2_000) * 0.06) +
+        Math.ceil((expectedResidenceCeiling - 2_000) * 0.04),
+    );
+  });
+
+  it('handles ¥0 donation with custom giftEconomicBenefit above ¥500,000 (prior-year delivery) without recursion', () => {
+    const baseline = calculateTaxes(salary5MInputs);
+    const withTempOnly = calculateTaxes({ ...salary5MInputs, temporaryIncome: 600_000 });
+    const simulated = simulateFurusatoNozei(salary5MInputs, {
+      donationAmount: 0,
+      giftEconomicBenefit: 600_000,
+    });
+
+    expect(simulated.giftTemporaryIncome.isEstimated).toBe(false);
+    expect(simulated.giftTemporaryIncome.taxableTemporaryIncome).toBe(50_000);
+    expect(simulated.temporaryIncomeEffect).toEqual({
+      nationalIncomeTax: withTempOnly.nationalIncomeTax - baseline.nationalIncomeTax,
+      residenceTax:
+        withTempOnly.residenceTax.totalResidenceTax - baseline.residenceTax.totalResidenceTax,
+      total:
+        withTempOnly.nationalIncomeTax -
+        baseline.nationalIncomeTax +
+        (withTempOnly.residenceTax.totalResidenceTax - baseline.residenceTax.totalResidenceTax),
+    });
+    expect(simulated.oneStop).toEqual({
+      eligible: false,
+      ineligibleReasons: ['taxableTemporaryIncome'],
+    });
+  });
+
+  it('eliminates temporaryIncomeEffect and taxableTemporaryIncome One-Stop disqualifier when custom gift benefit is ¥0', () => {
+    // ¥15M salary is One-Stop eligible (<= ¥20M), but an excess ¥2M donation triggers estimated temp income (~¥644k).
+    const salary15MInputs: TakeHomeInputs = {
+      ...baseInputs,
+      incomeStreams: [{ id: 's1', type: 'salary', amount: 15_000_000, frequency: 'annual' }],
+    };
+
+    const estimated = simulateFurusatoNozei(salary15MInputs, { donationAmount: 2_000_000 });
+    const zeroGift = simulateFurusatoNozei(salary15MInputs, {
+      donationAmount: 2_000_000,
+      giftEconomicBenefit: 0,
+    });
+
+    expect(estimated.temporaryIncomeEffect).toBeDefined();
+    expect(estimated.oneStop).toEqual({
+      eligible: false,
+      ineligibleReasons: ['taxableTemporaryIncome'],
+    });
+    expect(zeroGift.giftTemporaryIncome.isEstimated).toBe(false);
+    expect(zeroGift.temporaryIncomeEffect).toBeUndefined();
+    expect(zeroGift.oneStop?.eligible).toBe(true);
+  });
+
+  it('preserves exact telescoping out-of-pocket identity for custom donation and custom gift benefit', () => {
+    const customDonation = 120_000;
+    const customGiftBenefit = 700_000;
+    const baseline = calculateTaxes(salary5MInputs);
+    const simulated = simulateFurusatoNozei(salary5MInputs, {
+      donationAmount: customDonation,
+      giftEconomicBenefit: customGiftBenefit,
+    });
+    const joint = calculateTaxes({
+      ...salary5MInputs,
+      furusatoDonation: customDonation,
+      temporaryIncome: customGiftBenefit,
+    });
+
+    const exactJointOutOfPocket =
+      customDonation +
+      (joint.nationalIncomeTax - baseline.nationalIncomeTax) +
+      (joint.residenceTax.totalResidenceTax - baseline.residenceTax.totalResidenceTax) +
+      (totalSocialInsurancePaid(joint) - totalSocialInsurancePaid(baseline));
+
+    expect(getFurusatoOutOfPocketCost(simulated)).toBe(exactJointOutOfPocket);
   });
 });

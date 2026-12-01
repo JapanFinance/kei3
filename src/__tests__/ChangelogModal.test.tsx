@@ -170,7 +170,7 @@ describe('ChangelogModal', () => {
   it('renders plain paragraphs and markdown tables from CHANGELOG.md and matches table cells in search', async () => {
     const user = userEvent.setup();
 
-    render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
+    render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} targetDate="2026-11-27" />);
 
     const entryEl = document.getElementById('changelog-entry-2026-11-27');
     expect(entryEl).not.toBeNull();

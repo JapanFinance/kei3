@@ -2,6 +2,13 @@
 
 All notable changes to the Japan Take-Home Pay Calculator will be documented in this file.
 
+## 2026-12-01: Custom Furusato Nozei donation amounts and return-gift benefit override
+
+### New
+
+- Added an **Annual Donation Total** input on the Furusato Nozei tab (defaulting to the calculated limit) to evaluate donations below or above the limit—showing exact income tax deductions, municipal and prefectural residence tax credits, and One-Stop vs. Tax Return out-of-pocket cost comparisons without altering the pre-donation Summary, Taxes, or Chart views.
+- Added an optional **Return gifts** economic benefit override (`返礼品の経済的利益`) on the Furusato Nozei tab so taxpayers can replace the 32.2% national average with the actual value of gifts delivered during the calendar year.
+
 ## 2026-11-28: Furusato Nozei One-Stop comparison, temporary income estimate, and tab redesign
 
 ### New

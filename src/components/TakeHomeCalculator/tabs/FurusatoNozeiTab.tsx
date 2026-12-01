@@ -5,7 +5,9 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import VolunteerActivismIcon from '@mui/icons-material/VolunteerActivism';
 import WarningIcon from '@mui/icons-material/Warning';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
+import Collapse from '@mui/material/Collapse';
 import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -14,26 +16,30 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useState } from 'react';
 
 import {
+  FURUSATO_AVERAGE_ECONOMIC_BENEFIT_RATE,
   FURUSATO_AVERAGE_GIFT_COST_RATE,
   FURUSATO_AVERAGE_SHIPPING_COST_RATE,
   ONE_STOP_MAX_MUNICIPALITIES,
 } from '../../../data/furusatoNozei';
-import type { TakeHomeResults } from '../../../types/tax';
+import type { FurusatoNozeiDetails, FurusatoNozeiPlan, TakeHomeResults } from '../../../types/tax';
 import { formatJPY } from '../../../utils/formatters';
 import {
-  estimateFurusatoTemporaryIncome,
+  calculateFurusatoTemporaryIncome,
   getFurusatoOneStopOutOfPocketCost,
   getFurusatoOutOfPocketCost,
   isHighOutOfPocketCost,
   OUT_OF_POCKET_ROUNDING_MARGIN,
 } from '../../../utils/furusatoNozei';
+import { FURUSATO_OUT_OF_POCKET_COST } from '../../../utils/residenceTax';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import SourceLinks, { type Source } from '../../ui/SourceLinks';
+import { SpinnerNumberField } from '../../ui/SpinnerNumberField';
 import { DetailedTooltip } from '../../ui/Tooltips';
 import { ResultRow } from '../ResultRow';
 import { FurusatoOneStopTooltip, ONE_STOP_INELIGIBILITY_LABELS } from './FurusatoOneStopTooltip';
 import { FurusatoResidenceTaxCalculationTooltip } from './FurusatoResidenceTaxCalculationTooltip';
 import {
+  FurusatoReturnGiftValueTooltip,
   FurusatoTemporaryIncomeTooltip,
   MIC_FY2025_SURVEY_SOURCE,
 } from './FurusatoTemporaryIncomeTooltip';
@@ -48,10 +54,17 @@ const GIFT_VALUE_SOURCES: Source[] = [
 
 interface FurusatoNozeiTabProps {
   results: TakeHomeResults;
+  /** Active Furusato Nozei calculation (for custom plan or default at-limit). Defaults to `results.furusatoNozei`. */
+  furusatoNozei?: FurusatoNozeiDetails | undefined;
+  /** Current user-entered Furusato Nozei overrides (absent fields use automatic defaults). */
+  furusatoPlan?: FurusatoNozeiPlan | undefined;
+  /** Callback to update the user-entered Furusato Nozei donation/gift plan. */
+  onFurusatoPlanChange?: ((plan: FurusatoNozeiPlan) => void) | undefined;
 }
 
 type FilingMethod = 'oneStop' | 'taxReturn';
 
+const GIFT_BENEFIT_INPUT_ID = 'furusato-gift-benefit-input';
 const RESIDENCE_TAX_DETAILS_ID = 'furusato-residence-tax-details';
 const TEMPORARY_INCOME_DETAILS_ID = 'furusato-temporary-income-details';
 
@@ -74,6 +87,7 @@ interface ComparisonRowProps {
   taxReturnValue: React.ReactNode;
   oneStopDisabled?: boolean;
   oneStopTint?: string | undefined;
+  taxReturnTint?: string | undefined;
   variant?: 'default' | 'subtotal' | 'final';
   oneStopSx?: SxObject;
   taxReturnSx?: SxObject;
@@ -95,6 +109,7 @@ const ComparisonRow: React.FC<ComparisonRowProps> = ({
   taxReturnValue,
   oneStopDisabled = false,
   oneStopTint,
+  taxReturnTint,
   variant = 'default',
   oneStopSx,
   taxReturnSx,
@@ -166,6 +181,7 @@ const ComparisonRow: React.FC<ComparisonRowProps> = ({
           };
 
   const oneStopBg = variant === 'final' ? undefined : oneStopTint;
+  const taxReturnBg = variant === 'final' ? undefined : taxReturnTint;
 
   const labelContent =
     disclosure || labelSuffix ? (
@@ -225,7 +241,15 @@ const ComparisonRow: React.FC<ComparisonRowProps> = ({
       >
         {oneStopDisabled ? DISABLED_CELL_VALUE : oneStopValue}
       </Box>
-      <Box component="td" data-col="taxReturn" sx={{ ...baseValueSx, ...taxReturnSx }}>
+      <Box
+        component="td"
+        data-col="taxReturn"
+        sx={{
+          ...baseValueSx,
+          ...(taxReturnBg ? { bgcolor: taxReturnBg } : {}),
+          ...taxReturnSx,
+        }}
+      >
         {taxReturnValue}
       </Box>
     </>
@@ -248,6 +272,7 @@ interface ComparisonDetailRowProps {
   taxReturnValue: React.ReactNode;
   oneStopDisabled?: boolean;
   oneStopTint?: string | undefined;
+  taxReturnTint?: string | undefined;
   isSubtotal?: boolean;
 }
 
@@ -257,6 +282,7 @@ const ComparisonDetailRow: React.FC<ComparisonDetailRowProps> = ({
   taxReturnValue,
   oneStopDisabled = false,
   oneStopTint,
+  taxReturnTint,
   isSubtotal = false,
 }) => {
   const valueSx = {
@@ -295,25 +321,37 @@ const ComparisonDetailRow: React.FC<ComparisonDetailRowProps> = ({
       >
         {oneStopDisabled ? DISABLED_CELL_VALUE : oneStopValue}
       </Box>
-      <Box component="td" data-col="taxReturn" sx={valueSx}>
+      <Box
+        component="td"
+        data-col="taxReturn"
+        sx={{
+          ...valueSx,
+          ...(taxReturnTint ? { bgcolor: taxReturnTint } : {}),
+        }}
+      >
         {taxReturnValue}
       </Box>
     </tr>
   );
 };
 
-const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
+const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
+  results,
+  furusatoNozei,
+  furusatoPlan,
+  onFurusatoPlanChange,
+}) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  // Assumes existingTemporaryIncome === 0 because inputs.temporaryIncome is engine-only for now;
-  // once exposed in the UI, pass it through from results and update FurusatoTemporaryIncomeTooltip.
-  const tempIncome = estimateFurusatoTemporaryIncome(results.furusatoNozei.limit);
+  const activeFurusato = furusatoNozei ?? results.furusatoNozei;
+  const tempIncome = activeFurusato.giftTemporaryIncome;
   const [showResidenceTaxDetails, setShowResidenceTaxDetails] = useState(false);
   const [showTemporaryIncomeDetails, setShowTemporaryIncomeDetails] = useState(false);
+  const [showGiftBenefitEditor, setShowGiftBenefitEditor] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<FilingMethod | null>(null);
 
   // If no Furusato Nozei data, show a message
-  if (results.furusatoNozei.limit <= 0) {
+  if (activeFurusato.limit <= 0) {
     return (
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <VolunteerActivismIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
@@ -327,17 +365,33 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
     );
   }
 
+  const isCustomDonation = furusatoPlan?.donationAmount !== undefined;
+  const isCustomGiftBenefit =
+    furusatoPlan?.giftEconomicBenefit !== undefined || !tempIncome.isEstimated;
+  const donationAmount = activeFurusato.donationAmount;
+  const limit = activeFurusato.limit;
+  const isOverLimit = donationAmount > limit;
+  const isUnderLimit = donationAmount < limit;
+  const overLimitAmount = Math.max(0, donationAmount - limit);
+  const underLimitAmount = Math.max(0, limit - donationAmount);
+
   const giftsPct = FURUSATO_AVERAGE_GIFT_COST_RATE.toPercent(1);
   const shippingPct = FURUSATO_AVERAGE_SHIPPING_COST_RATE.toPercent(1);
-  const effect = results.furusatoNozei.temporaryIncomeEffect;
+  const combinedPct = FURUSATO_AVERAGE_ECONOMIC_BENEFIT_RATE.toPercent(1);
+  const autoGiftEstimate = tempIncome.isEstimated
+    ? tempIncome
+    : calculateFurusatoTemporaryIncome(donationAmount);
+
+  const effect = activeFurusato.temporaryIncomeEffect;
   const tempIncomeNationalTax = effect?.nationalIncomeTax ?? 0;
   const tempIncomeResidenceTax = effect?.residenceTax ?? 0;
   const tempIncomeSocialInsurance = effect?.socialInsurance ?? 0;
   const tempIncomeTotalCost = effect?.total ?? 0;
-  const taxReturnOutOfPocketCost = getFurusatoOutOfPocketCost(results.furusatoNozei);
+  const taxReturnOutOfPocketCost = getFurusatoOutOfPocketCost(activeFurusato);
   const donationOutOfPocketCost = taxReturnOutOfPocketCost - tempIncomeTotalCost;
   const hasTemporaryIncomeCost = tempIncomeTotalCost !== 0;
   const hasPositiveTemporaryIncomeCost = tempIncomeTotalCost > 0;
+  const isEstimatedTempCost = hasTemporaryIncomeCost && tempIncome.isEstimated;
   const hasEffectBreakdown =
     tempIncomeNationalTax !== 0 || tempIncomeResidenceTax !== 0 || tempIncomeSocialInsurance !== 0;
   const tempIncomeCostLabel =
@@ -346,33 +400,32 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
       : 'income and residence tax';
   const hasHighDonationCost = isHighOutOfPocketCost(donationOutOfPocketCost);
   const hasHighTaxReturnCost = isHighOutOfPocketCost(taxReturnOutOfPocketCost);
-  const taxReturnNetBenefit = tempIncome.estimatedGiftsValue - taxReturnOutOfPocketCost;
+  const taxReturnNetBenefit = tempIncome.giftsValue - taxReturnOutOfPocketCost;
 
-  const oneStop = results.furusatoNozei.oneStop;
+  const oneStop = activeFurusato.oneStop;
   const isOneStopEligible = oneStop?.eligible === true;
-  const maybeOneStopOutOfPocketCost = getFurusatoOneStopOutOfPocketCost(results.furusatoNozei);
+  const maybeOneStopOutOfPocketCost = getFurusatoOneStopOutOfPocketCost(activeFurusato);
   const oneStopOutOfPocketCost = maybeOneStopOutOfPocketCost ?? 0;
   const hasHighOneStopCost =
     maybeOneStopOutOfPocketCost !== undefined && isHighOutOfPocketCost(maybeOneStopOutOfPocketCost);
-  const oneStopNetBenefit = tempIncome.estimatedGiftsValue - oneStopOutOfPocketCost;
+  const oneStopNetBenefit = tempIncome.giftsValue - oneStopOutOfPocketCost;
   const oneStopSavesCost =
     isOneStopEligible &&
     oneStopOutOfPocketCost + OUT_OF_POCKET_ROUNDING_MARGIN < taxReturnOutOfPocketCost;
+  const taxReturnSavesCost =
+    isOneStopEligible &&
+    taxReturnOutOfPocketCost + OUT_OF_POCKET_ROUNDING_MARGIN < oneStopOutOfPocketCost;
   const defaultMobileMethod: FilingMethod =
     oneStopOutOfPocketCost <= taxReturnOutOfPocketCost ? 'oneStop' : 'taxReturn';
   const mobileMethod: FilingMethod = isOneStopEligible
     ? (selectedMethod ?? defaultMobileMethod)
     : 'taxReturn';
 
-  const residenceTaxCreditBase =
-    results.furusatoNozei.residenceTaxDonationBasicDeduction +
-    results.furusatoNozei.residenceTaxSpecialDeduction;
-  const municipalTaxCredit = Math.round(
-    residenceTaxCreditBase * results.residenceTax.cityProportion.toDecimal(),
-  );
-  const prefecturalTaxCredit = Math.round(
-    residenceTaxCreditBase * results.residenceTax.prefecturalProportion.toDecimal(),
-  );
+  const municipalTaxCredit = activeFurusato.municipalTaxCredit;
+  const prefecturalTaxCredit = activeFurusato.prefecturalTaxCredit;
+  const exceedsResidenceCeiling =
+    donationAmount > activeFurusato.calculationBreakdown.donationIncomeCeiling;
+  const exceedsNationalCeiling = donationAmount > activeFurusato.nationalDonationIncomeCeiling;
 
   const foreignTaxCredit = results.foreignTaxCredit?.credit;
   const hasForeignTaxCredit =
@@ -407,8 +460,38 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
       </Typography>
     ));
 
-  const formattedOutOfPocketTotal = `${hasTemporaryIncomeCost ? '≈ ' : ''}${formatJPY(taxReturnOutOfPocketCost)}`;
-  const formattedOutOfPocketDeduction = `${hasTemporaryIncomeCost ? '≈ ' : ''}${formatJPY(-taxReturnOutOfPocketCost)}`;
+  const approxPrefix = tempIncome.isEstimated ? '≈ ' : '';
+  const formattedTempIncomeCost = `${approxPrefix}${formatJPY(tempIncomeTotalCost)}`;
+  const formattedOutOfPocketTotal = `${isEstimatedTempCost ? '≈ ' : ''}${formatJPY(taxReturnOutOfPocketCost)}`;
+  const formattedOutOfPocketDeduction = `${isEstimatedTempCost ? '≈ ' : ''}${formatJPY(-taxReturnOutOfPocketCost)}`;
+
+  const handleDonationAmountChange = (newValue: number) => {
+    if (!onFurusatoPlanChange) return;
+    if (newValue === limit) {
+      if (!isCustomDonation) return;
+      const { donationAmount: _removed, ...rest } = furusatoPlan ?? {};
+      onFurusatoPlanChange(rest);
+      return;
+    }
+    onFurusatoPlanChange({ ...furusatoPlan, donationAmount: newValue });
+  };
+
+  const handleResetDonationAmount = () => {
+    if (!onFurusatoPlanChange) return;
+    const { donationAmount: _removed, ...rest } = furusatoPlan ?? {};
+    onFurusatoPlanChange(rest);
+  };
+
+  const handleGiftBenefitChange = (newValue: number) => {
+    if (!onFurusatoPlanChange) return;
+    onFurusatoPlanChange({ ...furusatoPlan, giftEconomicBenefit: newValue });
+  };
+
+  const handleResetGiftBenefit = () => {
+    if (!onFurusatoPlanChange) return;
+    const { giftEconomicBenefit: _removed, ...rest } = furusatoPlan ?? {};
+    onFurusatoPlanChange(rest);
+  };
 
   const incomeTaxTooltip = (
     <DetailedTooltip title="Income Tax Reduction" icon={SIMPLE_TOOLTIP_ICON}>
@@ -419,8 +502,10 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
         </Typography>
         <Typography variant="body2" sx={{ mb: 1 }}>
           <strong>Donation Deduction (寄付金控除):</strong>{' '}
-          {formatJPY(Math.max(results.furusatoNozei.limit - 2000, 0))} (donation amount minus 2,000
-          yen)
+          {formatJPY(activeFurusato.nationalDonationDeduction)}{' '}
+          {exceedsNationalCeiling
+            ? `(capped at 40% of total net income: ${formatJPY(activeFurusato.nationalDonationIncomeCeiling)}, minus ¥2,000)`
+            : '(donation amount minus 2,000 yen)'}
         </Typography>
         <Typography variant="body2" sx={{ mb: 1 }}>
           The income tax reduction is calculated as the difference in income tax with and without
@@ -448,6 +533,9 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
     </DetailedTooltip>
   );
 
+  const cityAdjustmentCredit = results.residenceTax.city.cityAdjustmentCredit;
+  const prefecturalAdjustmentCredit = results.residenceTax.prefecture.prefecturalAdjustmentCredit;
+
   const residenceTaxTooltip = (
     <DetailedTooltip title="Residence Tax Reduction" icon={SIMPLE_TOOLTIP_ICON}>
       <Box>
@@ -460,12 +548,15 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
         </Typography>
         <Typography variant="body2" sx={{ mb: 1 }}>
           <strong>Basic Deduction (基本控除):</strong>{' '}
-          {formatJPY(results.furusatoNozei.residenceTaxDonationBasicDeduction)} (10% of donation
-          amount minus 2,000 yen)
+          {formatJPY(activeFurusato.residenceTaxDonationBasicDeduction)} (10% of{' '}
+          {exceedsResidenceCeiling
+            ? `eligible donation capped at 30% of total net income (${formatJPY(activeFurusato.calculationBreakdown.donationIncomeCeiling)}), minus 2,000 yen`
+            : 'donation amount minus 2,000 yen'}
+          )
         </Typography>
         <Typography variant="body2" sx={{ mb: 1 }}>
           <strong>Special Deduction (特例控除):</strong>{' '}
-          {formatJPY(results.furusatoNozei.residenceTaxSpecialDeduction)} (remaining amount to keep
+          {formatJPY(activeFurusato.residenceTaxSpecialDeduction)} (remaining amount to keep
           out-of-pocket cost at 2,000 yen, up to a limit)
         </Typography>
         {isOneStopEligible && (
@@ -478,10 +569,18 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
             portion into residence tax)
           </Typography>
         )}
-        <Typography variant="body2">
+        <Typography variant="body2" sx={{ mb: 1 }}>
           The residence tax reduction is calculated as the difference in residence tax with and
           without the above tax credits.
         </Typography>
+        {(cityAdjustmentCredit > 0 || prefecturalAdjustmentCredit > 0) && (
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+            On the annual residence tax notification (住民税決定通知書), the tax credit line
+            (税額控除額) combines Furusato Nozei credits with Adjustment Credit (調整控除:{' '}
+            {formatJPY(cityAdjustmentCredit)} municipal, {formatJPY(prefecturalAdjustmentCredit)}{' '}
+            prefectural) and any Home Loan or Foreign Tax credits.
+          </Typography>
+        )}
       </Box>
     </DetailedTooltip>
   );
@@ -497,11 +596,12 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
         {!hasHighDonationCost && hasPositiveTemporaryIncomeCost ? (
           <>
             <Typography variant="body2">
-              The estimated out-of-pocket cost is higher than the expected ≈2,000 yen because the
-              return gifts are estimated to create taxable temporary income (一時所得) exceeding the
-              ¥500,000 annual special deduction, adding ≈ {formatJPY(tempIncomeTotalCost)} in{' '}
-              {tempIncomeCostLabel} (on top of the {formatJPY(donationOutOfPocketCost)} base
-              donation cost).
+              The {tempIncome.isEstimated ? 'estimated ' : ''}out-of-pocket cost is higher than the
+              expected ≈2,000 yen because the return gifts{' '}
+              {tempIncome.isEstimated ? 'are estimated to create' : 'create'} taxable temporary
+              income (一時所得) exceeding the ¥500,000 annual special deduction, adding{' '}
+              {formattedTempIncomeCost} in {tempIncomeCostLabel} (on top of the{' '}
+              {formatJPY(donationOutOfPocketCost)} base donation cost).
             </Typography>
             <Typography variant="body2" sx={{ mt: 1 }}>
               Filing a tax return is required when taxable temporary income arises, so the One-Stop
@@ -510,8 +610,26 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
           </>
         ) : (
           <>
-            {hasForeignTaxCredit ? (
-              results.furusatoNozei.incomeTaxReduction === 0 ? (
+            {isOverLimit ? (
+              <>
+                <Typography variant="body2">
+                  The entered donation ({formatJPY(donationAmount)}) exceeds the calculated limit (
+                  {formatJPY(limit)}) by {formatJPY(overLimitAmount)}, so the residence tax Special
+                  Deduction (特例控除) has reached its statutory 20% income-based cap (
+                  {formatJPY(activeFurusato.calculationBreakdown.maxSpecialDeduction)}).
+                </Typography>
+                <Typography variant="body2" sx={{ mt: 1 }}>
+                  Under a tax return, excess donations still receive the 10% residence tax Basic
+                  Deduction (up to 30% of total net income:{' '}
+                  {formatJPY(activeFurusato.calculationBreakdown.donationIncomeCeiling)}) and the
+                  national income tax Donation Deduction (up to 40% of total net income:{' '}
+                  {formatJPY(activeFurusato.nationalDonationIncomeCeiling)}).
+                  {(exceedsResidenceCeiling || exceedsNationalCeiling) &&
+                    ' The entered amount also exceeds one or more of these net-income ceilings.'}
+                </Typography>
+              </>
+            ) : hasForeignTaxCredit ? (
+              activeFurusato.incomeTaxReduction === 0 ? (
                 <>
                   <Typography variant="body2">
                     The out-of-pocket cost is higher than the expected ≈2,000 yen because the
@@ -538,7 +656,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
                   </Typography>
                 </>
               )
-            ) : results.homeLoanTaxCredit && results.furusatoNozei.incomeTaxReduction === 0 ? (
+            ) : results.homeLoanTaxCredit && activeFurusato.incomeTaxReduction === 0 ? (
               <>
                 <Typography variant="body2">
                   The out-of-pocket cost is higher than the expected ≈2,000 yen because the Home
@@ -573,11 +691,10 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
             )}
             {hasPositiveTemporaryIncomeCost && (
               <Typography variant="body2" sx={{ mt: 1 }}>
-                In addition, estimated taxable temporary income from the return gifts adds ≈{' '}
-                {formatJPY(tempIncomeTotalCost)} in {tempIncomeCostLabel} (
-                {formatJPY(donationOutOfPocketCost)} base donation cost + ≈{' '}
-                {formatJPY(tempIncomeTotalCost)} gift temporary income effect = ≈{' '}
-                {formatJPY(taxReturnOutOfPocketCost)} total).
+                In addition, {tempIncome.isEstimated ? 'estimated ' : ''}taxable temporary income
+                from the return gifts adds {formattedTempIncomeCost} in {tempIncomeCostLabel} (
+                {formatJPY(donationOutOfPocketCost)} base donation cost + {formattedTempIncomeCost}{' '}
+                gift temporary income effect = {formattedOutOfPocketTotal} total).
               </Typography>
             )}
           </>
@@ -593,33 +710,70 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
       iconSx={{ color: 'warning.main' }}
       iconAriaLabel="High One-Stop out-of-pocket cost warning"
     >
-      <Typography variant="body2">
-        The One-Stop out-of-pocket cost is higher than the expected ≈2,000 yen because the Home Loan
-        Tax Credit spillover leaves insufficient remaining residence tax (所得割) to absorb the full
-        Furusato Nozei credit (Basic, Special, and Declaration Special credits).
-      </Typography>
+      <Box>
+        {isOverLimit ? (
+          <>
+            <Typography variant="body2">
+              The entered donation ({formatJPY(donationAmount)}) exceeds the calculated limit (
+              {formatJPY(limit)}) by {formatJPY(overLimitAmount)}. Under One-Stop, both the Special
+              Deduction (特例控除) and the Declaration Special Credit (申告特例控除) are capped once
+              特例控除 hits 20% of 所得割, so excess donations only receive the 10% Basic Deduction
+              (up to 30% of total net income).
+            </Typography>
+            {taxReturnSavesCost && (
+              <Typography variant="body2" sx={{ fontWeight: 600, mt: 1 }}>
+                Filing a tax return recovers the national income tax deduction on the excess
+                donation, reducing out-of-pocket cost by{' '}
+                {formatJPY(oneStopOutOfPocketCost - taxReturnOutOfPocketCost)}.
+              </Typography>
+            )}
+          </>
+        ) : (
+          <Typography variant="body2">
+            The One-Stop out-of-pocket cost is higher than the expected ≈2,000 yen because the Home
+            Loan Tax Credit spillover leaves insufficient remaining residence tax (所得割) to absorb
+            the full Furusato Nozei credit (Basic, Special, and Declaration Special credits).
+          </Typography>
+        )}
+      </Box>
     </DetailedTooltip>
   );
 
   const valueOfGiftsTooltip = (
-    <DetailedTooltip title="Estimated Value of Gifts Received" icon={SIMPLE_TOOLTIP_ICON}>
+    <DetailedTooltip
+      title={
+        tempIncome.isEstimated ? 'Estimated Value of Gifts Received' : 'Value of Gifts Received'
+      }
+      icon={SIMPLE_TOOLTIP_ICON}
+    >
       <Box>
-        <Typography variant="body2" sx={{ mb: 1 }}>
-          Estimated at {giftsPct} of the donation amount based on the MIC Furusato Nozei status
-          survey. Actual return value depends on the municipality and selected items, up to the
-          statutory 30% procurement ceiling.
-        </Typography>
-        <Typography variant="body2">
-          Delivery and shipping costs ({shippingPct} nationwide average) are excluded from the
-          usable gift value shown here, though bundled shipping can count toward temporary income
-          (see Gift Temporary Income Effect above).
-        </Typography>
-        <SourceLinks sources={GIFT_VALUE_SOURCES} />
+        {tempIncome.isEstimated ? (
+          <>
+            <Typography variant="body2" sx={{ mb: 1 }}>
+              Estimated at {giftsPct} of the donation amount based on the MIC Furusato Nozei status
+              survey. Actual return value depends on the municipality and selected items, up to the
+              statutory 30% procurement ceiling.
+            </Typography>
+            <Typography variant="body2">
+              Delivery and shipping costs ({shippingPct} nationwide average) are excluded from the
+              usable gift value shown here, though bundled shipping can count toward temporary
+              income (see Return Gift Valuation above).
+            </Typography>
+            <SourceLinks sources={GIFT_VALUE_SOURCES} />
+          </>
+        ) : (
+          <Typography variant="body2">
+            Uses the custom return-gift economic benefit ({formatJPY(tempIncome.giftsValue)})
+            entered for gifts delivered during this calendar year. Clear the custom value to return
+            to the MIC survey estimate ({giftsPct} usable gift value, {shippingPct} shipping).
+          </Typography>
+        )}
       </Box>
     </DetailedTooltip>
   );
 
   const oneStopTint = oneStopSavesCost ? alpha(theme.palette.primary.main, 0.04) : undefined;
+  const taxReturnTint = taxReturnSavesCost ? alpha(theme.palette.primary.main, 0.04) : undefined;
   const oneStopColumnBg = isOneStopEligible ? oneStopTint : theme.palette.action.hover;
   const desktopNetBenefitWarning = isOneStopEligible
     ? oneStopNetBenefit < 0 && taxReturnNetBenefit < 0
@@ -630,6 +784,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
   const netBenefitBg = (warning: boolean) =>
     alpha(warning ? theme.palette.warning.main : theme.palette.success.main, 0.07);
   const netBenefitLabelColor = (warning: boolean) => (warning ? 'warning.dark' : 'success.dark');
+  const netBenefitLabel = tempIncome.isEstimated ? 'Net Estimated Benefit' : 'Net Benefit';
 
   return (
     <Box sx={{ containerType: 'inline-size' }}>
@@ -692,9 +847,175 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
               </DetailedTooltip>
             </span>
           }
-          value={formatJPY(results.furusatoNozei.limit)}
+          value={formatJPY(limit)}
           type="header"
         />
+      </Box>
+
+      {/* Donation & Return Gift Planning Controls */}
+      <Box
+        sx={{
+          p: 1.5,
+          mb: 1.5,
+          border: 1,
+          borderColor: 'divider',
+          borderRadius: 2,
+          bgcolor: 'background.paper',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <SpinnerNumberField
+            id="furusatoDonationAmount"
+            name="furusatoDonationAmount"
+            label="Annual Donation Total"
+            value={donationAmount}
+            onChange={handleDonationAmountChange}
+            step={1_000}
+            shiftStep={10_000}
+            min={0}
+            sx={{ flex: '1 1 140px', minWidth: 140 }}
+          />
+          <Button
+            size="small"
+            variant="text"
+            disabled={!isCustomDonation}
+            onClick={handleResetDonationAmount}
+            sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+          >
+            Reset to limit
+          </Button>
+        </Box>
+
+        {isCustomDonation && (
+          <Typography
+            variant="caption"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+              mt: 0.75,
+              color: isOverLimit ? 'warning.main' : 'text.secondary',
+              fontWeight: isOverLimit ? 600 : 400,
+            }}
+          >
+            {isOverLimit ? (
+              <>
+                <WarningIcon aria-hidden sx={{ fontSize: '0.95rem', flexShrink: 0 }} />
+                {`${formatJPY(overLimitAmount)} over limit`}
+              </>
+            ) : isUnderLimit ? (
+              donationAmount <= FURUSATO_OUT_OF_POCKET_COST ? (
+                `${formatJPY(underLimitAmount)} below limit (at or below ¥2,000 threshold — no tax reduction)`
+              ) : (
+                `${formatJPY(underLimitAmount)} below limit`
+              )
+            ) : (
+              'Matches calculated limit'
+            )}
+          </Typography>
+        )}
+
+        <Box sx={{ mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1,
+              flexWrap: 'wrap',
+            }}
+          >
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
+              <ButtonBase
+                onClick={() => setShowGiftBenefitEditor(open => !open)}
+                aria-expanded={showGiftBenefitEditor}
+                aria-controls={showGiftBenefitEditor ? GIFT_BENEFIT_INPUT_ID : undefined}
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  textAlign: 'left',
+                  borderRadius: 1,
+                  py: 0.25,
+                  fontSize: '0.78rem',
+                  color: 'text.secondary',
+                  '@media (hover: hover)': { '&:hover': { color: 'text.primary' } },
+                }}
+              >
+                <ExpandMoreIcon
+                  aria-hidden
+                  sx={{
+                    fontSize: '1rem',
+                    transition: theme.transitions.create('transform', {
+                      duration: theme.transitions.duration.shortest,
+                    }),
+                    transform: showGiftBenefitEditor ? 'rotate(0deg)' : 'rotate(-90deg)',
+                  }}
+                />
+                <span>
+                  {isCustomGiftBenefit ? (
+                    <>
+                      Return gifts: <strong>{formatJPY(tempIncome.economicBenefit)}</strong>{' '}
+                      (custom)
+                    </>
+                  ) : (
+                    <>
+                      Return gifts: Estimated ({combinedPct} · ≈{' '}
+                      {formatJPY(tempIncome.economicBenefit)})
+                    </>
+                  )}
+                </span>
+              </ButtonBase>
+              <FurusatoReturnGiftValueTooltip />
+            </Box>
+
+            {isCustomGiftBenefit ? (
+              <Button
+                size="small"
+                variant="text"
+                onClick={handleResetGiftBenefit}
+                sx={{ py: 0, minWidth: 0, fontSize: '0.78rem', whiteSpace: 'nowrap' }}
+              >
+                {`Use estimate (≈ ${formatJPY(autoGiftEstimate.economicBenefit)})`}
+              </Button>
+            ) : (
+              !showGiftBenefitEditor && (
+                <Button
+                  size="small"
+                  variant="text"
+                  onClick={() => setShowGiftBenefitEditor(true)}
+                  color={hasPositiveTemporaryIncomeCost ? 'warning' : 'primary'}
+                  sx={{
+                    py: 0,
+                    minWidth: 0,
+                    fontSize: '0.78rem',
+                    whiteSpace: 'nowrap',
+                    '@container (max-width: 459px)': { display: 'none' },
+                  }}
+                >
+                  Customize
+                </Button>
+              )
+            )}
+          </Box>
+
+          <Collapse in={showGiftBenefitEditor} id={GIFT_BENEFIT_INPUT_ID}>
+            <Box sx={{ mt: 1.25 }}>
+              <SpinnerNumberField
+                id="furusatoGiftEconomicBenefit"
+                name="furusatoGiftEconomicBenefit"
+                label="Value of Gifts Received This Year"
+                value={tempIncome.economicBenefit}
+                onChange={handleGiftBenefitChange}
+                step={1_000}
+                shiftStep={10_000}
+                min={0}
+                helperText="Procurement cost of return gifts."
+                sx={{ width: '100%' }}
+              />
+            </Box>
+          </Collapse>
+        </Box>
       </Box>
 
       {/* Responsive One-Stop vs. Tax Return Comparison */}
@@ -807,7 +1128,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
 
       <Box sx={{ width: '100%', overflowX: 'auto' }}>
         <Typography variant="h6" sx={{ mb: 0.5, fontSize: '1.1rem', fontWeight: 600 }}>
-          Cost Breakdown (at limit)
+          Cost Breakdown
         </Typography>
         <Box
           component="table"
@@ -820,6 +1141,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
               '& thead': { display: 'none' },
               '& col[data-col]': { width: 'auto' },
               '& [data-col="oneStop"]': { bgcolor: 'transparent' },
+              '& [data-col="taxReturn"]': { bgcolor: 'transparent' },
               ...(mobileMethod === 'oneStop'
                 ? { '& [data-col="taxReturn"]': { display: 'none' } }
                 : { '& [data-col="oneStop"]': { display: 'none' } }),
@@ -877,6 +1199,12 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
                   textAlign: 'right',
                   fontWeight: 600,
                   fontSize: '0.9rem',
+                  ...(taxReturnSavesCost && {
+                    color: 'primary.main',
+                    bgcolor: taxReturnTint,
+                    borderTopLeftRadius: 6,
+                    borderTopRightRadius: 6,
+                  }),
                 }}
               >
                 Tax Return
@@ -887,9 +1215,10 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
             <ComparisonRow
               label="Donation Amount"
               oneStopDisabled={!isOneStopEligible}
-              oneStopValue={formatJPY(results.furusatoNozei.limit)}
-              taxReturnValue={formatJPY(results.furusatoNozei.limit)}
+              oneStopValue={formatJPY(donationAmount)}
+              taxReturnValue={formatJPY(donationAmount)}
               oneStopTint={oneStopColumnBg}
+              taxReturnTint={taxReturnTint}
             />
             <ComparisonRow
               label="Income Tax Reduction"
@@ -897,8 +1226,9 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
               oneStopDisabled={!isOneStopEligible}
               oneStopValue={formatReduction(0)}
               oneStopSx={{ color: 'text.secondary' }}
-              taxReturnValue={formatReduction(results.furusatoNozei.incomeTaxReduction)}
+              taxReturnValue={formatReduction(activeFurusato.incomeTaxReduction)}
               oneStopTint={oneStopColumnBg}
+              taxReturnTint={taxReturnTint}
             />
             <ComparisonRow
               label="Residence Tax Reduction"
@@ -910,13 +1240,14 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
               labelSuffix={
                 <>
                   {residenceTaxTooltip}
-                  <FurusatoResidenceTaxCalculationTooltip furusatoNozei={results.furusatoNozei} />
+                  <FurusatoResidenceTaxCalculationTooltip furusatoNozei={activeFurusato} />
                 </>
               }
               oneStopDisabled={!isOneStopEligible}
               oneStopValue={formatReduction(isOneStopEligible ? oneStop.residenceTaxReduction : 0)}
-              taxReturnValue={formatReduction(results.furusatoNozei.residenceTaxReduction)}
+              taxReturnValue={formatReduction(activeFurusato.residenceTaxReduction)}
               oneStopTint={oneStopColumnBg}
+              taxReturnTint={taxReturnTint}
             />
           </tbody>
           {showResidenceTaxDetails && (
@@ -927,6 +1258,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
                 oneStopValue={formatReduction(isOneStopEligible ? oneStop.municipalTaxCredit : 0)}
                 taxReturnValue={formatReduction(municipalTaxCredit)}
                 oneStopTint={oneStopColumnBg}
+                taxReturnTint={taxReturnTint}
               />
               <ComparisonDetailRow
                 label="Prefectural tax credit"
@@ -934,6 +1266,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
                 oneStopValue={formatReduction(isOneStopEligible ? oneStop.prefecturalTaxCredit : 0)}
                 taxReturnValue={formatReduction(prefecturalTaxCredit)}
                 oneStopTint={oneStopColumnBg}
+                taxReturnTint={taxReturnTint}
               />
             </tbody>
           )}
@@ -957,8 +1290,9 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
               })}
               labelSuffix={
                 <FurusatoTemporaryIncomeTooltip
-                  estimate={tempIncome}
+                  temporaryIncome={tempIncome}
                   hasCost={hasPositiveTemporaryIncomeCost}
+                  isCustomDonation={isCustomDonation}
                 />
               }
               oneStopDisabled={!isOneStopEligible}
@@ -966,15 +1300,16 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
               taxReturnValue={
                 hasPositiveTemporaryIncomeCost ? (
                   <Box component="span" sx={{ color: 'warning.main', fontWeight: 700 }}>
-                    ≈ {formatJPY(tempIncomeTotalCost)}
+                    {formattedTempIncomeCost}
                   </Box>
                 ) : hasTemporaryIncomeCost ? (
-                  `≈ ${formatJPY(tempIncomeTotalCost)}`
+                  formattedTempIncomeCost
                 ) : (
                   formatJPY(0)
                 )
               }
               oneStopTint={oneStopColumnBg}
+              taxReturnTint={taxReturnTint}
             />
           </tbody>
           {hasEffectBreakdown && showTemporaryIncomeDetails && (
@@ -985,6 +1320,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
                 oneStopValue={formatJPY(0)}
                 taxReturnValue={formatJPY(tempIncomeNationalTax)}
                 oneStopTint={oneStopColumnBg}
+                taxReturnTint={taxReturnTint}
               />
               <ComparisonDetailRow
                 label="Residence tax"
@@ -992,6 +1328,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
                 oneStopValue={formatJPY(0)}
                 taxReturnValue={formatJPY(tempIncomeResidenceTax)}
                 oneStopTint={oneStopColumnBg}
+                taxReturnTint={taxReturnTint}
               />
               {tempIncomeSocialInsurance !== 0 && (
                 <ComparisonDetailRow
@@ -1000,6 +1337,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
                   oneStopValue={formatJPY(0)}
                   taxReturnValue={formatJPY(tempIncomeSocialInsurance)}
                   oneStopTint={oneStopColumnBg}
+                  taxReturnTint={taxReturnTint}
                 />
               )}
             </tbody>
@@ -1030,6 +1368,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
               }
               taxReturnSx={{ color: hasHighTaxReturnCost ? 'warning.main' : 'primary.main' }}
               oneStopTint={oneStopColumnBg}
+              taxReturnTint={taxReturnTint}
             />
           </tbody>
 
@@ -1057,9 +1396,10 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
               label="Value of Gifts Received"
               labelSuffix={valueOfGiftsTooltip}
               oneStopDisabled={!isOneStopEligible}
-              oneStopValue={`≈ ${formatJPY(tempIncome.estimatedGiftsValue)}`}
-              taxReturnValue={`≈ ${formatJPY(tempIncome.estimatedGiftsValue)}`}
+              oneStopValue={`${approxPrefix}${formatJPY(tempIncome.giftsValue)}`}
+              taxReturnValue={`${approxPrefix}${formatJPY(tempIncome.giftsValue)}`}
               oneStopTint={oneStopColumnBg}
+              taxReturnTint={taxReturnTint}
             />
             <ComparisonRow
               label="Out-of-Pocket Cost"
@@ -1067,14 +1407,15 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({ results }) => {
               oneStopValue={formatJPY(-oneStopOutOfPocketCost)}
               taxReturnValue={formattedOutOfPocketDeduction}
               oneStopTint={oneStopColumnBg}
+              taxReturnTint={taxReturnTint}
             />
             <ComparisonRow
               variant="final"
-              label="Net Estimated Benefit"
+              label={netBenefitLabel}
               oneStopDisabled={!isOneStopEligible}
-              oneStopValue={`≈ ${formatJPY(oneStopNetBenefit)}`}
+              oneStopValue={`${approxPrefix}${formatJPY(oneStopNetBenefit)}`}
               oneStopSx={{ color: oneStopNetBenefit < 0 ? 'warning.main' : 'success.main' }}
-              taxReturnValue={`≈ ${formatJPY(taxReturnNetBenefit)}`}
+              taxReturnValue={`${approxPrefix}${formatJPY(taxReturnNetBenefit)}`}
               taxReturnSx={{ color: taxReturnNetBenefit < 0 ? 'warning.main' : 'success.main' }}
               rowSx={{
                 bgcolor: netBenefitBg(desktopNetBenefitWarning),

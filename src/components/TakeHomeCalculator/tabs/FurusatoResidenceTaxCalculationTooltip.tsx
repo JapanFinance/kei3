@@ -75,7 +75,9 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
     breakdown.isSeparateTaxationRate,
   );
 
-  const eligibleDonation = Math.min(furusatoNozei.limit, breakdown.donationIncomeCeiling);
+  const donationAmount = furusatoNozei.donationAmount;
+  const exceedsDonationCeiling = donationAmount > breakdown.donationIncomeCeiling;
+  const eligibleDonation = Math.min(donationAmount, breakdown.donationIncomeCeiling);
   const deductibleDonation = Math.max(eligibleDonation - FURUSATO_OUT_OF_POCKET_COST, 0);
   const uncappedSpecialDeduction = breakdown.specialDeductionRate.ceilOn(deductibleDonation);
   const specialDeductionDiffersFromMin =
@@ -197,6 +199,12 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
           <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>
             Deductible Donation
           </Box>
+          {exceedsDonationCeiling && (
+            <Box component="span" sx={{ display: 'block' }}>
+              Eligible donation: min({formatJPY(donationAmount)},{' '}
+              {formatJPY(breakdown.donationIncomeCeiling)}) = {formatJPY(eligibleDonation)}
+            </Box>
+          )}
           {eligibleDonation >= FURUSATO_OUT_OF_POCKET_COST
             ? `${formatJPY(eligibleDonation)} − ¥2,000 = `
             : `max(${formatJPY(eligibleDonation)} − ¥2,000, ¥0) = `}
