@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
@@ -41,6 +42,19 @@ export default function SiteHeader({ title, actions }: SiteHeaderProps) {
       }}
     >
       <Toolbar variant="dense" sx={{ gap: 1, py: 0.5 }}>
+        <Box
+          component="img"
+          src="/favicon.svg"
+          alt=""
+          width={32}
+          height={32}
+          sx={{
+            width: { xs: 28, sm: 32 },
+            height: { xs: 28, sm: 32 },
+            flexShrink: 0,
+            display: 'block',
+          }}
+        />
         <Typography
           variant="h6"
           component="h1"
