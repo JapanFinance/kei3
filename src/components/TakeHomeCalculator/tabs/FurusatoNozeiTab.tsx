@@ -39,6 +39,7 @@ import { ResultRow } from '../ResultRow';
 import { FurusatoOneStopTooltip, ONE_STOP_INELIGIBILITY_LABELS } from './FurusatoOneStopTooltip';
 import { FurusatoResidenceTaxCalculationTooltip } from './FurusatoResidenceTaxCalculationTooltip';
 import {
+  FurusatoReturnGiftValueTooltip,
   FurusatoTemporaryIncomeTooltip,
   MIC_FY2025_SURVEY_SOURCE,
 } from './FurusatoTemporaryIncomeTooltip';
@@ -466,7 +467,12 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
 
   const handleDonationAmountChange = (newValue: number) => {
     if (!onFurusatoPlanChange) return;
-    if (newValue === donationAmount && !isCustomDonation) return;
+    if (newValue === limit) {
+      if (!isCustomDonation) return;
+      const { donationAmount: _removed, ...rest } = furusatoPlan ?? {};
+      onFurusatoPlanChange(rest);
+      return;
+    }
     onFurusatoPlanChange({ ...furusatoPlan, donationAmount: newValue });
   };
 
@@ -751,7 +757,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
             <Typography variant="body2">
               Delivery and shipping costs ({shippingPct} nationwide average) are excluded from the
               usable gift value shown here, though bundled shipping can count toward temporary
-              income (see Gift Temporary Income Effect above).
+              income (see Return Gift Valuation above).
             </Typography>
             <SourceLinks sources={GIFT_VALUE_SOURCES} />
           </>
@@ -862,54 +868,53 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
           <SpinnerNumberField
             id="furusatoDonationAmount"
             name="furusatoDonationAmount"
-            label="Donation Amount"
+            label="Annual Donation Total"
             value={donationAmount}
             onChange={handleDonationAmountChange}
             step={1_000}
             shiftStep={10_000}
             min={0}
-            sx={{ flex: '1 1 160px', minWidth: 140 }}
+            sx={{ flex: '1 1 140px', minWidth: 140 }}
           />
-          {isCustomDonation && (
-            <Button
-              size="small"
-              variant="text"
-              onClick={handleResetDonationAmount}
-              sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
-            >
-              Reset to limit
-            </Button>
-          )}
+          <Button
+            size="small"
+            variant="text"
+            disabled={!isCustomDonation}
+            onClick={handleResetDonationAmount}
+            sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+          >
+            Reset to limit
+          </Button>
         </Box>
 
-        <Typography
-          variant="caption"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 0.5,
-            mt: 0.75,
-            color: isOverLimit ? 'warning.main' : 'text.secondary',
-            fontWeight: isOverLimit ? 600 : 400,
-          }}
-        >
-          {!isCustomDonation ? (
-            'Using calculated limit. Enter any amount to compare credits and costs.'
-          ) : isOverLimit ? (
-            <>
-              <WarningIcon aria-hidden sx={{ fontSize: '0.95rem', flexShrink: 0 }} />
-              {`${formatJPY(overLimitAmount)} over limit`}
-            </>
-          ) : isUnderLimit ? (
-            donationAmount <= FURUSATO_OUT_OF_POCKET_COST ? (
-              `${formatJPY(underLimitAmount)} below limit (at or below ¥2,000 threshold — no tax reduction)`
+        {isCustomDonation && (
+          <Typography
+            variant="caption"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+              mt: 0.75,
+              color: isOverLimit ? 'warning.main' : 'text.secondary',
+              fontWeight: isOverLimit ? 600 : 400,
+            }}
+          >
+            {isOverLimit ? (
+              <>
+                <WarningIcon aria-hidden sx={{ fontSize: '0.95rem', flexShrink: 0 }} />
+                {`${formatJPY(overLimitAmount)} over limit`}
+              </>
+            ) : isUnderLimit ? (
+              donationAmount <= FURUSATO_OUT_OF_POCKET_COST ? (
+                `${formatJPY(underLimitAmount)} below limit (at or below ¥2,000 threshold — no tax reduction)`
+              ) : (
+                `${formatJPY(underLimitAmount)} below limit`
+              )
             ) : (
-              `${formatJPY(underLimitAmount)} below limit`
-            )
-          ) : (
-            'Matches calculated limit'
-          )}
-        </Typography>
+              'Matches calculated limit'
+            )}
+          </Typography>
+        )}
 
         <Box sx={{ mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
           <Box
@@ -921,71 +926,78 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
               flexWrap: 'wrap',
             }}
           >
-            <ButtonBase
-              onClick={() => setShowGiftBenefitEditor(open => !open)}
-              aria-expanded={showGiftBenefitEditor}
-              aria-controls={showGiftBenefitEditor ? GIFT_BENEFIT_INPUT_ID : undefined}
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 0.5,
-                textAlign: 'left',
-                borderRadius: 1,
-                py: 0.25,
-                fontSize: '0.78rem',
-                color: 'text.secondary',
-                '@media (hover: hover)': { '&:hover': { color: 'text.primary' } },
-              }}
-            >
-              <ExpandMoreIcon
-                aria-hidden
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
+              <ButtonBase
+                onClick={() => setShowGiftBenefitEditor(open => !open)}
+                aria-expanded={showGiftBenefitEditor}
+                aria-controls={showGiftBenefitEditor ? GIFT_BENEFIT_INPUT_ID : undefined}
                 sx={{
-                  fontSize: '1rem',
-                  transition: theme.transitions.create('transform', {
-                    duration: theme.transitions.duration.shortest,
-                  }),
-                  transform: showGiftBenefitEditor ? 'rotate(0deg)' : 'rotate(-90deg)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  textAlign: 'left',
+                  borderRadius: 1,
+                  py: 0.25,
+                  fontSize: '0.78rem',
+                  color: 'text.secondary',
+                  '@media (hover: hover)': { '&:hover': { color: 'text.primary' } },
                 }}
-              />
-              <span>
-                {isCustomGiftBenefit ? (
-                  <>
-                    Return gifts: <strong>{formatJPY(tempIncome.estimatedEconomicBenefit)}</strong>{' '}
-                    (custom)
-                  </>
-                ) : (
-                  <>
-                    Return gifts: Auto-estimated ({combinedPct} · ≈{' '}
-                    {formatJPY(tempIncome.estimatedEconomicBenefit)})
-                  </>
-                )}
-              </span>
-            </ButtonBase>
+              >
+                <ExpandMoreIcon
+                  aria-hidden
+                  sx={{
+                    fontSize: '1rem',
+                    transition: theme.transitions.create('transform', {
+                      duration: theme.transitions.duration.shortest,
+                    }),
+                    transform: showGiftBenefitEditor ? 'rotate(0deg)' : 'rotate(-90deg)',
+                  }}
+                />
+                <span>
+                  {isCustomGiftBenefit ? (
+                    <>
+                      Return gifts:{' '}
+                      <strong>{formatJPY(tempIncome.estimatedEconomicBenefit)}</strong> (custom)
+                    </>
+                  ) : (
+                    <>
+                      Return gifts: Estimated ({combinedPct} · ≈{' '}
+                      {formatJPY(tempIncome.estimatedEconomicBenefit)})
+                    </>
+                  )}
+                </span>
+              </ButtonBase>
+              <FurusatoReturnGiftValueTooltip />
+            </Box>
 
-            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
-              {isCustomGiftBenefit ? (
+            {isCustomGiftBenefit ? (
+              <Button
+                size="small"
+                variant="text"
+                onClick={handleResetGiftBenefit}
+                sx={{ py: 0, minWidth: 0, fontSize: '0.78rem', whiteSpace: 'nowrap' }}
+              >
+                {`Use estimate (≈ ${formatJPY(autoGiftEstimate.estimatedEconomicBenefit)})`}
+              </Button>
+            ) : (
+              !showGiftBenefitEditor && (
                 <Button
                   size="small"
                   variant="text"
-                  onClick={handleResetGiftBenefit}
-                  sx={{ py: 0, minWidth: 0, fontSize: '0.78rem', whiteSpace: 'nowrap' }}
+                  onClick={() => setShowGiftBenefitEditor(true)}
+                  color={hasPositiveTemporaryIncomeCost ? 'warning' : 'primary'}
+                  sx={{
+                    py: 0,
+                    minWidth: 0,
+                    fontSize: '0.78rem',
+                    whiteSpace: 'nowrap',
+                    '@container (max-width: 459px)': { display: 'none' },
+                  }}
                 >
-                  Use estimate
+                  Customize
                 </Button>
-              ) : (
-                !showGiftBenefitEditor && (
-                  <Button
-                    size="small"
-                    variant="text"
-                    onClick={() => setShowGiftBenefitEditor(true)}
-                    color={hasPositiveTemporaryIncomeCost ? 'warning' : 'primary'}
-                    sx={{ py: 0, minWidth: 0, fontSize: '0.78rem', whiteSpace: 'nowrap' }}
-                  >
-                    Customize
-                  </Button>
-                )
-              )}
-            </Box>
+              )
+            )}
           </Box>
 
           <Collapse in={showGiftBenefitEditor} id={GIFT_BENEFIT_INPUT_ID}>
@@ -993,21 +1005,13 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
               <SpinnerNumberField
                 id="furusatoGiftEconomicBenefit"
                 name="furusatoGiftEconomicBenefit"
-                label="Economic Benefit Received This Year (返礼品の経済的利益)"
+                label="Value of Gifts Received This Year"
                 value={tempIncome.estimatedEconomicBenefit}
                 onChange={handleGiftBenefitChange}
                 step={1_000}
                 shiftStep={10_000}
                 min={0}
-                helperText={
-                  <>
-                    Fair market value of return gifts delivered in this calendar year (procurement
-                    cost, plus bundled shipping if applicable). Enter ¥0 for donations without
-                    return gifts or gifts delivered in another year.
-                    {isCustomGiftBenefit &&
-                      ` Auto-estimate: ≈ ${formatJPY(autoGiftEstimate.estimatedEconomicBenefit)} (${combinedPct}).`}
-                  </>
-                }
+                helperText="Procurement cost of return gifts."
                 sx={{ width: '100%' }}
               />
             </Box>

@@ -1135,10 +1135,9 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
       <FurusatoNozeiTab results={results} furusatoPlan={{}} onFurusatoPlanChange={onPlanChange} />,
     );
 
-    const donationInput = screen.getByLabelText('Donation Amount');
+    const donationInput = screen.getByLabelText('Annual Donation Total');
     expect(donationInput).toHaveValue('¥58,000');
-    expect(screen.queryByRole('button', { name: 'Reset to limit' })).not.toBeInTheDocument();
-    expect(screen.getByText(/Using calculated limit/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset to limit' })).toBeDisabled();
 
     fireEvent.change(donationInput, { target: { value: '¥30,000' } });
     expect(onPlanChange).toHaveBeenCalledWith({ donationAmount: 30_000 });
@@ -1164,10 +1163,14 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
 
     expect(screen.getByText('Cost Breakdown')).toBeInTheDocument();
     expect(screen.getByText('¥28,000 below limit')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset to limit' })).toBeEnabled();
     const residenceOverviewTooltip = screen.getByTitle('Residence Tax Reduction');
     expect(
       within(residenceOverviewTooltip).getByText(/調整控除: ¥1,500 municipal, ¥1,000 prefectural/),
     ).toBeInTheDocument();
+
+    fireEvent.change(donationInput, { target: { value: '¥58,000' } });
+    expect(onPlanChange).toHaveBeenLastCalledWith({});
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset to limit' }));
     expect(onPlanChange).toHaveBeenLastCalledWith({});
@@ -1250,10 +1253,11 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
       <FurusatoNozeiTab results={results} furusatoPlan={{}} onFurusatoPlanChange={onPlanChange} />,
     );
 
-    expect(screen.getByText(/Return gifts: Auto-estimated/)).toBeInTheDocument();
+    expect(screen.getByText(/Return gifts: Estimated/)).toBeInTheDocument();
+    expect(screen.getByTitle('Return Gift Valuation')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
 
-    const giftInput = screen.getByRole('textbox', { name: /Economic Benefit Received This Year/ });
+    const giftInput = screen.getByRole('textbox', { name: 'Value of Gifts Received This Year' });
     fireEvent.change(giftInput, { target: { value: '¥450,000' } });
     expect(onPlanChange).toHaveBeenCalledWith({ giftEconomicBenefit: 450_000 });
 
@@ -1294,7 +1298,7 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
     expect(within(tempTooltip).getByText('Entered economic benefit:')).toBeInTheDocument();
     expect(within(tempTooltip).queryByText(/Estimated shipping/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Use estimate' }));
+    fireEvent.click(screen.getByRole('button', { name: /Use estimate \(≈ ¥676,522\)/ }));
     expect(onPlanChange).toHaveBeenLastCalledWith({});
   });
 });

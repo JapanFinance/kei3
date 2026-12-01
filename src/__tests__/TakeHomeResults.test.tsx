@@ -234,7 +234,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
 
     // Switch to Furusato Nozei tab and enter an over-limit donation
     fireEvent.click(screen.getByRole('tab', { name: /Furusato/ }));
-    const donationInput = screen.getByLabelText('Donation Amount');
+    const donationInput = screen.getByLabelText('Annual Donation Total');
     expect(donationInput).toHaveValue(formatJPY(results.furusatoNozei.limit));
 
     fireEvent.change(donationInput, { target: { value: '¥100,000' } });
@@ -249,7 +249,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
 
     // Switch back to Furusato Nozei tab: entered donation persisted; resetting clears warning
     fireEvent.click(screen.getByRole('tab', { name: /Furusato/ }));
-    expect(screen.getByLabelText('Donation Amount')).toHaveValue('¥100,000');
+    expect(screen.getByLabelText('Annual Donation Total')).toHaveValue('¥100,000');
     fireEvent.click(screen.getByRole('button', { name: 'Reset to limit' }));
     expect(screen.queryByTitle('High out-of-pocket cost')).not.toBeInTheDocument();
   });
