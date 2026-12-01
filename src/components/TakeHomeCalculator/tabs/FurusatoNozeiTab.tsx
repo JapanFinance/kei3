@@ -1125,7 +1125,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
 
       <Box sx={{ width: '100%', overflowX: 'auto' }}>
         <Typography variant="h6" sx={{ mb: 0.5, fontSize: '1.1rem', fontWeight: 600 }}>
-          {isCustomDonation ? 'Cost Breakdown (custom donation)' : 'Cost Breakdown (at limit)'}
+          Cost Breakdown
         </Typography>
         <Box
           component="table"

@@ -96,7 +96,7 @@ describe('FurusatoNozeiTab Cost Breakdown Layout', () => {
 
     render(<FurusatoNozeiTab results={results} />);
 
-    expect(screen.getByText('Cost Breakdown (at limit)')).toBeInTheDocument();
+    expect(screen.getByText('Cost Breakdown')).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: 'Donation Amount' })).toBeInTheDocument();
     expect(screen.queryByText('Total Tax Reduction')).not.toBeInTheDocument();
     expect(screen.getByText('-¥7,600')).toBeInTheDocument();
@@ -1162,7 +1162,7 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
       />,
     );
 
-    expect(screen.getByText('Cost Breakdown (custom donation)')).toBeInTheDocument();
+    expect(screen.getByText('Cost Breakdown')).toBeInTheDocument();
     expect(screen.getByText('¥28,000 below limit')).toBeInTheDocument();
     const residenceOverviewTooltip = screen.getByTitle('Residence Tax Reduction');
     expect(
