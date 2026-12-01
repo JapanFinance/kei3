@@ -1453,15 +1453,15 @@ export interface FurusatoNozeiPlan {
  * Temporary income (一時所得) breakdown for Furusato Nozei return gifts, either auto-estimated
  * from FY2025 MIC survey averages or derived from a user-entered actual economic benefit.
  */
-export interface FurusatoTemporaryIncomeEstimate {
+export interface FurusatoTemporaryIncome {
   /** True when gift economic benefit was auto-estimated via MIC averages; false when user-entered. */
   isEstimated: boolean;
-  /** Procurement value of return gifts (26.5% of donation when estimated; equals estimatedEconomicBenefit when custom). */
-  estimatedGiftsValue: number;
-  /** Estimated shipping/delivery cost of return gifts (5.7% of donation when estimated; 0 when custom). */
-  estimatedShippingCost: number;
+  /** Procurement value of return gifts (26.5% of donation when estimated; equals economicBenefit when custom). */
+  giftsValue: number;
+  /** Shipping/delivery cost of return gifts (5.7% of donation when estimated; 0 when custom). */
+  shippingCost: number;
   /** Combined economic benefit counted toward temporary income (一時所得). */
-  estimatedEconomicBenefit: number;
+  economicBenefit: number;
   /** Statutory annual special deduction for temporary income (¥500,000). */
   specialDeduction: number;
   /** Unused portion of the ¥500,000 special deduction when total temporary income is at or below ¥500,000. */
@@ -1472,11 +1472,11 @@ export interface FurusatoTemporaryIncomeEstimate {
   taxableTemporaryIncome: number;
 }
 
-export const ZERO_FURUSATO_TEMPORARY_INCOME_ESTIMATE: FurusatoTemporaryIncomeEstimate = {
+export const ZERO_FURUSATO_TEMPORARY_INCOME: FurusatoTemporaryIncome = {
   isEstimated: true,
-  estimatedGiftsValue: 0,
-  estimatedShippingCost: 0,
-  estimatedEconomicBenefit: 0,
+  giftsValue: 0,
+  shippingCost: 0,
+  economicBenefit: 0,
   specialDeduction: TEMPORARY_INCOME_SPECIAL_DEDUCTION,
   remainingDeductionAllowance: TEMPORARY_INCOME_SPECIAL_DEDUCTION,
   netTemporaryIncome: 0,
@@ -1505,7 +1505,7 @@ export interface FurusatoNozeiDetails {
   residenceTaxReduction: number;
   calculationBreakdown: FurusatoResidenceTaxCalculationBreakdown;
   /** Return-gift economic benefit and temporary income calculation for this donation plan. */
-  giftTemporaryIncome: FurusatoTemporaryIncomeEstimate;
+  giftTemporaryIncome: FurusatoTemporaryIncome;
   temporaryIncomeEffect?: FurusatoTemporaryIncomeEffect | undefined;
   oneStop?: FurusatoOneStopDetails | undefined;
 }
@@ -1522,7 +1522,7 @@ export const ZERO_FURUSATO_NOZEI_DETAILS: FurusatoNozeiDetails = {
   prefecturalTaxCredit: 0,
   residenceTaxReduction: 0,
   calculationBreakdown: ZERO_FURUSATO_CALCULATION_BREAKDOWN,
-  giftTemporaryIncome: ZERO_FURUSATO_TEMPORARY_INCOME_ESTIMATE,
+  giftTemporaryIncome: ZERO_FURUSATO_TEMPORARY_INCOME,
 };
 
 export interface ChartRange {

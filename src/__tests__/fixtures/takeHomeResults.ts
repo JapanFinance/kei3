@@ -9,7 +9,7 @@ import {
   type ResidenceTaxDetails,
   type TakeHomeResults,
 } from '../../types/tax';
-import { estimateFurusatoTemporaryIncome } from '../../utils/furusatoNozei';
+import { calculateFurusatoTemporaryIncome } from '../../utils/furusatoNozei';
 
 /**
  * Builds a complete {@link ResidenceTaxDetails} with every amount zeroed, so a test can
@@ -57,7 +57,7 @@ export const makeFurusatoNozeiDetails = (
       ? Math.max(0, Math.min(donationAmount, nationalDonationIncomeCeiling) - 2_000)
       : 0);
   const giftTemporaryIncome =
-    overrides.giftTemporaryIncome ?? estimateFurusatoTemporaryIncome(donationAmount);
+    overrides.giftTemporaryIncome ?? calculateFurusatoTemporaryIncome(donationAmount);
 
   return {
     limit,

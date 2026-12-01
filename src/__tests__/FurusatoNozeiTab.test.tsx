@@ -1267,9 +1267,9 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
       residenceTaxReduction: 1_134_600,
       giftTemporaryIncome: {
         isEstimated: false,
-        estimatedGiftsValue: 450_000,
-        estimatedShippingCost: 0,
-        estimatedEconomicBenefit: 450_000,
+        giftsValue: 450_000,
+        shippingCost: 0,
+        economicBenefit: 450_000,
         specialDeduction: 500_000,
         remainingDeductionAllowance: 50_000,
         netTemporaryIncome: 0,

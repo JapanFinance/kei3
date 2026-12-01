@@ -24,7 +24,7 @@ import {
 import type { FurusatoNozeiDetails, FurusatoNozeiPlan, TakeHomeResults } from '../../../types/tax';
 import { formatJPY } from '../../../utils/formatters';
 import {
-  estimateFurusatoTemporaryIncome,
+  calculateFurusatoTemporaryIncome,
   getFurusatoOneStopOutOfPocketCost,
   getFurusatoOutOfPocketCost,
   isHighOutOfPocketCost,
@@ -380,7 +380,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
   const combinedPct = FURUSATO_AVERAGE_ECONOMIC_BENEFIT_RATE.toPercent(1);
   const autoGiftEstimate = tempIncome.isEstimated
     ? tempIncome
-    : estimateFurusatoTemporaryIncome(donationAmount);
+    : calculateFurusatoTemporaryIncome(donationAmount);
 
   const effect = activeFurusato.temporaryIncomeEffect;
   const tempIncomeNationalTax = effect?.nationalIncomeTax ?? 0;
@@ -400,7 +400,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
       : 'income and residence tax';
   const hasHighDonationCost = isHighOutOfPocketCost(donationOutOfPocketCost);
   const hasHighTaxReturnCost = isHighOutOfPocketCost(taxReturnOutOfPocketCost);
-  const taxReturnNetBenefit = tempIncome.estimatedGiftsValue - taxReturnOutOfPocketCost;
+  const taxReturnNetBenefit = tempIncome.giftsValue - taxReturnOutOfPocketCost;
 
   const oneStop = activeFurusato.oneStop;
   const isOneStopEligible = oneStop?.eligible === true;
@@ -408,7 +408,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
   const oneStopOutOfPocketCost = maybeOneStopOutOfPocketCost ?? 0;
   const hasHighOneStopCost =
     maybeOneStopOutOfPocketCost !== undefined && isHighOutOfPocketCost(maybeOneStopOutOfPocketCost);
-  const oneStopNetBenefit = tempIncome.estimatedGiftsValue - oneStopOutOfPocketCost;
+  const oneStopNetBenefit = tempIncome.giftsValue - oneStopOutOfPocketCost;
   const oneStopSavesCost =
     isOneStopEligible &&
     oneStopOutOfPocketCost + OUT_OF_POCKET_ROUNDING_MARGIN < taxReturnOutOfPocketCost;
@@ -763,10 +763,9 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
           </>
         ) : (
           <Typography variant="body2">
-            Uses the custom return-gift economic benefit (
-            {formatJPY(tempIncome.estimatedGiftsValue)}) entered for gifts delivered during this
-            calendar year. Clear the custom value to return to the MIC survey estimate ({giftsPct}{' '}
-            usable gift value, {shippingPct} shipping).
+            Uses the custom return-gift economic benefit ({formatJPY(tempIncome.giftsValue)})
+            entered for gifts delivered during this calendar year. Clear the custom value to return
+            to the MIC survey estimate ({giftsPct} usable gift value, {shippingPct} shipping).
           </Typography>
         )}
       </Box>
@@ -956,13 +955,13 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
                 <span>
                   {isCustomGiftBenefit ? (
                     <>
-                      Return gifts:{' '}
-                      <strong>{formatJPY(tempIncome.estimatedEconomicBenefit)}</strong> (custom)
+                      Return gifts: <strong>{formatJPY(tempIncome.economicBenefit)}</strong>{' '}
+                      (custom)
                     </>
                   ) : (
                     <>
                       Return gifts: Estimated ({combinedPct} · ≈{' '}
-                      {formatJPY(tempIncome.estimatedEconomicBenefit)})
+                      {formatJPY(tempIncome.economicBenefit)})
                     </>
                   )}
                 </span>
@@ -977,7 +976,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
                 onClick={handleResetGiftBenefit}
                 sx={{ py: 0, minWidth: 0, fontSize: '0.78rem', whiteSpace: 'nowrap' }}
               >
-                {`Use estimate (≈ ${formatJPY(autoGiftEstimate.estimatedEconomicBenefit)})`}
+                {`Use estimate (≈ ${formatJPY(autoGiftEstimate.economicBenefit)})`}
               </Button>
             ) : (
               !showGiftBenefitEditor && (
@@ -1006,7 +1005,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
                 id="furusatoGiftEconomicBenefit"
                 name="furusatoGiftEconomicBenefit"
                 label="Value of Gifts Received This Year"
-                value={tempIncome.estimatedEconomicBenefit}
+                value={tempIncome.economicBenefit}
                 onChange={handleGiftBenefitChange}
                 step={1_000}
                 shiftStep={10_000}
@@ -1291,7 +1290,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
               })}
               labelSuffix={
                 <FurusatoTemporaryIncomeTooltip
-                  estimate={tempIncome}
+                  temporaryIncome={tempIncome}
                   hasCost={hasPositiveTemporaryIncomeCost}
                   isCustomDonation={isCustomDonation}
                 />
@@ -1397,8 +1396,8 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
               label="Value of Gifts Received"
               labelSuffix={valueOfGiftsTooltip}
               oneStopDisabled={!isOneStopEligible}
-              oneStopValue={`${approxPrefix}${formatJPY(tempIncome.estimatedGiftsValue)}`}
-              taxReturnValue={`${approxPrefix}${formatJPY(tempIncome.estimatedGiftsValue)}`}
+              oneStopValue={`${approxPrefix}${formatJPY(tempIncome.giftsValue)}`}
+              taxReturnValue={`${approxPrefix}${formatJPY(tempIncome.giftsValue)}`}
               oneStopTint={oneStopColumnBg}
               taxReturnTint={taxReturnTint}
             />

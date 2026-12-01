@@ -18,7 +18,7 @@ import {
   type TakeHomeInputs,
 } from '../types/tax';
 import {
-  estimateFurusatoTemporaryIncome,
+  calculateFurusatoTemporaryIncome,
   evaluateOneStopIneligibilityReasons,
   getFurusatoOneStopOutOfPocketCost,
   getFurusatoOutOfPocketCost,
@@ -116,23 +116,23 @@ describe('getFurusatoOutOfPocketCost and isHighOutOfPocketCost', () => {
   });
 });
 
-describe('estimateFurusatoTemporaryIncome', () => {
+describe('calculateFurusatoTemporaryIncome', () => {
   it('returns zeros for gift benefit and taxable income when donation amount is zero or negative', () => {
-    expect(estimateFurusatoTemporaryIncome(0)).toEqual({
+    expect(calculateFurusatoTemporaryIncome(0)).toEqual({
       isEstimated: true,
-      estimatedGiftsValue: 0,
-      estimatedShippingCost: 0,
-      estimatedEconomicBenefit: 0,
+      giftsValue: 0,
+      shippingCost: 0,
+      economicBenefit: 0,
       specialDeduction: 500_000,
       remainingDeductionAllowance: 500_000,
       netTemporaryIncome: 0,
       taxableTemporaryIncome: 0,
     });
-    expect(estimateFurusatoTemporaryIncome(-10_000)).toEqual({
+    expect(calculateFurusatoTemporaryIncome(-10_000)).toEqual({
       isEstimated: true,
-      estimatedGiftsValue: 0,
-      estimatedShippingCost: 0,
-      estimatedEconomicBenefit: 0,
+      giftsValue: 0,
+      shippingCost: 0,
+      economicBenefit: 0,
       specialDeduction: 500_000,
       remainingDeductionAllowance: 500_000,
       netTemporaryIncome: 0,
@@ -141,15 +141,15 @@ describe('estimateFurusatoTemporaryIncome', () => {
   });
 
   it('uses custom economic benefit directly without shipping split when provided', () => {
-    const zeroBenefit = estimateFurusatoTemporaryIncome(2_000_000, 0, 0);
-    const taxableBenefit = estimateFurusatoTemporaryIncome(2_000_000, 0, 620_000);
-    const sharedAllowance = estimateFurusatoTemporaryIncome(100_000, 450_000, 100_000);
+    const zeroBenefit = calculateFurusatoTemporaryIncome(2_000_000, 0, 0);
+    const taxableBenefit = calculateFurusatoTemporaryIncome(2_000_000, 0, 620_000);
+    const sharedAllowance = calculateFurusatoTemporaryIncome(100_000, 450_000, 100_000);
 
     expect(zeroBenefit).toEqual({
       isEstimated: false,
-      estimatedGiftsValue: 0,
-      estimatedShippingCost: 0,
-      estimatedEconomicBenefit: 0,
+      giftsValue: 0,
+      shippingCost: 0,
+      economicBenefit: 0,
       specialDeduction: 500_000,
       remainingDeductionAllowance: 500_000,
       netTemporaryIncome: 0,
@@ -157,9 +157,9 @@ describe('estimateFurusatoTemporaryIncome', () => {
     });
     expect(taxableBenefit).toEqual({
       isEstimated: false,
-      estimatedGiftsValue: 620_000,
-      estimatedShippingCost: 0,
-      estimatedEconomicBenefit: 620_000,
+      giftsValue: 620_000,
+      shippingCost: 0,
+      economicBenefit: 620_000,
       specialDeduction: 500_000,
       remainingDeductionAllowance: 0,
       netTemporaryIncome: 120_000,
@@ -167,9 +167,9 @@ describe('estimateFurusatoTemporaryIncome', () => {
     });
     expect(sharedAllowance).toEqual({
       isEstimated: false,
-      estimatedGiftsValue: 100_000,
-      estimatedShippingCost: 0,
-      estimatedEconomicBenefit: 100_000,
+      giftsValue: 100_000,
+      shippingCost: 0,
+      economicBenefit: 100_000,
       specialDeduction: 500_000,
       remainingDeductionAllowance: 0,
       netTemporaryIncome: 50_000,
@@ -178,41 +178,39 @@ describe('estimateFurusatoTemporaryIncome', () => {
   });
 
   it('estimates gifts (26.5%) and shipping (5.7%), reconciles benefit, and tracks remaining allowance below ¥500,000', () => {
-    const estimate = estimateFurusatoTemporaryIncome(60_000);
+    const estimate = calculateFurusatoTemporaryIncome(60_000);
 
-    expect(estimate.estimatedGiftsValue).toBe(15_900);
-    expect(estimate.estimatedShippingCost).toBe(3_420);
-    expect(estimate.estimatedEconomicBenefit).toBe(19_320);
-    expect(estimate.estimatedGiftsValue + estimate.estimatedShippingCost).toBe(
-      estimate.estimatedEconomicBenefit,
-    );
+    expect(estimate.giftsValue).toBe(15_900);
+    expect(estimate.shippingCost).toBe(3_420);
+    expect(estimate.economicBenefit).toBe(19_320);
+    expect(estimate.giftsValue + estimate.shippingCost).toBe(estimate.economicBenefit);
     expect(estimate.remainingDeductionAllowance).toBe(480_680);
     expect(estimate.netTemporaryIncome).toBe(0);
     expect(estimate.taxableTemporaryIncome).toBe(0);
   });
 
   it('matches the ¥500,000 benefit threshold in the tax engine', () => {
-    const below = estimateFurusatoTemporaryIncome(1_552_000);
-    const above = estimateFurusatoTemporaryIncome(1_553_000);
+    const below = calculateFurusatoTemporaryIncome(1_552_000);
+    const above = calculateFurusatoTemporaryIncome(1_553_000);
 
-    expect(below.estimatedEconomicBenefit).toBe(499_744);
+    expect(below.economicBenefit).toBe(499_744);
     expect(below.netTemporaryIncome).toBe(0);
-    expect(above.estimatedEconomicBenefit).toBe(500_066);
+    expect(above.economicBenefit).toBe(500_066);
     expect(above.netTemporaryIncome).toBe(66);
   });
 
   it('floors ½ taxable temporary income to whole yen above ¥500,000', () => {
-    const estimate = estimateFurusatoTemporaryIncome(1_553_005);
+    const estimate = calculateFurusatoTemporaryIncome(1_553_005);
 
-    expect(estimate.estimatedEconomicBenefit).toBe(500_067);
+    expect(estimate.economicBenefit).toBe(500_067);
     expect(estimate.remainingDeductionAllowance).toBe(0);
     expect(estimate.netTemporaryIncome).toBe(67);
     expect(estimate.taxableTemporaryIncome).toBe(33);
   });
 
   it('computes incremental net and ½ taxable temporary income when prior temporary income shares the ¥500,000 deduction', () => {
-    const straddling = estimateFurusatoTemporaryIncome(60_000, 490_000);
-    const alreadyAbove = estimateFurusatoTemporaryIncome(60_000, 500_001);
+    const straddling = calculateFurusatoTemporaryIncome(60_000, 490_000);
+    const alreadyAbove = calculateFurusatoTemporaryIncome(60_000, 500_001);
 
     // 490,000 + 19,320 = 509,320 -> net = 9,320; ½ = 4,660
     expect(straddling.remainingDeductionAllowance).toBe(0);
@@ -242,15 +240,15 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const results = calculateTaxes(highInputs);
     const limit = results.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...highInputs, furusatoDonation: limit });
     const withDonationAndTemp = calculateTaxes({
       ...highInputs,
       furusatoDonation: limit,
-      temporaryIncome: benefit.estimatedEconomicBenefit,
+      temporaryIncome: benefit.economicBenefit,
     });
 
-    expect(benefit.estimatedEconomicBenefit).toBeGreaterThan(500_000);
+    expect(benefit.economicBenefit).toBeGreaterThan(500_000);
     expect(results.furusatoNozei.temporaryIncomeEffect).toEqual({
       nationalIncomeTax: withDonationAndTemp.nationalIncomeTax - withDonationOnly.nationalIncomeTax,
       residenceTax:
@@ -276,11 +274,11 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const baseline = calculateTaxes(bracketShiftInputs);
     const limit = baseline.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const joint = calculateTaxes({
       ...bracketShiftInputs,
       furusatoDonation: limit,
-      temporaryIncome: benefit.estimatedEconomicBenefit,
+      temporaryIncome: benefit.economicBenefit,
     });
 
     const exactJointOutOfPocket =
@@ -306,15 +304,15 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       [aboveThresholdInputs, above],
     ] as const) {
       const limit = results.furusatoNozei.limit;
-      const benefit = estimateFurusatoTemporaryIncome(limit);
-      expect(benefit.estimatedEconomicBenefit).toBeLessThan(500_000);
-      expect(inputs.temporaryIncome + benefit.estimatedEconomicBenefit).toBeGreaterThan(500_000);
+      const benefit = calculateFurusatoTemporaryIncome(limit);
+      expect(benefit.economicBenefit).toBeLessThan(500_000);
+      expect(inputs.temporaryIncome + benefit.economicBenefit).toBeGreaterThan(500_000);
 
       const withDonationOnly = calculateTaxes({ ...inputs, furusatoDonation: limit });
       const withDonationAndTemp = calculateTaxes({
         ...inputs,
         furusatoDonation: limit,
-        temporaryIncome: inputs.temporaryIncome + benefit.estimatedEconomicBenefit,
+        temporaryIncome: inputs.temporaryIncome + benefit.economicBenefit,
       });
 
       const nationalDelta =
@@ -345,12 +343,12 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const baseline = calculateTaxes(nhiInputs);
     const limit = baseline.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...nhiInputs, furusatoDonation: limit });
     const withDonationAndTemp = calculateTaxes({
       ...nhiInputs,
       furusatoDonation: limit,
-      temporaryIncome: nhiInputs.temporaryIncome + benefit.estimatedEconomicBenefit,
+      temporaryIncome: nhiInputs.temporaryIncome + benefit.economicBenefit,
     });
 
     const siDelta =
@@ -386,12 +384,12 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const baseline = calculateTaxes(elderlyInputs);
     const limit = baseline.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...elderlyInputs, furusatoDonation: limit });
     const withDonationAndTemp = calculateTaxes({
       ...elderlyInputs,
       furusatoDonation: limit,
-      temporaryIncome: elderlyInputs.temporaryIncome + benefit.estimatedEconomicBenefit,
+      temporaryIncome: elderlyInputs.temporaryIncome + benefit.economicBenefit,
     });
 
     const siDelta =
@@ -424,11 +422,11 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const baseline = calculateTaxes(ltcCliffInputs);
     const limit = baseline.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const joint = calculateTaxes({
       ...ltcCliffInputs,
       furusatoDonation: limit,
-      temporaryIncome: ltcCliffInputs.temporaryIncome + benefit.estimatedEconomicBenefit,
+      temporaryIncome: ltcCliffInputs.temporaryIncome + benefit.economicBenefit,
     });
     const effect = baseline.furusatoNozei.temporaryIncomeEffect;
 
@@ -466,12 +464,12 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
 
     const results = calculateTaxes(minTaxInputs);
     const limit = results.furusatoNozei.limit;
-    const benefit = estimateFurusatoTemporaryIncome(limit);
+    const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...minTaxInputs, furusatoDonation: limit });
     const withDonationAndTemp = calculateTaxes({
       ...minTaxInputs,
       furusatoDonation: limit,
-      temporaryIncome: benefit.estimatedEconomicBenefit,
+      temporaryIncome: benefit.economicBenefit,
     });
 
     expect(results.highIncomeMinimumTax).toBeDefined();
@@ -500,7 +498,7 @@ describe('evaluateOneStopIneligibilityReasons', () => {
   };
 
   const baseDerived: OneStopEligibilityDerived = {
-    giftTemporaryIncome: estimateFurusatoTemporaryIncome(60_000),
+    giftTemporaryIncome: calculateFurusatoTemporaryIncome(60_000),
     hasEmploymentIncome: true,
     grossEmploymentIncome: 6_000_000,
     netEmploymentIncome: 4_360_000,

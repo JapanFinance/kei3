@@ -14,14 +14,14 @@ import {
 import type {
   AdditionalDeductionsResult,
   FurusatoNozeiDetails,
-  FurusatoTemporaryIncomeEstimate,
+  FurusatoTemporaryIncome,
   HighIncomeMinimumTaxResult,
   HomeLoanTaxCreditResult,
   OneStopIneligibilityReason,
   TakeHomeInputs,
 } from '../types/tax';
 
-export type { FurusatoTemporaryIncomeEstimate, OneStopIneligibilityReason };
+export type { FurusatoTemporaryIncome, OneStopIneligibilityReason };
 
 // The nominal out-of-pocket cost at the limit is 2,000 yen. The residence tax
 // credits are floored to 100 yen separately for the municipal and prefectural
@@ -61,45 +61,45 @@ export const getFurusatoOneStopOutOfPocketCost = (
     : undefined;
 
 /**
- * Estimates the temporary income (一時所得) from Furusato Nozei return gifts for a given
+ * Calculates the temporary income (一時所得) from Furusato Nozei return gifts for a given
  * donation amount, using FY2025 MIC survey averages (26.5% goods procurement + 5.7% shipping)
  * unless a custom actual economic benefit is provided, and applying the shared ¥500,000 annual
  * special deduction.
  */
-export const estimateFurusatoTemporaryIncome = (
+export const calculateFurusatoTemporaryIncome = (
   donationAmount: number,
   existingTemporaryIncome: number = 0,
   customEconomicBenefit?: number,
-): FurusatoTemporaryIncomeEstimate => {
+): FurusatoTemporaryIncome => {
   const prior = Math.max(0, Number.isFinite(existingTemporaryIncome) ? existingTemporaryIncome : 0);
   const specialDeduction = TEMPORARY_INCOME_SPECIAL_DEDUCTION;
   const isCustom = customEconomicBenefit !== undefined;
 
-  let estimatedGiftsValue: number;
-  let estimatedShippingCost: number;
-  let estimatedEconomicBenefit: number;
+  let giftsValue: number;
+  let shippingCost: number;
+  let economicBenefit: number;
 
   if (isCustom) {
     const actual =
       Number.isFinite(customEconomicBenefit) && customEconomicBenefit > 0
         ? Math.round(customEconomicBenefit)
         : 0;
-    estimatedGiftsValue = actual;
-    estimatedShippingCost = 0;
-    estimatedEconomicBenefit = actual;
+    giftsValue = actual;
+    shippingCost = 0;
+    economicBenefit = actual;
   } else {
     const isPositiveDonation = donationAmount > 0 && Number.isFinite(donationAmount);
-    estimatedGiftsValue = isPositiveDonation
+    giftsValue = isPositiveDonation
       ? Math.round(donationAmount * FURUSATO_AVERAGE_GIFT_COST_RATE.toDecimal())
       : 0;
-    estimatedShippingCost = isPositiveDonation
+    shippingCost = isPositiveDonation
       ? Math.round(donationAmount * FURUSATO_AVERAGE_SHIPPING_COST_RATE.toDecimal())
       : 0;
     // Sum the rounded components so displayed breakdown rows always reconcile exactly.
-    estimatedEconomicBenefit = estimatedGiftsValue + estimatedShippingCost;
+    economicBenefit = giftsValue + shippingCost;
   }
 
-  const totalBenefit = prior + estimatedEconomicBenefit;
+  const totalBenefit = prior + economicBenefit;
   const remainingDeductionAllowance = Math.max(0, specialDeduction - totalBenefit);
   const netBeforeGifts = Math.max(0, prior - specialDeduction);
   const netWithGifts = Math.max(0, totalBenefit - specialDeduction);
@@ -110,9 +110,9 @@ export const estimateFurusatoTemporaryIncome = (
 
   return {
     isEstimated: !isCustom,
-    estimatedGiftsValue,
-    estimatedShippingCost,
-    estimatedEconomicBenefit,
+    giftsValue,
+    shippingCost,
+    economicBenefit,
     specialDeduction,
     remainingDeductionAllowance,
     netTemporaryIncome,
@@ -121,7 +121,7 @@ export const estimateFurusatoTemporaryIncome = (
 };
 
 export interface OneStopEligibilityDerived {
-  giftTemporaryIncome: FurusatoTemporaryIncomeEstimate;
+  giftTemporaryIncome: FurusatoTemporaryIncome;
   hasEmploymentIncome: boolean;
   grossEmploymentIncome: number;
   netEmploymentIncome: number;

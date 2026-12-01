@@ -56,7 +56,7 @@ import {
 } from './dependentDeductions';
 import { calculateForeignTaxCredit } from './foreignTaxCredit';
 import {
-  estimateFurusatoTemporaryIncome,
+  calculateFurusatoTemporaryIncome,
   evaluateOneStopIneligibilityReasons,
 } from './furusatoNozei';
 import {
@@ -997,6 +997,11 @@ export const calculateNetIncomeComponents = (
     personalCircumstances,
   );
 
+const calculateNationalDonationDeduction = (
+  donationAmount: number,
+  incomeCeiling: number,
+): number => Math.max(0, Math.min(donationAmount, incomeCeiling) - FURUSATO_OUT_OF_POCKET_COST);
+
 interface CalculateTaxesOptions {
   /** Skip the Furusato Nozei simulation block (used by internal recursive donation/temp-income probes). */
   skipFurusatoSimulation?: boolean;
@@ -1288,14 +1293,11 @@ const calculateTaxesCore = (
   );
 
   const furusatoDonationAmount = Math.max(0, inputs.furusatoDonation || 0);
-  const furusatoDonationDeduction =
-    furusatoDonationAmount > 0
-      ? Math.max(
-          0,
-          Math.min(furusatoDonationAmount, NATIONAL_DONATION_INCOME_CEILING_RATE.taxOn(netIncome)) -
-            FURUSATO_OUT_OF_POCKET_COST,
-        )
-      : 0;
+  const nationalDonationIncomeCeiling = NATIONAL_DONATION_INCOME_CEILING_RATE.taxOn(netIncome);
+  const furusatoDonationDeduction = calculateNationalDonationDeduction(
+    furusatoDonationAmount,
+    nationalDonationIncomeCeiling,
+  );
 
   // The 所得控除 come off 総所得金額 first, and what they cannot absorb off the 申告分離課税
   // classes (措法8条の4③三, 37条の10⑥五 as 37条の11⑥ applies it). Each class is floored to
@@ -1578,15 +1580,10 @@ const calculateTaxesCore = (
           ? Math.max(0, Math.round(plan.donationAmount))
           : furusatoLimit.finalLimit;
 
-      const nationalDonationIncomeCeiling = NATIONAL_DONATION_INCOME_CEILING_RATE.taxOn(netIncome);
-      const nationalDonationDeduction =
-        activeDonationAmount > 0
-          ? Math.max(
-              0,
-              Math.min(activeDonationAmount, nationalDonationIncomeCeiling) -
-                FURUSATO_OUT_OF_POCKET_COST,
-            )
-          : 0;
+      const nationalDonationDeduction = calculateNationalDonationDeduction(
+        activeDonationAmount,
+        nationalDonationIncomeCeiling,
+      );
 
       const taxReturnCredits = calculateFurusatoResidenceCredit(
         activeDonationAmount,
@@ -1596,26 +1593,22 @@ const calculateTaxesCore = (
         netIncome,
       );
 
-      const hasDeductibleDonation = activeDonationAmount > FURUSATO_OUT_OF_POCKET_COST;
-      const withFurusato = hasDeductibleDonation
-        ? calculateTaxesCore(
-            {
-              ...inputs,
-              furusatoDonation: activeDonationAmount,
-            },
-            { skipFurusatoSimulation: true },
-          )
-        : undefined;
+      const withFurusato = calculateTaxesCore(
+        {
+          ...inputs,
+          furusatoDonation: activeDonationAmount,
+        },
+        { skipFurusatoSimulation: true },
+      );
 
-      const incomeTaxReduction = withFurusato
-        ? Math.max(0, nationalIncomeTax - withFurusato.nationalIncomeTax)
-        : 0;
-      const residenceTaxReduction = withFurusato
-        ? Math.max(0, residenceTax.totalResidenceTax - withFurusato.residenceTax.totalResidenceTax)
-        : 0;
+      const incomeTaxReduction = Math.max(0, nationalIncomeTax - withFurusato.nationalIncomeTax);
+      const residenceTaxReduction = Math.max(
+        0,
+        residenceTax.totalResidenceTax - withFurusato.residenceTax.totalResidenceTax,
+      );
 
       const existingTemporaryIncome = Math.max(0, inputs.temporaryIncome || 0);
-      const giftTempIncome = estimateFurusatoTemporaryIncome(
+      const giftTempIncome = calculateFurusatoTemporaryIncome(
         activeDonationAmount,
         existingTemporaryIncome,
         plan?.giftEconomicBenefit,
@@ -1625,27 +1618,19 @@ const calculateTaxesCore = (
         const withFurusatoAndTempIncome = calculateTaxesCore(
           {
             ...inputs,
-            ...(hasDeductibleDonation && { furusatoDonation: activeDonationAmount }),
-            temporaryIncome: existingTemporaryIncome + giftTempIncome.estimatedEconomicBenefit,
+            furusatoDonation: activeDonationAmount,
+            temporaryIncome: existingTemporaryIncome + giftTempIncome.economicBenefit,
           },
           { skipFurusatoSimulation: true },
         );
-        const baseNationalIncomeTax = withFurusato
-          ? withFurusato.nationalIncomeTax
-          : nationalIncomeTax;
-        const baseResidenceTax = withFurusato
-          ? withFurusato.residenceTax.totalResidenceTax
-          : residenceTax.totalResidenceTax;
-        const baseSocialInsurance = withFurusato
-          ? totalSocialInsurancePaid(withFurusato)
-          : socialInsuranceDeduction;
-
         const nationalIncomeTaxDelta =
-          withFurusatoAndTempIncome.nationalIncomeTax - baseNationalIncomeTax;
+          withFurusatoAndTempIncome.nationalIncomeTax - withFurusato.nationalIncomeTax;
         const residenceTaxDelta =
-          withFurusatoAndTempIncome.residenceTax.totalResidenceTax - baseResidenceTax;
+          withFurusatoAndTempIncome.residenceTax.totalResidenceTax -
+          withFurusato.residenceTax.totalResidenceTax;
         const socialInsuranceDelta =
-          totalSocialInsurancePaid(withFurusatoAndTempIncome) - baseSocialInsurance;
+          totalSocialInsurancePaid(withFurusatoAndTempIncome) -
+          totalSocialInsurancePaid(withFurusato);
         temporaryIncomeEffect = {
           nationalIncomeTax: nationalIncomeTaxDelta,
           residenceTax: residenceTaxDelta,
@@ -1684,27 +1669,24 @@ const calculateTaxesCore = (
           nationalIncomeTaxBasicDeduction,
           netIncome,
         );
-        const oneStopResidenceTaxReduction =
-          oneStopCredit.city > 0 || oneStopCredit.prefecture > 0
-            ? Math.max(
-                0,
-                residenceTax.totalResidenceTax -
-                  calculateResidenceTax(
-                    netIncome,
-                    socialInsuranceDeduction + idecoDeduction + additionalDeductions.residence,
-                    dependentDeductions,
-                    incomeYear,
-                    inputs.ageRange,
-                    inputs.personalCircumstances,
-                    {
-                      homeLoan: homeLoanResidenceCredit,
-                      ...(foreignResidenceCredit && { foreignTax: foreignResidenceCredit }),
-                      furusato: { city: oneStopCredit.city, prefecture: oneStopCredit.prefecture },
-                    },
-                    separateNetIncome,
-                  ).totalResidenceTax,
-              )
-            : 0;
+        const oneStopResidenceTax = calculateResidenceTax(
+          netIncome,
+          socialInsuranceDeduction + idecoDeduction + additionalDeductions.residence,
+          dependentDeductions,
+          incomeYear,
+          inputs.ageRange,
+          inputs.personalCircumstances,
+          {
+            homeLoan: homeLoanResidenceCredit,
+            ...(foreignResidenceCredit && { foreignTax: foreignResidenceCredit }),
+            furusato: { city: oneStopCredit.city, prefecture: oneStopCredit.prefecture },
+          },
+          separateNetIncome,
+        );
+        const oneStopResidenceTaxReduction = Math.max(
+          0,
+          residenceTax.totalResidenceTax - oneStopResidenceTax.totalResidenceTax,
+        );
         oneStop = {
           eligible: true,
           declarationSpecialCreditRatio: oneStopCredit.declarationSpecialCreditRatio,
