@@ -501,3 +501,219 @@ describe('SpouseSection & DependentsModal National Pension integration', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('Manual social insurance entry disablement', () => {
+  it('disables National Pension and household NHI controls on DependentForm while keeping tax inputs enabled', () => {
+    const dependent = makeDependent({
+      id: 'dep-manual',
+      relationship: 'child',
+      ageRange: '20to22',
+      isClaimedAsDependent: true,
+      isSameHousehold: true,
+      healthInsurance: 'nhi',
+      isHouseholdHead: false,
+      taxpayerPaysNationalPension: true,
+      nationalPensionCustomAmount: 100_000,
+    });
+
+    render(
+      <DependentForm
+        dependent={dependent}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Custom' })).toBeDisabled();
+    expect(screen.getByLabelText('Annual Contribution')).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Health Insurance' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('switch', { name: /Household head/ })).toBeDisabled();
+
+    expect(
+      screen.getAllByText('Disabled while Enter Social Insurance Manually is enabled.'),
+    ).toHaveLength(2);
+
+    // Tax-relevant inputs remain enabled
+    expect(screen.getByRole('switch', { name: /Claim as tax dependent/ })).not.toBeDisabled();
+    expect(screen.getByRole('switch', { name: /Same registered address/ })).not.toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Disability Status' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('disables National Pension controls on SpouseSection even when Paid by taxpayer is off, and updates zero-impact notice', () => {
+    const spouseWithStaleNP = makeSpouse({
+      ageRange: '20to39',
+      isClaimedAsDependent: false,
+      isSameHousehold: false,
+      taxpayerPaysNationalPension: true,
+    });
+
+    const { rerender } = render(
+      <SpouseSection
+        spouse={spouseWithStaleNP}
+        onChange={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).toBeDisabled();
+    expect(
+      screen.getByText('Disabled while Enter Social Insurance Manually is enabled.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The spouse is neither claimed for tax deductions nor registered at the same address. As a result, they will have no effect on taxes or social insurance.',
+      ),
+    ).toBeInTheDocument();
+
+    // Also verify when Paid by taxpayer is false and isSameHousehold is true
+    rerender(
+      <SpouseSection
+        spouse={makeSpouse({
+          ageRange: '20to39',
+          isClaimedAsDependent: true,
+          isSameHousehold: true,
+          taxpayerPaysNationalPension: false,
+        })}
+        onChange={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).toBeDisabled();
+    expect(
+      screen.getAllByText('Disabled while Enter Social Insurance Manually is enabled.'),
+    ).toHaveLength(2);
+    expect(screen.getByRole('combobox', { name: 'Health Insurance' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('switch', { name: /Household head/ })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: /Claim tax deduction/ })).not.toBeDisabled();
+    expect(screen.getByRole('switch', { name: /Same registered address/ })).not.toBeDisabled();
+  });
+
+  it('shows zero-impact notice without National Pension wording on DependentForm when manual entry is enabled', () => {
+    render(
+      <DependentForm
+        dependent={makeDependent({
+          id: 'dep-zero-manual',
+          relationship: 'child',
+          ageRange: '20to22',
+          isClaimedAsDependent: false,
+          isSameHousehold: false,
+          taxpayerPaysNationalPension: true,
+        })}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'This person is neither claimed as a dependent nor registered at the same address. As a result, they will have no effect on taxes or social insurance.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('re-enables controls with preserved values when manualSocialInsuranceEntry toggles back to false', () => {
+    const spouse = makeSpouse({
+      ageRange: '20to39',
+      isClaimedAsDependent: true,
+      isSameHousehold: true,
+      healthInsurance: 'nhi',
+      isHouseholdHead: true,
+      taxpayerPaysNationalPension: true,
+      nationalPensionCustomAmount: 150_000,
+    });
+
+    const { rerender } = render(
+      <SpouseSection
+        spouse={spouse}
+        onChange={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Custom' })).toBeDisabled();
+    expect(screen.getByLabelText('Annual Contribution')).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Health Insurance' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('switch', { name: /Household head/ })).toBeDisabled();
+
+    rerender(
+      <SpouseSection
+        spouse={spouse}
+        onChange={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry={false}
+      />,
+    );
+
+    expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).not.toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Custom' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Custom' })).not.toBeDisabled();
+    expect(screen.getByLabelText('Annual Contribution')).not.toBeDisabled();
+    expect(screen.getByLabelText('Annual Contribution')).toHaveValue('¥150,000');
+    expect(screen.getByRole('combobox', { name: 'Health Insurance' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('switch', { name: /Household head/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /Household head/ })).not.toBeDisabled();
+    expect(
+      screen.queryByText('Disabled while Enter Social Insurance Manually is enabled.'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders 75+ Latter-Stage Elderly notice alongside disabled Household head switch when manual entry is enabled', () => {
+    render(
+      <DependentForm
+        dependent={makeDependent({
+          id: 'dep-75plus-manual',
+          relationship: 'parent',
+          ageRange: '75plus',
+          isSameHousehold: true,
+          isHouseholdHead: true,
+        })}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(
+      screen.getByText(/Aged 75\+: Enrolled in Medical System for the Elderly/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Health Insurance' })).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /Household head/ })).toBeDisabled();
+    expect(
+      screen.getByText('Disabled while Enter Social Insurance Manually is enabled.'),
+    ).toBeInTheDocument();
+  });
+});

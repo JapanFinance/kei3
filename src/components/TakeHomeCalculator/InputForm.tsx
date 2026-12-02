@@ -687,7 +687,10 @@ export const TakeHomeInputForm: React.FC<TaxInputFormProps> = ({
                     Insurance + Pension + Employment Insurance). This option should be used only
                     when the automatic calculation does not reflect the taxpayer's actual payments.
                     Employees generally can find this amount on their annual withholding statement
-                    (源泉徴収票) as the item labelled 社会保険料等の金額.
+                    (源泉徴収票) as the item labelled 社会保険料等の金額. Any household National
+                    Health Insurance or family National Pension contributions paid by the taxpayer
+                    should be included in this total; household social insurance inputs are disabled
+                    while manual entry is enabled.
                   </SimpleTooltip>
                 </Box>
               }
@@ -704,6 +707,7 @@ export const TakeHomeInputForm: React.FC<TaxInputFormProps> = ({
                   dispatch({ type: 'setField', field: 'manualSocialInsuranceAmount', value })
                 }
                 label="Total Social Insurance Amount"
+                helperText="Include household National Health Insurance or family National Pension paid by the taxpayer."
                 step={1000}
                 shiftStep={10000}
                 min={0}
@@ -1064,6 +1068,7 @@ export const TakeHomeInputForm: React.FC<TaxInputFormProps> = ({
           onNHIHouseholdRegionChange={region =>
             dispatch({ type: 'setField', field: 'nhiHouseholdRegion', value: region })
           }
+          manualSocialInsuranceEntry={inputs.manualSocialInsuranceEntry}
         />
       )}
 

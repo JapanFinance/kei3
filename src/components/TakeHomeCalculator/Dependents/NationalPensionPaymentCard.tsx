@@ -22,6 +22,7 @@ interface NationalPensionPaymentCardProps {
   taxpayerPaysNationalPension: boolean;
   customAmount?: number | undefined;
   incomeYear: number;
+  disabled?: boolean | undefined;
   onChange: (updates: {
     taxpayerPaysNationalPension: boolean;
     nationalPensionCustomAmount?: number | undefined;
@@ -37,6 +38,7 @@ export const NationalPensionPaymentCard: React.FC<NationalPensionPaymentCardProp
   taxpayerPaysNationalPension,
   customAmount,
   incomeYear,
+  disabled = false,
   onChange,
 }) => {
   const inputId = useId();
@@ -142,10 +144,12 @@ export const NationalPensionPaymentCard: React.FC<NationalPensionPaymentCardProp
         }}
       >
         <FormControlLabel
+          disabled={disabled}
           control={
             <Switch
               checked={taxpayerPaysNationalPension}
               onChange={e => handleTogglePaid(e.target.checked)}
+              disabled={disabled}
               size="small"
             />
           }
@@ -165,14 +169,16 @@ export const NationalPensionPaymentCard: React.FC<NationalPensionPaymentCardProp
                 shiftStep={10_000}
                 min={0}
                 size="small"
-                disabled={!isCustom}
+                disabled={disabled || !isCustom}
                 sx={{ flex: 1, minWidth: 0 }}
               />
               <FormControlLabel
+                disabled={disabled}
                 control={
                   <Switch
                     checked={isCustom}
                     onChange={e => handleToggleCustom(e.target.checked)}
+                    disabled={disabled}
                     size="small"
                   />
                 }
@@ -180,14 +186,21 @@ export const NationalPensionPaymentCard: React.FC<NationalPensionPaymentCardProp
                 sx={{ m: 0, whiteSpace: 'nowrap' }}
               />
             </Box>
-            <FormHelperText sx={{ mx: 0, mt: 0.5 }}>
-              {isCustom
-                ? `Actual amount paid in ${incomeYear} (full-year standard: ${formatJPY(statutoryTotal)}).`
-                : `Full-year ${incomeYear} Category 1 contribution (${formatJPY(statutoryTotal)}).`}
-            </FormHelperText>
+            {!disabled && (
+              <FormHelperText sx={{ mx: 0, mt: 0.5 }}>
+                {isCustom
+                  ? `Actual amount paid in ${incomeYear} (full-year standard: ${formatJPY(statutoryTotal)}).`
+                  : `Full-year ${incomeYear} Category 1 contribution (${formatJPY(statutoryTotal)}).`}
+              </FormHelperText>
+            )}
           </Box>
         )}
       </Paper>
+      {disabled && (
+        <FormHelperText sx={{ mx: 0, mt: 0.5 }}>
+          Disabled while Enter Social Insurance Manually is enabled.
+        </FormHelperText>
+      )}
     </Box>
   );
 };

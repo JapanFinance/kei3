@@ -20,12 +20,17 @@ import type { TakeHomeFormState } from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import { calculateTaxes } from '../utils/taxCalculations';
 
+const mockDependentsModal = vi.hoisted(() => vi.fn());
+
 vi.mock('../components/TakeHomeCalculator/Dependents/DependentsModal', () => ({
-  DependentsModal: ({ taxpayerNetIncome }: { taxpayerNetIncome: number }) => (
-    <div data-testid="dependents-modal" data-net-income={taxpayerNetIncome}>
-      Mocked Modal
-    </div>
-  ),
+  DependentsModal: (props: { taxpayerNetIncome: number; manualSocialInsuranceEntry?: boolean }) => {
+    mockDependentsModal(props);
+    return (
+      <div data-testid="dependents-modal" data-net-income={props.taxpayerNetIncome}>
+        Mocked Modal
+      </div>
+    );
+  },
 }));
 
 /**
@@ -1313,5 +1318,51 @@ describe('National Pension Exemption Toggle', () => {
     render(<TakeHomeInputForm inputs={inputs} dispatch={mockDispatch} />);
 
     expect(screen.queryByRole('switch', { name: /national pension full exemption/i })).toBeNull();
+  });
+});
+
+describe('Manual Social Insurance Entry', () => {
+  afterEach(() => {
+    mockDependentsModal.mockClear();
+  });
+
+  it('shows helper text on Total Social Insurance Amount and forwards manualSocialInsuranceEntry to DependentsModal', async () => {
+    const user = userEvent.setup();
+    const inputs: TakeHomeFormState = {
+      ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+      annualIncome: 5_000_000,
+      incomeYear: 2026,
+      incomeMode: 'salary',
+      incomeStreams: [
+        { id: 'simple-salary', type: 'salary', amount: 5_000_000, frequency: 'annual' },
+      ],
+      savedIncomeStreams: [],
+      blueFilerDeduction: 0,
+      reportedDividendsTaxation: 'separate',
+      longTermCareCategory1ManualEntry: false,
+      longTermCareCategory1Premium: 0,
+      ageRange: 'age20to39',
+      healthInsuranceProvider: 'KyokaiKenpo',
+      nationalPensionExemption: false,
+      region: 'Tokyo',
+      dcPlanContributions: 0,
+      dependents: [],
+      manualSocialInsuranceEntry: true,
+      manualSocialInsuranceAmount: 750_000,
+    };
+
+    render(<TakeHomeInputForm inputs={inputs} dispatch={vi.fn()} />);
+
+    expect(
+      screen.getByText(
+        'Include household National Health Insurance or family National Pension paid by the taxpayer.',
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /manage/i }));
+    await screen.findByTestId('dependents-modal');
+    expect(mockDependentsModal).toHaveBeenLastCalledWith(
+      expect.objectContaining({ manualSocialInsuranceEntry: true }),
+    );
   });
 });

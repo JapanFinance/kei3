@@ -69,6 +69,8 @@ interface DependentFormProps {
   isTaxpayerNHI: boolean;
   /** Taxpayer's current health insurance provider */
   taxpayerHealthInsuranceProvider?: HealthInsuranceProviderId | undefined;
+  /** Whether manual social insurance entry overrides automatic household social insurance. */
+  manualSocialInsuranceEntry?: boolean | undefined;
 }
 
 /**
@@ -81,6 +83,7 @@ export const DependentForm: React.FC<DependentFormProps> = ({
   incomeYear,
   isTaxpayerNHI,
   taxpayerHealthInsuranceProvider,
+  manualSocialInsuranceEntry = false,
 }) => {
   const isEditing = dependent !== null;
 
@@ -138,7 +141,8 @@ export const DependentForm: React.FC<DependentFormProps> = ({
     { ageRange, taxpayerPaysNationalPension, nationalPensionCustomAmount },
     incomeYear,
   );
-  const hasAnyImpact = hasIncomeOrHouseholdImpact || effectiveNationalPension > 0;
+  const hasAnyImpact =
+    hasIncomeOrHouseholdImpact || (!manualSocialInsuranceEntry && effectiveNationalPension > 0);
 
   const nationalPensionCard = isEligibleForNP ? (
     <NationalPensionPaymentCard
@@ -146,6 +150,7 @@ export const DependentForm: React.FC<DependentFormProps> = ({
       taxpayerPaysNationalPension={taxpayerPaysNationalPension}
       customAmount={nationalPensionCustomAmount}
       incomeYear={incomeYear}
+      disabled={manualSocialInsuranceEntry}
       onChange={updates => {
         setTaxpayerPaysNationalPension(updates.taxpayerPaysNationalPension);
         setNationalPensionCustomAmount(updates.nationalPensionCustomAmount);
@@ -325,10 +330,9 @@ export const DependentForm: React.FC<DependentFormProps> = ({
           {!hasAnyImpact && (
             <Paper variant="outlined" sx={{ p: 2, bgcolor: 'action.hover' }}>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                This person is neither claimed as a dependent nor registered at the same address for
-                National Health Insurance. As a result, they will have no effect on taxes or social
-                insurance
-                {isEligibleForNP ? ' unless the taxpayer pays their National Pension.' : '.'}
+                {manualSocialInsuranceEntry
+                  ? 'This person is neither claimed as a dependent nor registered at the same address. As a result, they will have no effect on taxes or social insurance.'
+                  : `This person is neither claimed as a dependent nor registered at the same address for National Health Insurance. As a result, they will have no effect on taxes or social insurance${isEligibleForNP ? ' unless the taxpayer pays their National Pension.' : '.'}`}
               </Typography>
             </Paper>
           )}
@@ -556,12 +560,13 @@ export const DependentForm: React.FC<DependentFormProps> = ({
                           not enrolled in National Health Insurance.
                         </Typography>
                       ) : (
-                        <FormControl fullWidth size="small">
+                        <FormControl fullWidth size="small" disabled={manualSocialInsuranceEntry}>
                           <InputLabel id="dep-hi-label">Health Insurance</InputLabel>
                           <Select
                             labelId="dep-hi-label"
                             label="Health Insurance"
                             value={healthInsurance}
+                            disabled={manualSocialInsuranceEntry}
                             onChange={e =>
                               setHealthInsurance(e.target.value as HouseholdMemberHealthInsurance)
                             }
@@ -579,16 +584,20 @@ export const DependentForm: React.FC<DependentFormProps> = ({
                               Employees' Health Insurance (社会保険等)
                             </MenuItem>
                           </Select>
-                          <FormHelperText>
-                            Health insurance system covering this member.
-                          </FormHelperText>
+                          {!manualSocialInsuranceEntry && (
+                            <FormHelperText>
+                              Health insurance system covering this member.
+                            </FormHelperText>
+                          )}
                         </FormControl>
                       )}
 
                       <FormControlLabel
+                        disabled={manualSocialInsuranceEntry}
                         control={
                           <Switch
                             checked={isHouseholdHead}
+                            disabled={manualSocialInsuranceEntry}
                             onChange={e => setIsHouseholdHead(e.target.checked)}
                           />
                         }
@@ -606,6 +615,11 @@ export const DependentForm: React.FC<DependentFormProps> = ({
                         }
                         sx={{ m: 0 }}
                       />
+                      {manualSocialInsuranceEntry && (
+                        <FormHelperText sx={{ mx: 0, mt: 0 }}>
+                          Disabled while Enter Social Insurance Manually is enabled.
+                        </FormHelperText>
+                      )}
                     </Paper>
                   </Box>
                 )}

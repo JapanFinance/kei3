@@ -62,6 +62,8 @@ interface SpouseSectionProps {
   isTaxpayerNHI: boolean;
   /** Taxpayer's current health insurance provider */
   taxpayerHealthInsuranceProvider?: HealthInsuranceProviderId | undefined;
+  /** Whether manual social insurance entry overrides automatic household social insurance. */
+  manualSocialInsuranceEntry?: boolean | undefined;
 }
 
 export default function SpouseSection({
@@ -70,6 +72,7 @@ export default function SpouseSection({
   incomeYear,
   isTaxpayerNHI,
   taxpayerHealthInsuranceProvider,
+  manualSocialInsuranceEntry = false,
 }: SpouseSectionProps) {
   const hasSpouse = spouse !== null;
 
@@ -123,7 +126,9 @@ export default function SpouseSection({
   const isEligibleForNP = spouse ? isDependentSubjectToNationalPension(spouse.ageRange) : false;
   const hasAnyImpact =
     hasIncomeOrHouseholdImpact ||
-    (spouse !== null && getEffectiveFamilyNationalPensionAmount(spouse, incomeYear) > 0);
+    (!manualSocialInsuranceEntry &&
+      spouse !== null &&
+      getEffectiveFamilyNationalPensionAmount(spouse, incomeYear) > 0);
 
   const nationalPensionCard =
     spouse && isEligibleForNP ? (
@@ -132,6 +137,7 @@ export default function SpouseSection({
         taxpayerPaysNationalPension={spouse.taxpayerPaysNationalPension}
         customAmount={spouse.nationalPensionCustomAmount}
         incomeYear={incomeYear}
+        disabled={manualSocialInsuranceEntry}
         onChange={updates => handleSpouseChange(updates)}
       />
     ) : null;
@@ -273,10 +279,9 @@ export default function SpouseSection({
               {!hasAnyImpact && (
                 <Paper variant="outlined" sx={{ p: 2, bgcolor: 'action.hover' }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    The spouse is neither claimed for tax deductions nor registered at the same
-                    address for National Health Insurance. As a result, they will have no effect on
-                    taxes or social insurance
-                    {isEligibleForNP ? ' unless the taxpayer pays their National Pension.' : '.'}
+                    {manualSocialInsuranceEntry
+                      ? 'The spouse is neither claimed for tax deductions nor registered at the same address. As a result, they will have no effect on taxes or social insurance.'
+                      : `The spouse is neither claimed for tax deductions nor registered at the same address for National Health Insurance. As a result, they will have no effect on taxes or social insurance${isEligibleForNP ? ' unless the taxpayer pays their National Pension.' : '.'}`}
                   </Typography>
                 </Paper>
               )}
@@ -510,12 +515,17 @@ export default function SpouseSection({
                               (後期高齢者医療制度); not enrolled in National Health Insurance.
                             </Typography>
                           ) : (
-                            <FormControl fullWidth size="small">
+                            <FormControl
+                              fullWidth
+                              size="small"
+                              disabled={manualSocialInsuranceEntry}
+                            >
                               <InputLabel id="spouse-hi-label">Health Insurance</InputLabel>
                               <Select
                                 labelId="spouse-hi-label"
                                 label="Health Insurance"
                                 value={spouse.healthInsurance}
+                                disabled={manualSocialInsuranceEntry}
                                 onChange={e =>
                                   handleSpouseChange({
                                     healthInsurance: e.target
@@ -536,16 +546,20 @@ export default function SpouseSection({
                                   Employees' Health Insurance (社会保険等)
                                 </MenuItem>
                               </Select>
-                              <FormHelperText>
-                                Health insurance system covering the spouse.
-                              </FormHelperText>
+                              {!manualSocialInsuranceEntry && (
+                                <FormHelperText>
+                                  Health insurance system covering the spouse.
+                                </FormHelperText>
+                              )}
                             </FormControl>
                           )}
 
                           <FormControlLabel
+                            disabled={manualSocialInsuranceEntry}
                             control={
                               <Switch
                                 checked={spouse.isHouseholdHead}
+                                disabled={manualSocialInsuranceEntry}
                                 onChange={e =>
                                   handleSpouseChange({ isHouseholdHead: e.target.checked })
                                 }
@@ -566,6 +580,11 @@ export default function SpouseSection({
                             }
                             sx={{ m: 0 }}
                           />
+                          {manualSocialInsuranceEntry && (
+                            <FormHelperText sx={{ mx: 0, mt: 0 }}>
+                              Disabled while Enter Social Insurance Manually is enabled.
+                            </FormHelperText>
+                          )}
                         </Paper>
                       </Box>
                     )}
