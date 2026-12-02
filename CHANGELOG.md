@@ -2,12 +2,6 @@
 
 All notable changes to the Japan Take-Home Pay Calculator will be documented in this file.
 
-## 2026-12-02: Changelog Atom feed
-
-### New
-
-- Added an [Atom feed](/take-home/changelog.atom) for calculator updates. Feed readers can subscribe directly to `/take-home/changelog.atom` or auto-discover it from the `/take-home/` page, and an **Atom feed** link is available in the "What's New" dialog.
-
 ## 2026-12-01: Custom Furusato Nozei donation amounts and return-gift benefit override
 
 ### New

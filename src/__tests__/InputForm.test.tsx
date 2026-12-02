@@ -1356,7 +1356,7 @@ describe('Manual Social Insurance Entry', () => {
 
     expect(
       screen.getByText(
-        'Include any household National Health Insurance or family National Pension paid by the taxpayer.',
+        'Include household National Health Insurance or family National Pension paid by the taxpayer.',
       ),
     ).toBeInTheDocument();
 

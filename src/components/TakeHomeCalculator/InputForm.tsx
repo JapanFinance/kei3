@@ -707,7 +707,7 @@ export const TakeHomeInputForm: React.FC<TaxInputFormProps> = ({
                   dispatch({ type: 'setField', field: 'manualSocialInsuranceAmount', value })
                 }
                 label="Total Social Insurance Amount"
-                helperText="Include any household National Health Insurance or family National Pension paid by the taxpayer."
+                helperText="Include household National Health Insurance or family National Pension paid by the taxpayer."
                 step={1000}
                 shiftStep={10000}
                 min={0}
