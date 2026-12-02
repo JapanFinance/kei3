@@ -104,10 +104,12 @@
 export const RUNS = 3;
 export const FORM_FACTOR = 'mobile';
 
+// Path to the calculator entry being audited.
+export const APP_PATH = '/take-home/';
 // The deployed site, audited on pushes to main.
-export const PROD_URL = 'https://kei3.japanfinance.org/';
+export const PROD_URL = `https://kei3.japanfinance.org${APP_PATH}`;
 // Deployed main without the zone layer — the baseline PR previews diff against.
-export const WORKERS_URL = 'https://kei3.ts6081.workers.dev/';
+export const WORKERS_URL = `https://kei3.ts6081.workers.dev${APP_PATH}`;
 
 // Environment-artifact audits removed from scoring (see SKIPPED AUDITS above).
 export const SKIPPED_AUDITS = {

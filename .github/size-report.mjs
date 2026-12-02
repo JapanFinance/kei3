@@ -32,7 +32,7 @@ import { join } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
 
 const ASSETS_DIR = 'dist/assets';
-const INDEX_HTML = 'dist/index.html';
+const INDEX_HTML = 'dist/take-home/index.html';
 const REPORT_PATH = 'size-report.json';
 const MARKER = '<!-- size-limit-report -->';
 // Adjust this in the same change that expectedly changes the size.
@@ -42,7 +42,7 @@ const kb = bytes => `${(bytes / 1000).toFixed(1)} kB`;
 // Drop Vite's "-<8-char hash>" so a chunk is comparable across commits.
 const chunkName = file => file.replace(/-[\w-]{8}(\.\w+)$/, '$1');
 
-// The module entry index.html executes, and the assets it has the browser fetch
+// The module entry take-home/index.html executes, and the assets it has the browser fetch
 // alongside it: modulepreloaded chunks and the render-blocking stylesheet.
 const HTML_ENTRY = /<script[^>]*\btype="module"[^>]*\bsrc="\/assets\/([^"]+)"/g;
 const HTML_ASSET_LINK =
@@ -73,7 +73,7 @@ function importsOf(source) {
  * import is a hard barrier — a chunk cannot finish evaluating until its static
  * imports have been fetched and evaluated — whereas a dynamic import is what
  * opens the *next* wave, so the closure follows static edges only. Wave 1
- * starts at index.html (its module script, modulepreloads and render-blocking
+ * starts at take-home/index.html (its module script, modulepreloads and render-blocking
  * stylesheet) and gates first paint; every later wave starts at one dynamic
  * import found in an earlier wave. Assets an earlier wave already fetched are
  * excluded, so each wave counts only the bytes that stage newly costs and the
@@ -105,7 +105,7 @@ function computeWaves(files, sizes) {
   const waves = [];
   const queue = [
     {
-      entry: 'index.html',
+      entry: 'take-home/index.html',
       seeds: [...html.matchAll(HTML_ENTRY), ...html.matchAll(HTML_ASSET_LINK)]
         .map(match => chunkName(match[1]))
         .filter(known),

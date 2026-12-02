@@ -9,9 +9,11 @@ import { cloudflare, type WorkerConfig } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, type PluginOption } from 'vite';
-import Sitemap from 'vite-plugin-sitemap';
 
 import { changelogDefine } from './changelogDate.ts';
+
+const SITE_ORIGIN = 'https://kei3.japanfinance.org';
+const SITEMAP_ROUTES = ['/take-home/'];
 
 // Vite does not minify index.html, so HTML comments (e.g. the documentation
 // block for the inline stale-build probe) would ship to every visitor.
@@ -116,7 +118,7 @@ const CSP_ENVIRONMENTS = [
 /**
  * Appends Content-Security-Policy, Permissions-Policy,
  * Cross-Origin-Opener-Policy, and Cross-Origin-Resource-Policy to the _headers
- * file copied from public/, hashing the built index.html for script-src.
+ * file copied from public/, hashing the built take-home/index.html for script-src.
  *
  * One CSP rule is written per entry in {@link CSP_ENVIRONMENTS}, so each
  * deployed host reports under its own Sentry environment. The remaining
@@ -141,7 +143,7 @@ const securityHeaders = ({
   writeBundle(outputOptions) {
     const outDir = resolve(outputOptions.dir ?? 'dist');
     const headersPath = resolve(outDir, '_headers');
-    const indexPath = resolve(outDir, 'index.html');
+    const indexPath = resolve(outDir, 'take-home/index.html');
 
     const scriptSrc = [
       "'self'",
@@ -227,7 +229,7 @@ const securityHeaders = ({
 
     const sharedSecurityBlock = [
       '# Security headers. The Content-Security-Policy script-src hashes are',
-      '# regenerated from the emitted index.html on every build by the',
+      '# regenerated from the emitted take-home/index.html on every build by the',
       '# security-headers plugin in vite.config.',
       '/*',
       `  Permissions-Policy: ${permissionsPolicy}`,
@@ -293,20 +295,70 @@ const codeSplitting = {
   ],
 };
 
+const devRootRedirect = (): PluginOption => ({
+  name: 'dev-root-redirect',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      if (req.url === '/' || req.url?.startsWith('/?')) {
+        const query = req.url.slice(1);
+        res.writeHead(307, { Location: `/take-home/${query}` });
+        res.end();
+        return;
+      }
+      next();
+    });
+  },
+});
+
+/**
+ * Generates sitemap.xml and robots.txt for the configured routes while
+ * preserving exact trailing slashes (unlike vite-plugin-sitemap, which strips
+ * them).
+ */
+const sitemapAndRobots = (origin: string, routes: readonly string[]): PluginOption => ({
+  name: 'sitemap-and-robots',
+  transformIndexHtml: () => [
+    {
+      tag: 'link',
+      injectTo: 'head',
+      attrs: {
+        rel: 'sitemap',
+        type: 'application/xml',
+        title: 'Sitemap',
+        href: '/sitemap.xml',
+      },
+    },
+  ],
+  writeBundle(outputOptions) {
+    const outDir = resolve(outputOptions.dir ?? 'dist');
+    const lastmod = new Date().toISOString();
+    const urls = routes
+      .map(
+        route =>
+          `<url><loc>${new URL(route, origin).href}</loc><lastmod>${lastmod}</lastmod></url>`,
+      )
+      .join('');
+    const sitemap = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
+    writeFileSync(resolve(outDir, 'sitemap.xml'), sitemap);
+    writeFileSync(
+      resolve(outDir, 'robots.txt'),
+      `Sitemap: ${new URL('/sitemap.xml', origin).href}\n`,
+    );
+  },
+});
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   define: changelogDefine(),
   plugins: [
     cloudflare(mode === 'preview' ? { config: applyPreviewWorkerConfig } : undefined),
+    devRootRedirect(),
     stripHtmlComments(),
     dropImportMapAsset(),
     securityHeaders({ reportEndpoint: CSP_REPORT_ENDPOINT }),
     react(),
-    Sitemap({
-      hostname: 'https://kei3.japanfinance.org/',
-      generateRobotsTxt: true,
-      robots: [], // Only include the sitemap in robots.txt
-    }),
+    sitemapAndRobots(SITE_ORIGIN, SITEMAP_ROUTES),
     mode === 'analyze'
       ? (visualizer({
           filename: 'dist/stats.html',
@@ -325,6 +377,9 @@ export default defineConfig(({ mode }) => ({
     chunkImportMap: true,
     sourcemap: true,
     rolldownOptions: {
+      input: {
+        'take-home': resolve(import.meta.dirname, 'take-home/index.html'),
+      },
       // Emit Rolldown's Markdown/JSON build report to
       // node_modules/.rolldown/report/dist/ only in analyze mode so default
       // builds stay free of report-collection overhead.
