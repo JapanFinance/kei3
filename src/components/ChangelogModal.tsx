@@ -40,8 +40,7 @@ import {
 } from 'react';
 
 import changelogContent from '../../CHANGELOG.md?raw';
-import { changelogEntryHash } from '../hooks/useChangelogModal';
-import { CHANGELOG_FEED_PATH } from '../utils/changelogLinks';
+import { CHANGELOG_FEED_PATH, changelogEntryHash } from '../utils/changelogLinks';
 import {
   CHANGELOG_CATEGORIES,
   CHANGELOG_CATEGORY_LABELS,
@@ -355,7 +354,19 @@ export function EntryBody({
   );
 }
 
-function CopyLinkButton({ date }: { date: string }) {
+const VISUALLY_HIDDEN_SX = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  p: 0,
+  m: -1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+} as const;
+
+function useCopiedFeedback(): { copied: boolean; markCopied: () => void } {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -368,22 +379,30 @@ function CopyLinkButton({ date }: { date: string }) {
     [],
   );
 
+  const markCopied = () => {
+    setCopied(true);
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      timerRef.current = null;
+    }, 2000);
+  };
+
+  return { copied, markCopied };
+}
+
+function CopyLinkButton({ date }: { date: string }) {
+  const { copied, markCopied } = useCopiedFeedback();
+
   const handleCopy = () => {
     const url = `${window.location.origin}${window.location.pathname}${changelogEntryHash(date)}`;
     if (!navigator.clipboard?.writeText) return;
 
     navigator.clipboard
       .writeText(url)
-      .then(() => {
-        setCopied(true);
-        if (timerRef.current !== null) {
-          window.clearTimeout(timerRef.current);
-        }
-        timerRef.current = window.setTimeout(() => {
-          setCopied(false);
-          timerRef.current = null;
-        }, 2000);
-      })
+      .then(markCopied)
       .catch(() => {});
   };
 
@@ -401,17 +420,7 @@ function CopyLinkButton({ date }: { date: string }) {
 }
 
 function AtomFeedLink({ isMobile }: { isMobile: boolean }) {
-  const [copied, setCopied] = useState(false);
-  const timerRef = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
-    },
-    [],
-  );
+  const { copied, markCopied } = useCopiedFeedback();
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -429,17 +438,10 @@ function AtomFeedLink({ isMobile }: { isMobile: boolean }) {
     const url = `${window.location.origin}${CHANGELOG_FEED_PATH}`;
     navigator.clipboard
       .writeText(url)
-      .then(() => {
-        setCopied(true);
-        if (timerRef.current !== null) {
-          window.clearTimeout(timerRef.current);
-        }
-        timerRef.current = window.setTimeout(() => {
-          setCopied(false);
-          timerRef.current = null;
-        }, 2000);
-      })
-      .catch(() => {});
+      .then(markCopied)
+      .catch(() => {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
   };
 
   const icon = copied ? <CheckIcon fontSize="small" /> : <RssFeedIcon fontSize="small" />;
@@ -458,18 +460,24 @@ function AtomFeedLink({ isMobile }: { isMobile: boolean }) {
     },
   };
 
-  if (isMobile) {
-    return (
-      <IconButton {...sharedProps} aria-label={copied ? 'Copied Atom feed URL' : 'Atom feed'}>
-        {icon}
-      </IconButton>
-    );
-  }
-
   return (
-    <Button {...sharedProps} startIcon={icon}>
-      {copied ? 'Copied feed URL' : 'Atom feed'}
-    </Button>
+    <>
+      {isMobile ? (
+        <IconButton
+          {...sharedProps}
+          aria-label={copied ? 'Copied Atom feed URL' : 'Copy Atom feed URL'}
+        >
+          {icon}
+        </IconButton>
+      ) : (
+        <Button {...sharedProps} startIcon={icon}>
+          {copied ? 'Copied feed URL' : 'Atom feed'}
+        </Button>
+      )}
+      <Box component="span" role="status" aria-live="polite" sx={VISUALLY_HIDDEN_SX}>
+        {copied ? 'Copied Atom feed URL' : ''}
+      </Box>
+    </>
   );
 }
 

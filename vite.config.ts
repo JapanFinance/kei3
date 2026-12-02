@@ -18,7 +18,7 @@ import { parseChangelog } from './src/utils/changelogUtils.ts';
 const SITE_ORIGIN = 'https://kei3.japanfinance.org';
 const TAKE_HOME_ROUTE = '/take-home/';
 const SITEMAP_ROUTES = [TAKE_HOME_ROUTE];
-const CHANGELOG_FEED_TITLE = 'Japan Take-Home Pay Calculator — Changelog';
+const CHANGELOG_FEED_TITLE = 'Japan Take-Home Pay Calculator Changes';
 const CHANGELOG_FEED_SUBTITLE =
   'Notable updates, tax law changes, and fixes for the Japan Take-Home Pay Calculator.';
 
@@ -357,8 +357,9 @@ const sitemapAndRobots = (origin: string, routes: readonly string[]): PluginOpti
 
 /**
  * Generates the RFC 4287 Atom 1.0 changelog feed at build time, serves it live
- * during `vite dev`, sets its RFC 4287 media type in `vite preview`, and
- * injects the `<link rel="alternate">` autodiscovery tag into HTML.
+ * during `vite dev`, and injects the `<link rel="alternate">` autodiscovery tag
+ * into HTML. `vite preview` and production deploys serve the emitted file with
+ * its RFC 4287 media type via `public/_headers` (applied by `@cloudflare/vite-plugin`).
  */
 const changelogAtomFeed = ({
   origin,
@@ -373,8 +374,9 @@ const changelogAtomFeed = ({
   title: string;
   subtitle: string;
 }): PluginOption => {
+  const changelogPath = resolve(import.meta.dirname, 'CHANGELOG.md');
   const buildFeedXml = (): string =>
-    generateChangelogAtomFeed(parseChangelog(readFileSync('CHANGELOG.md', 'utf8')), {
+    generateChangelogAtomFeed(parseChangelog(readFileSync(changelogPath, 'utf8')), {
       siteOrigin: origin,
       feedPath,
       pagePath,
@@ -406,15 +408,6 @@ const changelogAtomFeed = ({
           res.writeHead(200, { 'Content-Type': 'application/atom+xml; charset=utf-8' });
           res.end(req.method === 'HEAD' ? undefined : xml);
           return;
-        }
-        next();
-      });
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const pathname = req.url?.split('?')[0];
-        if (pathname === feedPath) {
-          res.setHeader('Content-Type', 'application/atom+xml; charset=utf-8');
         }
         next();
       });

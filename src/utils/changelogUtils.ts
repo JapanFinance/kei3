@@ -68,7 +68,7 @@ export type InlineMarkdownToken =
   | { type: 'bold'; value: string }
   | { type: 'code'; value: string };
 
-const SAFE_LINK_HREF = /^(?:https?:\/\/|\/)/i;
+const SAFE_LINK_HREF = /^(?:https?:\/\/|\/(?!\/))/i;
 const PDF_HREF = /\.pdf($|[?#])/i;
 
 const DATE_HEADER_REGEX = /^## (\d{4}-\d{2}-\d{2})(?::\s+(.+))?$/;

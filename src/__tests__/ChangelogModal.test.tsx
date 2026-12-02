@@ -12,10 +12,16 @@ import { CHANGELOG_FEED_PATH } from '../utils/changelogLinks';
 import { parseChangelog } from '../utils/changelogUtils';
 
 const { entries } = parseChangelog(changelogContent);
+const ORIGINAL_CLIPBOARD_DESCRIPTOR = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 
 describe('ChangelogModal', () => {
   afterEach(() => {
     vi.mocked(useMediaQuery).mockReturnValue(false);
+    if (ORIGINAL_CLIPBOARD_DESCRIPTOR) {
+      Object.defineProperty(navigator, 'clipboard', ORIGINAL_CLIPBOARD_DESCRIPTOR);
+    } else {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
     vi.restoreAllMocks();
   });
 
@@ -184,7 +190,7 @@ describe('ChangelogModal', () => {
     vi.mocked(useMediaQuery).mockReturnValue(true);
     rerender(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
 
-    const mobileFeedLink = within(dialogTitle!).getByRole('link', { name: 'Atom feed' });
+    const mobileFeedLink = within(dialogTitle!).getByRole('link', { name: 'Copy Atom feed URL' });
     expect(mobileFeedLink).toHaveAttribute('href', CHANGELOG_FEED_PATH);
     expect(mobileFeedLink).toHaveAttribute('type', 'application/atom+xml');
     expect(mobileFeedLink).toHaveAttribute('target', '_blank');
@@ -213,6 +219,78 @@ describe('ChangelogModal', () => {
       'title',
       'Copied Atom feed URL',
     );
+    expect(within(dialogTitle!).getByRole('status')).toHaveTextContent('Copied Atom feed URL');
+  });
+
+  it('updates mobile aria-label and status live region when copying the Atom feed URL', async () => {
+    vi.mocked(useMediaQuery).mockReturnValue(true);
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
+
+    const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
+      ?.parentElement;
+    expect(dialogTitle).not.toBeNull();
+
+    await user.click(within(dialogTitle!).getByRole('link', { name: 'Copy Atom feed URL' }));
+
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${CHANGELOG_FEED_PATH}`);
+    expect(
+      within(dialogTitle!).getByRole('link', { name: 'Copied Atom feed URL' }),
+    ).toBeInTheDocument();
+    expect(within(dialogTitle!).getByRole('status')).toHaveTextContent('Copied Atom feed URL');
+  });
+
+  it('does not intercept modifier-key clicks on the Atom feed link', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
+
+    const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
+      ?.parentElement;
+    expect(dialogTitle).not.toBeNull();
+
+    const feedLink = within(dialogTitle!).getByRole('link', { name: 'Atom feed' });
+    await user.keyboard('{Control>}');
+    await user.click(feedLink);
+    await user.keyboard('{/Control}');
+
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('falls back to opening the Atom feed URL if clipboard write rejects', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockRejectedValue(new Error('Permission denied'));
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
+
+    const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
+      ?.parentElement;
+    expect(dialogTitle).not.toBeNull();
+
+    await user.click(within(dialogTitle!).getByRole('link', { name: 'Atom feed' }));
+
+    expect(openSpy).toHaveBeenCalledWith(
+      `${window.location.origin}${CHANGELOG_FEED_PATH}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
+    expect(within(dialogTitle!).getByRole('status')).toHaveTextContent('');
   });
 
   it('renders plain paragraphs and markdown tables from CHANGELOG.md and matches table cells in search', async () => {

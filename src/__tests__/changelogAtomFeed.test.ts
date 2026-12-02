@@ -1,6 +1,8 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// @vitest-environment jsdom
+
 import { describe, expect, it } from 'vitest';
 
 import changelogContent from '../../CHANGELOG.md?raw';
@@ -88,6 +90,37 @@ Intro paragraph with [internal feed](/take-home/changelog.atom), [MIC survey](ht
 
     expect(html).toContain('<a href="https://example.com/report.pdf">FY2025 survey (PDF)</a>');
     expect(html).not.toContain('(PDF) (PDF)');
+  });
+
+  it('renders a single bullet with nested children as an unordered list rather than a paragraph', () => {
+    const parsed = parseChangelog(`
+## 2026-12-01: Single parent bullet
+
+### New
+
+- Parent item
+  - Child item
+`);
+
+    const html = renderChangelogEntryHtml(parsed.entries[0]!, BASE_OPTIONS.siteOrigin);
+
+    expect(html).toBe(
+      ['<h3>New</h3>', '<ul><li>Parent item<ul><li>Child item</li></ul></li></ul>'].join('\n'),
+    );
+  });
+
+  it('includes entry date and href in errors for malformed link URLs', () => {
+    const parsed = parseChangelog(`
+## 2026-12-01: Broken link
+
+### Fixed
+
+- Broken [link](https://[invalid).
+`);
+
+    expect(() => renderChangelogEntryHtml(parsed.entries[0]!, BASE_OPTIONS.siteOrigin)).toThrow(
+      /Invalid link URL "https:\/\/\[invalid" in changelog entry 2026-12-01/,
+    );
   });
 });
 
@@ -190,6 +223,35 @@ describe('generateChangelogAtomFeed', () => {
     expect(xml).not.toContain('#changelog-2026-12-01');
   });
 
+  it('omits optional subtitle and icon elements when not configured and uses the latest date across unsorted entries', () => {
+    const parsed = parseChangelog(`
+## 2026-11-01: Older first
+
+### New
+
+- Older.
+
+## 2026-12-02: Newer second
+
+### New
+
+- Newer.
+`);
+    const minimalOptions: AtomFeedOptions = {
+      siteOrigin: BASE_OPTIONS.siteOrigin,
+      feedPath: BASE_OPTIONS.feedPath,
+      pagePath: BASE_OPTIONS.pagePath,
+      title: BASE_OPTIONS.title,
+      authorName: BASE_OPTIONS.authorName,
+    };
+
+    const xml = generateChangelogAtomFeed(parsed, minimalOptions);
+
+    expect(xml).not.toContain('<subtitle>');
+    expect(xml).not.toContain('<icon>');
+    expect(xml).toContain('<updated>2026-12-02T00:00:00Z</updated>');
+  });
+
   it('throws on empty changelogs, duplicate dates, invalid calendar dates, and invalid maxEntries', () => {
     const empty = parseChangelog('# Changelog\n');
     const duplicate = parseChangelog(`
@@ -226,22 +288,35 @@ describe('generateChangelogAtomFeed', () => {
     expect(() => generateChangelogAtomFeed(valid, { ...BASE_OPTIONS, maxEntries: 0 })).toThrow(
       /maxEntries/i,
     );
+    expect(() => generateChangelogAtomFeed(valid, { ...BASE_OPTIONS, maxEntries: -1 })).toThrow(
+      /maxEntries/i,
+    );
+    expect(() => generateChangelogAtomFeed(valid, { ...BASE_OPTIONS, maxEntries: 1.5 })).toThrow(
+      /maxEntries/i,
+    );
+    expect(() =>
+      generateChangelogAtomFeed(valid, { ...BASE_OPTIONS, maxEntries: Number.NaN }),
+    ).toThrow(/maxEntries/i);
   });
 
-  it('generates a valid feed with unique entry IDs from the repository CHANGELOG.md', () => {
+  it('generates well-formed Atom XML with unique entry IDs from the repository CHANGELOG.md', () => {
     const parsed = parseChangelog(changelogContent);
 
     const xml = generateChangelogAtomFeed(parsed, BASE_OPTIONS);
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
 
-    expect(parsed.entries.length).toBeGreaterThan(0);
-    const entryMatches = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)];
-    expect(entryMatches).toHaveLength(parsed.entries.length);
+    expect(doc.querySelector('parsererror')).toBeNull();
+    expect(doc.documentElement.tagName).toBe('feed');
+    expect(doc.documentElement.namespaceURI).toBe('http://www.w3.org/2005/Atom');
 
-    const entryIds = entryMatches.map(match => match[1]?.match(/<id>([^<]+)<\/id>/)?.[1]);
+    const entryElements = [...doc.querySelectorAll('entry')];
+    expect(entryElements).toHaveLength(parsed.entries.length);
+
+    const entryIds = entryElements.map(entry => entry.querySelector('id')?.textContent);
     expect(entryIds.every(Boolean)).toBe(true);
     expect(new Set(entryIds).size).toBe(parsed.entries.length);
-    expect(xml).toContain(`<updated>${parsed.latestDate}T00:00:00Z</updated>`);
-    expect(xml).toContain('#changelog-2026-12-02');
-    expect(xml).toContain('#changelog-2025-07-21');
+    expect(doc.querySelector('feed > updated')?.textContent).toBe(`${parsed.latestDate}T00:00:00Z`);
+    expect(entryIds[0]).toBe('https://kei3.japanfinance.org/take-home/#changelog-2026-12-02');
+    expect(entryIds.at(-1)).toBe('https://kei3.japanfinance.org/take-home/#changelog-2025-07-21');
   });
 });

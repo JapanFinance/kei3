@@ -97,7 +97,18 @@ function toRfc3339UtcDate(isoDate: string): string {
   return `${isoDate}T00:00:00Z`;
 }
 
-function renderInlineHtml(text: string, siteOrigin: string): string {
+function resolveEntryHref(href: string, siteOrigin: string, entryDate: string): string {
+  try {
+    return new URL(href, siteOrigin).href;
+  } catch (error) {
+    const detail = error instanceof Error ? `: ${error.message}` : '';
+    throw new Error(`Invalid link URL "${href}" in changelog entry ${entryDate}${detail}`, {
+      cause: error,
+    });
+  }
+}
+
+function renderInlineHtml(text: string, siteOrigin: string, entryDate: string): string {
   return parseInlineMarkdown(text)
     .map(token => {
       switch (token.type) {
@@ -108,7 +119,7 @@ function renderInlineHtml(text: string, siteOrigin: string): string {
         case 'code':
           return `<code>${escapeXml(token.value)}</code>`;
         case 'link': {
-          const absoluteHref = new URL(token.href, siteOrigin).href;
+          const absoluteHref = resolveEntryHref(token.href, siteOrigin, entryDate);
           const needsPdfLabel = token.isPdf && !/\bpdf\b/i.test(token.label);
           const label = needsPdfLabel ? `${token.label} (PDF)` : token.label;
           return `<a href="${escapeXml(absoluteHref)}">${escapeXml(label)}</a>`;
@@ -118,12 +129,18 @@ function renderInlineHtml(text: string, siteOrigin: string): string {
     .join('');
 }
 
-function renderListHtml(items: readonly ChangelogListItem[], siteOrigin: string): string {
+function renderListHtml(
+  items: readonly ChangelogListItem[],
+  siteOrigin: string,
+  entryDate: string,
+): string {
   const renderedItems = items
     .map(item => {
-      const text = renderInlineHtml(item.text, siteOrigin);
+      const text = renderInlineHtml(item.text, siteOrigin, entryDate);
       const nested =
-        item.children && item.children.length > 0 ? renderListHtml(item.children, siteOrigin) : '';
+        item.children && item.children.length > 0
+          ? renderListHtml(item.children, siteOrigin, entryDate)
+          : '';
       return `<li>${text}${nested}</li>`;
     })
     .join('');
@@ -137,11 +154,15 @@ function tableAlignmentAttr(alignment: ChangelogTableAlignment | undefined): str
   return '';
 }
 
-function renderTableHtml(block: ChangelogTableBlock, siteOrigin: string): string {
+function renderTableHtml(
+  block: ChangelogTableBlock,
+  siteOrigin: string,
+  entryDate: string,
+): string {
   const headerCells = block.headers
     .map(
       (header, colIdx) =>
-        `<th${tableAlignmentAttr(block.alignments[colIdx])}>${renderInlineHtml(header, siteOrigin)}</th>`,
+        `<th${tableAlignmentAttr(block.alignments[colIdx])}>${renderInlineHtml(header, siteOrigin, entryDate)}</th>`,
     )
     .join('');
 
@@ -150,7 +171,7 @@ function renderTableHtml(block: ChangelogTableBlock, siteOrigin: string): string
       const cells = row
         .map(
           (cell, colIdx) =>
-            `<td${tableAlignmentAttr(block.alignments[colIdx])}>${renderInlineHtml(cell, siteOrigin)}</td>`,
+            `<td${tableAlignmentAttr(block.alignments[colIdx])}>${renderInlineHtml(cell, siteOrigin, entryDate)}</td>`,
         )
         .join('');
       return `<tr>${cells}</tr>`;
@@ -160,14 +181,14 @@ function renderTableHtml(block: ChangelogTableBlock, siteOrigin: string): string
   return `<table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
 }
 
-function renderBlockHtml(block: ChangelogBlock, siteOrigin: string): string {
+function renderBlockHtml(block: ChangelogBlock, siteOrigin: string, entryDate: string): string {
   switch (block.type) {
     case 'paragraph':
-      return `<p>${renderInlineHtml(block.text, siteOrigin)}</p>`;
+      return `<p>${renderInlineHtml(block.text, siteOrigin, entryDate)}</p>`;
     case 'list':
-      return renderListHtml(block.items, siteOrigin);
+      return renderListHtml(block.items, siteOrigin, entryDate);
     case 'table':
-      return renderTableHtml(block, siteOrigin);
+      return renderTableHtml(block, siteOrigin, entryDate);
   }
 }
 
@@ -192,10 +213,10 @@ export function renderChangelogEntryHtml(entry: ChangelogEntry, siteOrigin: stri
       !firstBlock.items[0]?.children?.length;
 
     if (isSingleFlatBullet && firstBlock.items[0]) {
-      parts.push(`<p>${renderInlineHtml(firstBlock.items[0].text, siteOrigin)}</p>`);
+      parts.push(`<p>${renderInlineHtml(firstBlock.items[0].text, siteOrigin, entry.date)}</p>`);
     } else {
       for (const block of blocks) {
-        parts.push(renderBlockHtml(block, siteOrigin));
+        parts.push(renderBlockHtml(block, siteOrigin, entry.date));
       }
     }
   }
