@@ -234,12 +234,16 @@ describe('parseInlineMarkdown and stripInlineMarkdown', () => {
     ]);
   });
 
-  it('keeps unsafe link schemes as plain text', () => {
-    const tokens = parseInlineMarkdown('Click [here](javascript:alert) safely.');
+  it('keeps unsafe link schemes and protocol-relative URLs as plain text', () => {
+    const tokens = parseInlineMarkdown(
+      'Click [here](javascript:alert) or [there](//example.com/path) safely.',
+    );
 
     expect(tokens).toEqual([
       { type: 'text', value: 'Click ' },
       { type: 'text', value: '[here](javascript:alert)' },
+      { type: 'text', value: ' or ' },
+      { type: 'text', value: '[there](//example.com/path)' },
       { type: 'text', value: ' safely.' },
     ]);
   });

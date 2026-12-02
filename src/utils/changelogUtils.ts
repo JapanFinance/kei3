@@ -16,6 +16,15 @@ export const CHANGELOG_CATEGORIES = [
 
 export type ChangelogCategory = (typeof CHANGELOG_CATEGORIES)[number];
 
+export const CHANGELOG_CATEGORY_LABELS: Record<ChangelogCategory, string> = {
+  new: 'New',
+  updated: 'Updated',
+  fixed: 'Fixed',
+  deprecated: 'Deprecated',
+  removed: 'Removed',
+  security: 'Security',
+};
+
 export interface ChangelogParagraphBlock {
   type: 'paragraph';
   text: string;
@@ -59,7 +68,7 @@ export type InlineMarkdownToken =
   | { type: 'bold'; value: string }
   | { type: 'code'; value: string };
 
-const SAFE_LINK_HREF = /^(?:https?:\/\/|\/)/i;
+const SAFE_LINK_HREF = /^(?:https?:\/\/|\/(?!\/))/i;
 const PDF_HREF = /\.pdf($|[?#])/i;
 
 const DATE_HEADER_REGEX = /^## (\d{4}-\d{2}-\d{2})(?::\s+(.+))?$/;

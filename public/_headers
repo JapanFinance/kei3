@@ -20,6 +20,13 @@
 /apple-touch-icon.png
   Cache-Control: public, max-age=604800
 
+# Serve the changelog Atom feed with the RFC 4287 media type rather than
+# relying on extension-based MIME inference. Leave Cache-Control at the
+# Workers-Assets default (max-age=0, must-revalidate with automatic ETag) so
+# feed readers see new entries immediately while unchanged deploys return 304.
+/take-home/changelog.atom
+  Content-Type: application/atom+xml; charset=utf-8
+
 # The Worker is also reachable on workers.dev hosts: the per-version preview
 # URLs, and the root kei3.ts6081.workers.dev subdomain that CI audits as the
 # Lighthouse baseline environment (enabled by workers_dev in wrangler.toml).

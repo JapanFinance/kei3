@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createHash } from 'node:crypto';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 
 import { cloudflare, type WorkerConfig } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
@@ -11,9 +11,16 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, type PluginOption } from 'vite';
 
 import { changelogDefine } from './changelogDate.ts';
+import { generateChangelogAtomFeed } from './src/utils/changelogAtomFeed.ts';
+import { CHANGELOG_FEED_PATH } from './src/utils/changelogLinks.ts';
+import { parseChangelog } from './src/utils/changelogUtils.ts';
 
 const SITE_ORIGIN = 'https://kei3.japanfinance.org';
-const SITEMAP_ROUTES = ['/take-home/'];
+const TAKE_HOME_ROUTE = '/take-home/';
+const SITEMAP_ROUTES = [TAKE_HOME_ROUTE];
+const CHANGELOG_FEED_TITLE = 'Japan Take-Home Pay Calculator Changes';
+const CHANGELOG_FEED_SUBTITLE =
+  'Notable updates, tax law changes, and fixes for the Japan Take-Home Pay Calculator.';
 
 // Vite does not minify index.html, so HTML comments (e.g. the documentation
 // block for the inline stale-build probe) would ship to every visitor.
@@ -348,6 +355,72 @@ const sitemapAndRobots = (origin: string, routes: readonly string[]): PluginOpti
   },
 });
 
+/**
+ * Generates the RFC 4287 Atom 1.0 changelog feed at build time, serves it live
+ * during `vite dev`, and injects the `<link rel="alternate">` autodiscovery tag
+ * into HTML. `vite preview` and production deploys serve the emitted file with
+ * its RFC 4287 media type via `public/_headers` (applied by `@cloudflare/vite-plugin`).
+ */
+const changelogAtomFeed = ({
+  origin,
+  feedPath,
+  pagePath,
+  title,
+  subtitle,
+}: {
+  origin: string;
+  feedPath: string;
+  pagePath: string;
+  title: string;
+  subtitle: string;
+}): PluginOption => {
+  const changelogPath = resolve(import.meta.dirname, 'CHANGELOG.md');
+  const buildFeedXml = (): string =>
+    generateChangelogAtomFeed(parseChangelog(readFileSync(changelogPath, 'utf8')), {
+      siteOrigin: origin,
+      feedPath,
+      pagePath,
+      title,
+      subtitle,
+      authorName: 'JapanFinance',
+      iconPath: '/apple-touch-icon.png',
+    });
+
+  return {
+    name: 'changelog-atom-feed',
+    transformIndexHtml: () => [
+      {
+        tag: 'link',
+        injectTo: 'head',
+        attrs: {
+          rel: 'alternate',
+          type: 'application/atom+xml',
+          title,
+          href: feedPath,
+        },
+      },
+    ],
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = req.url?.split('?')[0];
+        if (pathname === feedPath && (req.method === 'GET' || req.method === 'HEAD')) {
+          const xml = buildFeedXml();
+          res.writeHead(200, { 'Content-Type': 'application/atom+xml; charset=utf-8' });
+          res.end(req.method === 'HEAD' ? undefined : xml);
+          return;
+        }
+        next();
+      });
+    },
+    writeBundle(outputOptions) {
+      const outDir = resolve(outputOptions.dir ?? 'dist');
+      const outputPath = resolve(outDir, feedPath.replace(/^\/+/, ''));
+      mkdirSync(dirname(outputPath), { recursive: true });
+      writeFileSync(outputPath, buildFeedXml(), 'utf8');
+    },
+  };
+};
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   define: changelogDefine(),
@@ -359,6 +432,13 @@ export default defineConfig(({ mode }) => ({
     securityHeaders({ reportEndpoint: CSP_REPORT_ENDPOINT }),
     react(),
     sitemapAndRobots(SITE_ORIGIN, SITEMAP_ROUTES),
+    changelogAtomFeed({
+      origin: SITE_ORIGIN,
+      feedPath: CHANGELOG_FEED_PATH,
+      pagePath: TAKE_HOME_ROUTE,
+      title: CHANGELOG_FEED_TITLE,
+      subtitle: CHANGELOG_FEED_SUBTITLE,
+    }),
     mode === 'analyze'
       ? (visualizer({
           filename: 'dist/stats.html',

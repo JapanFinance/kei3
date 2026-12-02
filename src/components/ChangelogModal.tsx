@@ -7,6 +7,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LinkIcon from '@mui/icons-material/Link';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import RssFeedIcon from '@mui/icons-material/RssFeed';
 import SearchIcon from '@mui/icons-material/Search';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -28,12 +29,21 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 
 import changelogContent from '../../CHANGELOG.md?raw';
-import { changelogEntryHash } from '../hooks/useChangelogModal';
+import { CHANGELOG_FEED_PATH, changelogEntryHash } from '../utils/changelogLinks';
 import {
   CHANGELOG_CATEGORIES,
+  CHANGELOG_CATEGORY_LABELS,
   formatChangelogDate,
   formatChangelogDateShort,
   getChangelogEntryCategories,
@@ -69,12 +79,12 @@ const CATEGORY_META: Record<
   ChangelogCategory,
   { label: string; paletteKey: CategoryPaletteKey | null }
 > = {
-  new: { label: 'New', paletteKey: 'success' },
-  updated: { label: 'Updated', paletteKey: 'info' },
-  fixed: { label: 'Fixed', paletteKey: 'warning' },
-  deprecated: { label: 'Deprecated', paletteKey: 'secondary' },
-  removed: { label: 'Removed', paletteKey: null },
-  security: { label: 'Security', paletteKey: 'error' },
+  new: { label: CHANGELOG_CATEGORY_LABELS.new, paletteKey: 'success' },
+  updated: { label: CHANGELOG_CATEGORY_LABELS.updated, paletteKey: 'info' },
+  fixed: { label: CHANGELOG_CATEGORY_LABELS.fixed, paletteKey: 'warning' },
+  deprecated: { label: CHANGELOG_CATEGORY_LABELS.deprecated, paletteKey: 'secondary' },
+  removed: { label: CHANGELOG_CATEGORY_LABELS.removed, paletteKey: null },
+  security: { label: CHANGELOG_CATEGORY_LABELS.security, paletteKey: 'error' },
 };
 
 function CategoryBadge({ category }: { category: ChangelogCategory }) {
@@ -344,7 +354,19 @@ export function EntryBody({
   );
 }
 
-function CopyLinkButton({ date }: { date: string }) {
+const VISUALLY_HIDDEN_SX = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  p: 0,
+  m: -1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+} as const;
+
+function useCopiedFeedback(): { copied: boolean; markCopied: () => void } {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -357,22 +379,30 @@ function CopyLinkButton({ date }: { date: string }) {
     [],
   );
 
+  const markCopied = () => {
+    setCopied(true);
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      timerRef.current = null;
+    }, 2000);
+  };
+
+  return { copied, markCopied };
+}
+
+function CopyLinkButton({ date }: { date: string }) {
+  const { copied, markCopied } = useCopiedFeedback();
+
   const handleCopy = () => {
     const url = `${window.location.origin}${window.location.pathname}${changelogEntryHash(date)}`;
     if (!navigator.clipboard?.writeText) return;
 
     navigator.clipboard
       .writeText(url)
-      .then(() => {
-        setCopied(true);
-        if (timerRef.current !== null) {
-          window.clearTimeout(timerRef.current);
-        }
-        timerRef.current = window.setTimeout(() => {
-          setCopied(false);
-          timerRef.current = null;
-        }, 2000);
-      })
+      .then(markCopied)
       .catch(() => {});
   };
 
@@ -386,6 +416,68 @@ function CopyLinkButton({ date }: { date: string }) {
     >
       {copied ? <CheckIcon fontSize="small" /> : <LinkIcon fontSize="small" />}
     </IconButton>
+  );
+}
+
+function AtomFeedLink({ isMobile }: { isMobile: boolean }) {
+  const { copied, markCopied } = useCopiedFeedback();
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      !navigator.clipboard?.writeText
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    const url = `${window.location.origin}${CHANGELOG_FEED_PATH}`;
+    navigator.clipboard
+      .writeText(url)
+      .then(markCopied)
+      .catch(() => {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
+  };
+
+  const icon = copied ? <CheckIcon fontSize="small" /> : <RssFeedIcon fontSize="small" />;
+  const sharedProps = {
+    component: 'a' as const,
+    href: CHANGELOG_FEED_PATH,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    type: 'application/atom+xml',
+    size: 'small' as const,
+    onClick: handleClick,
+    title: copied ? 'Copied Atom feed URL' : 'Copy Atom feed URL',
+    sx: {
+      color: copied ? 'success.main' : 'text.secondary',
+      '&:hover': { color: copied ? 'success.main' : 'text.primary' },
+    },
+  };
+
+  return (
+    <>
+      {isMobile ? (
+        <IconButton
+          {...sharedProps}
+          aria-label={copied ? 'Copied Atom feed URL' : 'Copy Atom feed URL'}
+        >
+          {icon}
+        </IconButton>
+      ) : (
+        <Button {...sharedProps} startIcon={icon}>
+          {copied ? 'Copied feed URL' : 'Atom feed'}
+        </Button>
+      )}
+      <Box component="span" role="status" aria-live="polite" sx={VISUALLY_HIDDEN_SX}>
+        {copied ? 'Copied Atom feed URL' : ''}
+      </Box>
+    </>
   );
 }
 
@@ -871,15 +963,19 @@ export default function ChangelogModal({
           </Typography>
         </Box>
 
-        <IconButton
-          edge="end"
-          size="small"
-          aria-label="Close"
-          onClick={onClose}
-          sx={{ color: 'text.secondary' }}
-        >
-          <CloseIcon />
-        </IconButton>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+          <AtomFeedLink isMobile={isMobile} />
+
+          <IconButton
+            edge="end"
+            size="small"
+            aria-label="Close"
+            onClick={onClose}
+            sx={{ color: 'text.secondary' }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </Box>
       </DialogTitle>
 
       {changelog && !error && entries.length > 0 && (
