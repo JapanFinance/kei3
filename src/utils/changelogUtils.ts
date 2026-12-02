@@ -5,9 +5,6 @@
 // it must stay free of browser APIs; localStorage access lives in
 // {@link import('./changelogStorage')}.
 
-export const CHANGELOG_HASH = '#changelog';
-export const CHANGELOG_FEED_PATH = '/take-home/changelog.atom';
-
 export const CHANGELOG_CATEGORIES = [
   'new',
   'updated',
@@ -27,10 +24,6 @@ export const CHANGELOG_CATEGORY_LABELS: Record<ChangelogCategory, string> = {
   removed: 'Removed',
   security: 'Security',
 };
-
-export function changelogEntryHash(date: string): string {
-  return `#changelog-${date}`;
-}
 
 export interface ChangelogParagraphBlock {
   type: 'paragraph';

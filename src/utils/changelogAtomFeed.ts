@@ -5,10 +5,9 @@
 // Imported at build/dev time by vite.config.ts and tested directly in Vitest;
 // kept free of browser and Node APIs so it stays out of the client bundle.
 
+import { CHANGELOG_HASH, changelogEntryHash } from './changelogLinks.ts';
 import {
   CHANGELOG_CATEGORY_LABELS,
-  CHANGELOG_HASH,
-  changelogEntryHash,
   getChangelogEntryCategories,
   getChangelogEntryTitle,
   parseInlineMarkdown,

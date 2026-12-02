@@ -9,7 +9,8 @@ import {
   renderChangelogEntryHtml,
   type AtomFeedOptions,
 } from '../utils/changelogAtomFeed';
-import { CHANGELOG_FEED_PATH, parseChangelog } from '../utils/changelogUtils';
+import { CHANGELOG_FEED_PATH } from '../utils/changelogLinks';
+import { parseChangelog } from '../utils/changelogUtils';
 
 const BASE_OPTIONS: AtomFeedOptions = {
   siteOrigin: 'https://kei3.japanfinance.org',

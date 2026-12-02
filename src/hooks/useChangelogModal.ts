@@ -3,8 +3,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 
+import { CHANGELOG_HASH, changelogEntryHash } from '../utils/changelogLinks';
 import { getLastViewedDate, setLastViewedDate } from '../utils/changelogStorage';
-import { CHANGELOG_HASH, changelogEntryHash } from '../utils/changelogUtils';
 
 export { CHANGELOG_HASH, changelogEntryHash };
 

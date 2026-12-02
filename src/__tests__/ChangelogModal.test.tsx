@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import changelogContent from '../../CHANGELOG.md?raw';
 import ChangelogModal, { EntryBody } from '../components/ChangelogModal';
-import { CHANGELOG_FEED_PATH, parseChangelog } from '../utils/changelogUtils';
+import { CHANGELOG_FEED_PATH } from '../utils/changelogLinks';
+import { parseChangelog } from '../utils/changelogUtils';
 
 const { entries } = parseChangelog(changelogContent);
 

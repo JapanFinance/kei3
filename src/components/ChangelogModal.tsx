@@ -33,10 +33,10 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 
 import changelogContent from '../../CHANGELOG.md?raw';
 import { changelogEntryHash } from '../hooks/useChangelogModal';
+import { CHANGELOG_FEED_PATH } from '../utils/changelogLinks';
 import {
   CHANGELOG_CATEGORIES,
   CHANGELOG_CATEGORY_LABELS,
-  CHANGELOG_FEED_PATH,
   formatChangelogDate,
   formatChangelogDateShort,
   getChangelogEntryCategories,

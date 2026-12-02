@@ -12,7 +12,8 @@ import { defineConfig, type PluginOption } from 'vite';
 
 import { changelogDefine } from './changelogDate.ts';
 import { generateChangelogAtomFeed } from './src/utils/changelogAtomFeed.ts';
-import { CHANGELOG_FEED_PATH, parseChangelog } from './src/utils/changelogUtils.ts';
+import { CHANGELOG_FEED_PATH } from './src/utils/changelogLinks.ts';
+import { parseChangelog } from './src/utils/changelogUtils.ts';
 
 const SITE_ORIGIN = 'https://kei3.japanfinance.org';
 const TAKE_HOME_ROUTE = '/take-home/';
