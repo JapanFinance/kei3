@@ -347,7 +347,17 @@ export function EntryBody({
   );
 }
 
-function CopyLinkButton({ date }: { date: string }) {
+function CopyUrlIconButton({
+  getUrl,
+  ariaLabel,
+  title,
+  copiedTitle,
+}: {
+  getUrl: () => string;
+  ariaLabel: string;
+  title: string;
+  copiedTitle: string;
+}) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -361,7 +371,7 @@ function CopyLinkButton({ date }: { date: string }) {
   );
 
   const handleCopy = () => {
-    const url = `${window.location.origin}${window.location.pathname}${changelogEntryHash(date)}`;
+    const url = getUrl();
     if (!navigator.clipboard?.writeText) return;
 
     navigator.clipboard
@@ -383,12 +393,25 @@ function CopyLinkButton({ date }: { date: string }) {
     <IconButton
       size="small"
       onClick={handleCopy}
-      aria-label={`Copy link to ${formatChangelogDate(date)} update`}
-      title={copied ? 'Copied link' : 'Copy link to this release'}
+      aria-label={ariaLabel}
+      title={copied ? copiedTitle : title}
       sx={{ color: copied ? 'success.main' : 'text.secondary' }}
     >
       {copied ? <CheckIcon fontSize="small" /> : <LinkIcon fontSize="small" />}
     </IconButton>
+  );
+}
+
+function CopyLinkButton({ date }: { date: string }) {
+  return (
+    <CopyUrlIconButton
+      getUrl={() =>
+        `${window.location.origin}${window.location.pathname}${changelogEntryHash(date)}`
+      }
+      ariaLabel={`Copy link to ${formatChangelogDate(date)} update`}
+      title="Copy link to this release"
+      copiedTitle="Copied link"
+    />
   );
 }
 
@@ -903,6 +926,13 @@ export default function ChangelogModal({
               Atom feed
             </Button>
           )}
+
+          <CopyUrlIconButton
+            getUrl={() => `${window.location.origin}${CHANGELOG_FEED_PATH}`}
+            ariaLabel="Copy Atom feed URL"
+            title="Copy Atom feed URL"
+            copiedTitle="Copied Atom feed URL"
+          />
 
           <IconButton
             edge="end"

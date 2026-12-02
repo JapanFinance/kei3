@@ -191,6 +191,23 @@ describe('ChangelogModal', () => {
     expect(mobileFeedLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it('copies the absolute Atom feed URL when clicking Copy Atom feed URL', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
+
+    const copyBtn = screen.getByRole('button', { name: 'Copy Atom feed URL' });
+    await user.click(copyBtn);
+
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${CHANGELOG_FEED_PATH}`);
+    expect(copyBtn).toHaveAttribute('title', 'Copied Atom feed URL');
+  });
+
   it('renders plain paragraphs and markdown tables from CHANGELOG.md and matches table cells in search', async () => {
     const user = userEvent.setup();
 
