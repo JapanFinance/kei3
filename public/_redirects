@@ -1,4 +1,4 @@
 # Temporary redirect while the take-home pay calculator is the only tool.
-# Uses 302 (not 301) so browsers do not permanently cache the redirect before
+# Uses 307 (not 301/308) so browsers do not permanently cache the redirect before
 # a multi-calculator landing page replaces the root route.
-/ /take-home/ 302
+/ /take-home/ 307

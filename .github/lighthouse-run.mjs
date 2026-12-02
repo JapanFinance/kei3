@@ -276,7 +276,7 @@ function startServer(dir) {
   const server = createServer((req, res) => {
     let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if (pathname === '/') {
-      res.statusCode = 302;
+      res.statusCode = 307;
       res.setHeader('location', APP_PATH);
       return res.end();
     }

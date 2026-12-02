@@ -302,7 +302,7 @@ const devRootRedirect = (): PluginOption => ({
     server.middlewares.use((req, res, next) => {
       if (req.url === '/' || req.url?.startsWith('/?')) {
         const query = req.url.slice(1);
-        res.writeHead(302, { Location: `/take-home/${query}` });
+        res.writeHead(307, { Location: `/take-home/${query}` });
         res.end();
         return;
       }
