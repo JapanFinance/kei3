@@ -376,9 +376,7 @@ describe('DependentsModal', () => {
       screen.getByText(/Household National Health Insurance and family National Pension settings/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Disabled while Enter Social Insurance Manually is enabled. Include any household NHI premiums paid by the taxpayer in Total Social Insurance Amount.',
-      ),
+      screen.getByText('Disabled while Enter Social Insurance Manually is enabled.'),
     ).toBeInTheDocument();
 
     expect(
@@ -398,5 +396,23 @@ describe('DependentsModal', () => {
     // Unclaimed non-cohabiting dependent falls back to "No tax impact"
     expect(screen.getByText('No tax impact')).toBeInTheDocument();
     expect(screen.queryByText('No tax/NHI impact')).not.toBeInTheDocument();
+  });
+
+  it('disables Payment Attribution while keeping Household NHI Municipality hidden when taxpayer is on NHI and manual entry is enabled', () => {
+    render(
+      <DependentsModal
+        {...baseModalProps}
+        healthInsuranceProvider={NATIONAL_HEALTH_INSURANCE_ID}
+        manualSocialInsuranceEntry
+        dependents={[makeSpouse({ healthInsurance: 'auto' })]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('combobox', { name: 'Payment Attribution & Deduction' }),
+    ).toHaveAttribute('aria-disabled', 'true');
+    expect(
+      screen.queryByRole('combobox', { name: 'Household NHI Municipality / Region' }),
+    ).not.toBeInTheDocument();
   });
 });
