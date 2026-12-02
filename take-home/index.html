@@ -44,11 +44,11 @@
       name="description"
       content="Calculate take-home pay in Japan. Calculate income tax, residence tax, health insurance, pension, and Furusato Nozei allowance."
     />
-    <link rel="canonical" href="https://kei3.japanfinance.org/" />
+    <link rel="canonical" href="https://kei3.japanfinance.org/take-home/" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://kei3.japanfinance.org/" />
+    <meta property="og:url" content="https://kei3.japanfinance.org/take-home/" />
     <meta property="og:title" content="Japan Take-Home Pay Calculator" />
     <meta
       property="og:description"
@@ -57,7 +57,7 @@
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary" />
-    <meta property="twitter:url" content="https://kei3.japanfinance.org/" />
+    <meta property="twitter:url" content="https://kei3.japanfinance.org/take-home/" />
     <meta property="twitter:title" content="Japan Take-Home Pay Calculator" />
     <meta
       property="twitter:description"
@@ -72,7 +72,7 @@
         "name": "Japan Take-Home Pay Calculator",
         "applicationCategory": "FinanceApplication",
         "description": "A comprehensive calculator for Japan take-home pay, including income tax, residence tax, health insurance, pension, and Furusato Nozei limits.",
-        "url": "https://kei3.japanfinance.org/",
+        "url": "https://kei3.japanfinance.org/take-home/",
         "offers": {
           "@type": "Offer",
           "price": "0"
@@ -138,7 +138,7 @@
           ).join('\n');
         const bootedModules = moduleSrcs(document);
         if (!bootedModules) return;
-        fetch(`/?stale-probe=${Date.now()}`, { cache: 'no-store' })
+        fetch(`${location.pathname}?stale-probe=${Date.now()}`, { cache: 'no-store' })
           .then(async response => {
             if (!response.ok) return;
             const latest = moduleSrcs(

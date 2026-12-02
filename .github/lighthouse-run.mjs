@@ -47,6 +47,7 @@ import { launch as launchChrome } from 'chrome-launcher';
 import lighthouse from 'lighthouse';
 
 import {
+  APP_PATH,
   BUDGETS,
   CATEGORY_LABELS,
   FORM_FACTOR,
@@ -274,7 +275,13 @@ function startServer(dir) {
 
   const server = createServer((req, res) => {
     let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (pathname === '/' || extname(pathname) === '') pathname = '/index.html';
+    if (pathname === '/') {
+      res.statusCode = 302;
+      res.setHeader('location', APP_PATH);
+      return res.end();
+    }
+    if (pathname.endsWith('/')) pathname = `${pathname}index.html`;
+    else if (extname(pathname) === '') pathname = `${pathname}/index.html`;
     const filePath = normalize(join(root, pathname));
     if (!filePath.startsWith(root)) {
       res.statusCode = 403;
@@ -286,7 +293,7 @@ function startServer(dir) {
       return res.end('not found');
     }
     res.setHeader('content-type', entry.type);
-    // Hashed assets are immutable and long-lived; everything else (index.html)
+    // Hashed assets are immutable and long-lived; everything else (HTML)
     // is revalidated. Mirrors the repo's Cloudflare _headers so the cache audits
     // score the way production does.
     res.setHeader(
@@ -309,7 +316,7 @@ function startServer(dir) {
     server.listen(0, () => {
       const { port } = server.address();
       resolve({
-        url: `http://localhost:${port}/`,
+        url: `http://localhost:${port}${APP_PATH}`,
         close: () => new Promise(done => server.close(done)),
       });
     });
@@ -548,14 +555,15 @@ async function cmdPreview() {
     process.exit(1);
   }
 
-  const url = await resolvePreviewUrl({ repo, prNumber, headSha, token });
-  if (!url) {
+  const previewUrl = await resolvePreviewUrl({ repo, prNumber, headSha, token });
+  if (!previewUrl) {
     console.error(
       'No Cloudflare preview for this commit within the timeout. ' +
         'If the Cloudflare build is slow or failed, re-run this job once it has deployed.',
     );
     process.exit(1);
   }
+  const url = new URL(APP_PATH, previewUrl).href;
 
   console.log(`Auditing Cloudflare preview ${url} — ${FORM_FACTOR}, ${RUNS} run(s)`);
   const result = await auditAllCategories(url, SKIPPED_AUDITS.app);
@@ -563,7 +571,7 @@ async function cmdPreview() {
 }
 
 // Module-script srcs of an HTML document — the same build fingerprint the
-// stale-build boot probe in index.html uses. Two documents with equal srcs were
+// stale-build boot probe in take-home/index.html uses. Two documents with equal srcs were
 // produced by the same build.
 const moduleSrcs = html =>
   [...html.matchAll(/<script[^>]+type="module"[^>]+src="([^"]+)"/g)].map(m => m[1]).join('\n');
@@ -574,7 +582,7 @@ const moduleSrcs = html =>
 async function waitForDeployedBuild(url) {
   let local;
   try {
-    local = moduleSrcs(readFileSync(join(DIST_DIR, 'index.html'), 'utf8'));
+    local = moduleSrcs(readFileSync(join(DIST_DIR, 'take-home', 'index.html'), 'utf8'));
   } catch {
     return false; // no local build to compare against; audit whatever is live
   }
