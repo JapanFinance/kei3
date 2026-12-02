@@ -2,6 +2,12 @@
 
 All notable changes to the Japan Take-Home Pay Calculator will be documented in this file.
 
+## 2026-12-02: Disable household social insurance inputs during manual entry
+
+### Fixed
+
+- Disabled household National Health Insurance (国民健康保険) and family National Pension (国民年金) inputs in the Manage Household modal when **Enter Social Insurance Manually** is enabled, and added guidance to include any family premiums paid by the taxpayer in **Total Social Insurance Amount**.
+
 ## 2026-12-01: Custom Furusato Nozei donation amounts and return-gift benefit override
 
 ### New

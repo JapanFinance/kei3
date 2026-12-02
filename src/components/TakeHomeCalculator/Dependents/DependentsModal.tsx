@@ -88,6 +88,8 @@ interface DependentsModalProps {
   /** Explicit household NHI municipality/region override */
   nhiHouseholdRegion?: string | undefined;
   onNHIHouseholdRegionChange: (region: string) => void;
+  /** Whether manual social insurance entry overrides automatic household social insurance. */
+  manualSocialInsuranceEntry?: boolean | undefined;
   /** Disables the initial appear fade when replacing a visible loading dialog. */
   transitionSlotProps?: DialogTransitionSlotProps | undefined;
 }
@@ -110,6 +112,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
   region,
   nhiHouseholdRegion,
   onNHIHouseholdRegionChange,
+  manualSocialInsuranceEntry = false,
   transitionSlotProps,
 }) => {
   const theme = useTheme();
@@ -236,43 +239,52 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
       );
     }
 
-    const paysNP = getEffectiveFamilyNationalPensionAmount(dependent, incomeYear) > 0;
+    const paysNP =
+      !manualSocialInsuranceEntry &&
+      getEffectiveFamilyNationalPensionAmount(dependent, incomeYear) > 0;
 
     if (!dependent.isClaimedAsDependent && !dependent.isSameHousehold && !paysNP) {
       chips.push(
-        <Chip key="no-impact" label="No tax/NHI impact" size="small" variant="outlined" />,
-      );
-    }
-
-    if (paysNP) {
-      chips.push(
         <Chip
-          key="national-pension"
-          label="National Pension"
+          key="no-impact"
+          label={manualSocialInsuranceEntry ? 'No tax impact' : 'No tax/NHI impact'}
           size="small"
-          color="primary"
           variant="outlined"
         />,
       );
     }
 
-    if (dependent.ageRange === '75plus') {
-      chips.push(
-        <Chip key="elderly" label="75+ Elderly Medical" size="small" variant="outlined" />,
-      );
-    } else if (dependent.isSameHousehold) {
-      const isNHI = resolveDependentNHIEnrollment(dependent, isTaxpayerNHI);
-      if (isNHI) {
+    if (!manualSocialInsuranceEntry) {
+      if (paysNP) {
         chips.push(
-          <Chip key="insurance" label="NHI" size="small" color="primary" variant="outlined" />,
+          <Chip
+            key="national-pension"
+            label="National Pension"
+            size="small"
+            color="primary"
+            variant="outlined"
+          />,
         );
-      } else {
-        chips.push(<Chip key="insurance" label="Not NHI" size="small" variant="outlined" />);
       }
-    }
 
-    if (dependent.isHouseholdHead) {
-      chips.push(<Chip key="head" label="Household Head" size="small" color="info" />);
+      if (dependent.ageRange === '75plus') {
+        chips.push(
+          <Chip key="elderly" label="75+ Elderly Medical" size="small" variant="outlined" />,
+        );
+      } else if (dependent.isSameHousehold) {
+        const isNHI = resolveDependentNHIEnrollment(dependent, isTaxpayerNHI);
+        if (isNHI) {
+          chips.push(
+            <Chip key="insurance" label="NHI" size="small" color="primary" variant="outlined" />,
+          );
+        } else {
+          chips.push(<Chip key="insurance" label="Not NHI" size="small" variant="outlined" />);
+        }
+      }
+
+      if (dependent.isHouseholdHead) {
+        chips.push(<Chip key="head" label="Household Head" size="small" color="info" />);
+      }
     }
 
     return chips;
@@ -351,6 +363,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
             incomeYear={incomeYear}
             isTaxpayerNHI={isTaxpayerNHI}
             taxpayerHealthInsuranceProvider={healthInsuranceProvider}
+            manualSocialInsuranceEntry={manualSocialInsuranceEntry}
           />
         ) : (
           <Box>
@@ -385,6 +398,17 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
               </DetailedTooltip>
             </Box>
 
+            {manualSocialInsuranceEntry && (
+              <Paper variant="outlined" sx={{ px: 1.5, py: 1, mb: 2, bgcolor: 'action.hover' }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  <strong>Enter Social Insurance Manually</strong> is enabled. Household National
+                  Health Insurance and family National Pension settings are disabled — include any
+                  family premiums paid by the taxpayer in{' '}
+                  <strong>Total Social Insurance Amount</strong>.
+                </Typography>
+              </Paper>
+            )}
+
             {/* Spouse Section */}
             <SpouseSection
               spouse={spouse || null}
@@ -392,6 +416,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
               incomeYear={incomeYear}
               isTaxpayerNHI={isTaxpayerNHI}
               taxpayerHealthInsuranceProvider={healthInsuranceProvider}
+              manualSocialInsuranceEntry={manualSocialInsuranceEntry}
             />
 
             <Divider sx={{ my: { xs: 1.5, sm: 2.5 } }} />
@@ -505,13 +530,15 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
                 </Typography>
                 <Paper variant="outlined" sx={{ p: 2, backgroundColor: 'background.default' }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-                    {isTaxpayerNHI
-                      ? 'NHI is assessed at the household level on the combined income of all enrolled members.'
-                      : "Member(s) under 75 not covered by Employees' Health Insurance are enrolled in NHI."}
+                    {manualSocialInsuranceEntry
+                      ? 'Disabled while Enter Social Insurance Manually is enabled. Include any household NHI premiums paid by the taxpayer in Total Social Insurance Amount.'
+                      : isTaxpayerNHI
+                        ? 'NHI is assessed at the household level on the combined income of all enrolled members.'
+                        : "Member(s) under 75 not covered by Employees' Health Insurance are enrolled in NHI."}
                   </Typography>
 
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <FormControl fullWidth size="small">
+                    <FormControl fullWidth size="small" disabled={manualSocialInsuranceEntry}>
                       <InputLabel id="nhi-modal-attribution-label">
                         Payment Attribution & Deduction
                       </InputLabel>
@@ -519,6 +546,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
                         labelId="nhi-modal-attribution-label"
                         label="Payment Attribution & Deduction"
                         value={nhiPaymentAttribution}
+                        disabled={manualSocialInsuranceEntry}
                         onChange={e =>
                           onNHIPaymentAttributionChange(e.target.value as NHIPaymentAttribution)
                         }
@@ -533,7 +561,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
                     </FormControl>
 
                     {!isTaxpayerNHI && (
-                      <FormControl fullWidth size="small">
+                      <FormControl fullWidth size="small" disabled={manualSocialInsuranceEntry}>
                         <InputLabel id="nhi-modal-region-label">
                           Household NHI Municipality / Region
                         </InputLabel>
@@ -541,6 +569,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
                           labelId="nhi-modal-region-label"
                           label="Household NHI Municipality / Region"
                           value={effectiveNHIRegion}
+                          disabled={manualSocialInsuranceEntry}
                           onChange={e => onNHIHouseholdRegionChange(e.target.value)}
                         >
                           {NATIONAL_HEALTH_INSURANCE_REGION_OPTIONS.map(opt => (

@@ -341,4 +341,62 @@ describe('DependentsModal', () => {
       screen.getByRole('combobox', { name: 'Household NHI Municipality / Region' }),
     ).toBeInTheDocument();
   });
+
+  it('disables Household NHI controls, suppresses social-insurance chips, and shows notice when manualSocialInsuranceEntry is enabled', () => {
+    render(
+      <DependentsModal
+        {...baseModalProps}
+        manualSocialInsuranceEntry
+        dependents={[
+          makeDependent({
+            id: 'd-unclaimed',
+            ageRange: '20to22',
+            isClaimedAsDependent: false,
+            isSameHousehold: false,
+            taxpayerPaysNationalPension: true,
+          }),
+          makeDependent({
+            id: 'd-elderly',
+            ageRange: '75plus',
+            isSameHousehold: true,
+            isHouseholdHead: true,
+          }),
+          makeDependent({
+            id: 'd-nhi',
+            ageRange: '23to39',
+            isSameHousehold: true,
+            healthInsurance: 'nhi',
+            taxpayerPaysNationalPension: true,
+          }),
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Household National Health Insurance and family National Pension settings/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Disabled while Enter Social Insurance Manually is enabled. Include any household NHI premiums paid by the taxpayer in Total Social Insurance Amount.',
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('combobox', { name: 'Payment Attribution & Deduction' }),
+    ).toHaveAttribute('aria-disabled', 'true');
+    expect(
+      screen.getByRole('combobox', { name: 'Household NHI Municipality / Region' }),
+    ).toHaveAttribute('aria-disabled', 'true');
+
+    // Social-insurance-only chips are hidden while manual entry is enabled
+    expect(screen.queryByText('National Pension')).not.toBeInTheDocument();
+    expect(screen.queryByText('NHI')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not NHI')).not.toBeInTheDocument();
+    expect(screen.queryByText('75+ Elderly Medical')).not.toBeInTheDocument();
+    expect(screen.queryByText('Household Head')).not.toBeInTheDocument();
+
+    // Unclaimed non-cohabiting dependent falls back to "No tax impact"
+    expect(screen.getByText('No tax impact')).toBeInTheDocument();
+    expect(screen.queryByText('No tax/NHI impact')).not.toBeInTheDocument();
+  });
 });

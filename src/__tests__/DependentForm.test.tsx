@@ -501,3 +501,137 @@ describe('SpouseSection & DependentsModal National Pension integration', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('Manual social insurance entry disablement', () => {
+  it('disables National Pension and household NHI controls on DependentForm while keeping tax inputs enabled', () => {
+    const dependent = makeDependent({
+      id: 'dep-manual',
+      relationship: 'child',
+      ageRange: '20to22',
+      isClaimedAsDependent: true,
+      isSameHousehold: true,
+      healthInsurance: 'nhi',
+      isHouseholdHead: false,
+      taxpayerPaysNationalPension: true,
+      nationalPensionCustomAmount: 100_000,
+    });
+
+    render(
+      <DependentForm
+        dependent={dependent}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Custom' })).toBeDisabled();
+    expect(screen.getByLabelText('Annual Contribution')).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Health Insurance' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('switch', { name: /Household head/ })).toBeDisabled();
+
+    expect(
+      screen.getByText(/Include any family National Pension contributions paid by the taxpayer/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Include any household NHI premiums paid by the taxpayer/),
+    ).toBeInTheDocument();
+
+    // Tax-relevant inputs remain enabled
+    expect(screen.getByRole('switch', { name: /Claim as tax dependent/ })).not.toBeDisabled();
+    expect(screen.getByRole('switch', { name: /Same registered address/ })).not.toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Disability Status' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('disables National Pension controls on SpouseSection even when Paid by taxpayer is off, and updates zero-impact notice', () => {
+    const spouseWithStaleNP = makeSpouse({
+      ageRange: '20to39',
+      isClaimedAsDependent: false,
+      isSameHousehold: false,
+      taxpayerPaysNationalPension: true,
+    });
+
+    const { rerender } = render(
+      <SpouseSection
+        spouse={spouseWithStaleNP}
+        onChange={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).toBeDisabled();
+    expect(
+      screen.getByText(/Include any family National Pension contributions paid by the taxpayer/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The spouse is neither claimed for tax deductions nor registered at the same address. As a result, they will have no effect on taxes or social insurance.',
+      ),
+    ).toBeInTheDocument();
+
+    // Also verify when Paid by taxpayer is false and isSameHousehold is true
+    rerender(
+      <SpouseSection
+        spouse={makeSpouse({
+          ageRange: '20to39',
+          isClaimedAsDependent: true,
+          isSameHousehold: true,
+          taxpayerPaysNationalPension: false,
+        })}
+        onChange={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).toBeDisabled();
+    expect(
+      screen.getByText(/Include any family National Pension contributions paid by the taxpayer/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Health Insurance' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('switch', { name: /Household head/ })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: /Claim tax deduction/ })).not.toBeDisabled();
+    expect(screen.getByRole('switch', { name: /Same registered address/ })).not.toBeDisabled();
+  });
+
+  it('shows zero-impact notice without National Pension wording on DependentForm when manual entry is enabled', () => {
+    render(
+      <DependentForm
+        dependent={makeDependent({
+          id: 'dep-zero-manual',
+          relationship: 'child',
+          ageRange: '20to22',
+          isClaimedAsDependent: false,
+          isSameHousehold: false,
+          taxpayerPaysNationalPension: true,
+        })}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        incomeYear={INCOME_YEAR}
+        isTaxpayerNHI={false}
+        manualSocialInsuranceEntry
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'This person is neither claimed as a dependent nor registered at the same address. As a result, they will have no effect on taxes or social insurance.',
+      ),
+    ).toBeInTheDocument();
+  });
+});
