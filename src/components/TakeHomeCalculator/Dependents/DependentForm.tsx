@@ -49,7 +49,6 @@ import SourceLinks from '../../ui/SourceLinks';
 import { SpinnerNumberField } from '../../ui/SpinnerNumberField';
 import { DetailedTooltip, SimpleTooltip } from '../../ui/Tooltips';
 import { describeIncomeAdjustmentDeduction } from './incomeAdjustmentNote';
-import { MANUAL_SOCIAL_INSURANCE_DISABLED_NOTE } from './manualSocialInsuranceNote';
 import { NationalPensionPaymentCard } from './NationalPensionPaymentCard';
 
 const incomeInputSx = {
@@ -618,7 +617,7 @@ export const DependentForm: React.FC<DependentFormProps> = ({
                       />
                       {manualSocialInsuranceEntry && (
                         <FormHelperText sx={{ mx: 0, mt: 0 }}>
-                          {MANUAL_SOCIAL_INSURANCE_DISABLED_NOTE}
+                          Disabled while Enter Social Insurance Manually is enabled.
                         </FormHelperText>
                       )}
                     </Paper>

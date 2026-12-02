@@ -15,7 +15,6 @@ import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import SourceLinks from '../../ui/SourceLinks';
 import { SpinnerNumberField } from '../../ui/SpinnerNumberField';
 import { DetailedTooltip } from '../../ui/Tooltips';
-import { MANUAL_SOCIAL_INSURANCE_DISABLED_NOTE } from './manualSocialInsuranceNote';
 
 interface NationalPensionPaymentCardProps {
   /** Whether the family member is a spouse (adjusts Category 3 vs Category 1 guidance). */
@@ -199,7 +198,7 @@ export const NationalPensionPaymentCard: React.FC<NationalPensionPaymentCardProp
       </Paper>
       {disabled && (
         <FormHelperText sx={{ mx: 0, mt: 0.5 }}>
-          {MANUAL_SOCIAL_INSURANCE_DISABLED_NOTE}
+          Disabled while Enter Social Insurance Manually is enabled.
         </FormHelperText>
       )}
     </Box>

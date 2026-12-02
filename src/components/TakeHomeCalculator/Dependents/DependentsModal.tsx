@@ -66,7 +66,6 @@ import type { DialogTransitionSlotProps } from '../../ui/ModalLoadingDialog';
 import SourceLinks from '../../ui/SourceLinks';
 import { DetailedTooltip } from '../../ui/Tooltips';
 import { DependentForm } from './DependentForm';
-import { MANUAL_SOCIAL_INSURANCE_DISABLED_NOTE } from './manualSocialInsuranceNote';
 import SpouseSection from './SpouseSection';
 
 interface DependentsModalProps {
@@ -532,7 +531,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
                 <Paper variant="outlined" sx={{ p: 2, backgroundColor: 'background.default' }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
                     {manualSocialInsuranceEntry
-                      ? MANUAL_SOCIAL_INSURANCE_DISABLED_NOTE
+                      ? 'Disabled while Enter Social Insurance Manually is enabled.'
                       : isTaxpayerNHI
                         ? 'NHI is assessed at the household level on the combined income of all enrolled members.'
                         : "Member(s) under 75 not covered by Employees' Health Insurance are enrolled in NHI."}
