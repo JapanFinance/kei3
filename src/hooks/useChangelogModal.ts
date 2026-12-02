@@ -4,13 +4,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 import { getLastViewedDate, setLastViewedDate } from '../utils/changelogStorage';
+import { CHANGELOG_HASH, changelogEntryHash } from '../utils/changelogUtils';
 
-export const CHANGELOG_HASH = '#changelog';
+export { CHANGELOG_HASH, changelogEntryHash };
+
 const CHANGELOG_ENTRY_HASH_REGEX = /^#changelog-(\d{4}-\d{2}-\d{2})$/;
-
-export function changelogEntryHash(date: string): string {
-  return `#changelog-${date}`;
-}
 
 export function parseChangelogHash(hash: string): { isOpen: boolean; targetDate: string | null } {
   if (hash === CHANGELOG_HASH) {

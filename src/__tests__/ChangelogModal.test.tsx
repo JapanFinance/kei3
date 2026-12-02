@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import changelogContent from '../../CHANGELOG.md?raw';
 import ChangelogModal, { EntryBody } from '../components/ChangelogModal';
-import { parseChangelog } from '../utils/changelogUtils';
+import { CHANGELOG_FEED_PATH, parseChangelog } from '../utils/changelogUtils';
 
 const { entries } = parseChangelog(changelogContent);
 
@@ -165,6 +165,29 @@ describe('ChangelogModal', () => {
     expect(screen.queryByText(/Last viewed/i)).not.toBeInTheDocument();
     expect(screen.getByText(/updates · Last updated/i)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(2);
+  });
+
+  it('renders an Atom feed link in the dialog header on desktop and mobile viewports', () => {
+    const { rerender } = render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
+
+    const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
+      ?.parentElement;
+    expect(dialogTitle).not.toBeNull();
+
+    const desktopFeedLink = within(dialogTitle!).getByRole('link', { name: 'Atom feed' });
+    expect(desktopFeedLink).toHaveAttribute('href', CHANGELOG_FEED_PATH);
+    expect(desktopFeedLink).toHaveAttribute('type', 'application/atom+xml');
+    expect(desktopFeedLink).toHaveAttribute('target', '_blank');
+    expect(desktopFeedLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    vi.mocked(useMediaQuery).mockReturnValue(true);
+    rerender(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
+
+    const mobileFeedLink = within(dialogTitle!).getByRole('link', { name: 'Atom feed' });
+    expect(mobileFeedLink).toHaveAttribute('href', CHANGELOG_FEED_PATH);
+    expect(mobileFeedLink).toHaveAttribute('type', 'application/atom+xml');
+    expect(mobileFeedLink).toHaveAttribute('target', '_blank');
+    expect(mobileFeedLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('renders plain paragraphs and markdown tables from CHANGELOG.md and matches table cells in search', async () => {

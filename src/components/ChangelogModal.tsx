@@ -7,6 +7,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LinkIcon from '@mui/icons-material/Link';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import RssFeedIcon from '@mui/icons-material/RssFeed';
 import SearchIcon from '@mui/icons-material/Search';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -34,6 +35,8 @@ import changelogContent from '../../CHANGELOG.md?raw';
 import { changelogEntryHash } from '../hooks/useChangelogModal';
 import {
   CHANGELOG_CATEGORIES,
+  CHANGELOG_CATEGORY_LABELS,
+  CHANGELOG_FEED_PATH,
   formatChangelogDate,
   formatChangelogDateShort,
   getChangelogEntryCategories,
@@ -69,12 +72,12 @@ const CATEGORY_META: Record<
   ChangelogCategory,
   { label: string; paletteKey: CategoryPaletteKey | null }
 > = {
-  new: { label: 'New', paletteKey: 'success' },
-  updated: { label: 'Updated', paletteKey: 'info' },
-  fixed: { label: 'Fixed', paletteKey: 'warning' },
-  deprecated: { label: 'Deprecated', paletteKey: 'secondary' },
-  removed: { label: 'Removed', paletteKey: null },
-  security: { label: 'Security', paletteKey: 'error' },
+  new: { label: CHANGELOG_CATEGORY_LABELS.new, paletteKey: 'success' },
+  updated: { label: CHANGELOG_CATEGORY_LABELS.updated, paletteKey: 'info' },
+  fixed: { label: CHANGELOG_CATEGORY_LABELS.fixed, paletteKey: 'warning' },
+  deprecated: { label: CHANGELOG_CATEGORY_LABELS.deprecated, paletteKey: 'secondary' },
+  removed: { label: CHANGELOG_CATEGORY_LABELS.removed, paletteKey: null },
+  security: { label: CHANGELOG_CATEGORY_LABELS.security, paletteKey: 'error' },
 };
 
 function CategoryBadge({ category }: { category: ChangelogCategory }) {
@@ -871,15 +874,46 @@ export default function ChangelogModal({
           </Typography>
         </Box>
 
-        <IconButton
-          edge="end"
-          size="small"
-          aria-label="Close"
-          onClick={onClose}
-          sx={{ color: 'text.secondary' }}
-        >
-          <CloseIcon />
-        </IconButton>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+          {isMobile ? (
+            <IconButton
+              component="a"
+              href={CHANGELOG_FEED_PATH}
+              target="_blank"
+              rel="noopener noreferrer"
+              type="application/atom+xml"
+              size="small"
+              aria-label="Atom feed"
+              title="Atom feed"
+              sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
+            >
+              <RssFeedIcon fontSize="small" />
+            </IconButton>
+          ) : (
+            <Button
+              component="a"
+              href={CHANGELOG_FEED_PATH}
+              target="_blank"
+              rel="noopener noreferrer"
+              type="application/atom+xml"
+              size="small"
+              startIcon={<RssFeedIcon fontSize="small" />}
+              sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
+            >
+              Atom feed
+            </Button>
+          )}
+
+          <IconButton
+            edge="end"
+            size="small"
+            aria-label="Close"
+            onClick={onClose}
+            sx={{ color: 'text.secondary' }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </Box>
       </DialogTitle>
 
       {changelog && !error && entries.length > 0 && (
