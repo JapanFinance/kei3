@@ -29,7 +29,15 @@ import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 
 import changelogContent from '../../CHANGELOG.md?raw';
 import { changelogEntryHash } from '../hooks/useChangelogModal';
@@ -347,17 +355,7 @@ export function EntryBody({
   );
 }
 
-function CopyUrlIconButton({
-  getUrl,
-  ariaLabel,
-  title,
-  copiedTitle,
-}: {
-  getUrl: () => string;
-  ariaLabel: string;
-  title: string;
-  copiedTitle: string;
-}) {
+function CopyLinkButton({ date }: { date: string }) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -371,7 +369,7 @@ function CopyUrlIconButton({
   );
 
   const handleCopy = () => {
-    const url = getUrl();
+    const url = `${window.location.origin}${window.location.pathname}${changelogEntryHash(date)}`;
     if (!navigator.clipboard?.writeText) return;
 
     navigator.clipboard
@@ -393,8 +391,8 @@ function CopyUrlIconButton({
     <IconButton
       size="small"
       onClick={handleCopy}
-      aria-label={ariaLabel}
-      title={copied ? copiedTitle : title}
+      aria-label={`Copy link to ${formatChangelogDate(date)} update`}
+      title={copied ? 'Copied link' : 'Copy link to this release'}
       sx={{ color: copied ? 'success.main' : 'text.secondary' }}
     >
       {copied ? <CheckIcon fontSize="small" /> : <LinkIcon fontSize="small" />}
@@ -402,16 +400,76 @@ function CopyUrlIconButton({
   );
 }
 
-function CopyLinkButton({ date }: { date: string }) {
-  return (
-    <CopyUrlIconButton
-      getUrl={() =>
-        `${window.location.origin}${window.location.pathname}${changelogEntryHash(date)}`
+function AtomFeedLink({ isMobile }: { isMobile: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
       }
-      ariaLabel={`Copy link to ${formatChangelogDate(date)} update`}
-      title="Copy link to this release"
-      copiedTitle="Copied link"
-    />
+    },
+    [],
+  );
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      !navigator.clipboard?.writeText
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    const url = `${window.location.origin}${CHANGELOG_FEED_PATH}`;
+    navigator.clipboard
+      .writeText(url)
+      .then(() => {
+        setCopied(true);
+        if (timerRef.current !== null) {
+          window.clearTimeout(timerRef.current);
+        }
+        timerRef.current = window.setTimeout(() => {
+          setCopied(false);
+          timerRef.current = null;
+        }, 2000);
+      })
+      .catch(() => {});
+  };
+
+  const icon = copied ? <CheckIcon fontSize="small" /> : <RssFeedIcon fontSize="small" />;
+  const sharedProps = {
+    component: 'a' as const,
+    href: CHANGELOG_FEED_PATH,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    type: 'application/atom+xml',
+    size: 'small' as const,
+    onClick: handleClick,
+    title: copied ? 'Copied Atom feed URL' : 'Copy Atom feed URL',
+    sx: {
+      color: copied ? 'success.main' : 'text.secondary',
+      '&:hover': { color: copied ? 'success.main' : 'text.primary' },
+    },
+  };
+
+  if (isMobile) {
+    return (
+      <IconButton {...sharedProps} aria-label={copied ? 'Copied Atom feed URL' : 'Atom feed'}>
+        {icon}
+      </IconButton>
+    );
+  }
+
+  return (
+    <Button {...sharedProps} startIcon={icon}>
+      {copied ? 'Copied feed URL' : 'Atom feed'}
+    </Button>
   );
 }
 
@@ -898,41 +956,7 @@ export default function ChangelogModal({
         </Box>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
-          {isMobile ? (
-            <IconButton
-              component="a"
-              href={CHANGELOG_FEED_PATH}
-              target="_blank"
-              rel="noopener noreferrer"
-              type="application/atom+xml"
-              size="small"
-              aria-label="Atom feed"
-              title="Atom feed"
-              sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
-            >
-              <RssFeedIcon fontSize="small" />
-            </IconButton>
-          ) : (
-            <Button
-              component="a"
-              href={CHANGELOG_FEED_PATH}
-              target="_blank"
-              rel="noopener noreferrer"
-              type="application/atom+xml"
-              size="small"
-              startIcon={<RssFeedIcon fontSize="small" />}
-              sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
-            >
-              Atom feed
-            </Button>
-          )}
-
-          <CopyUrlIconButton
-            getUrl={() => `${window.location.origin}${CHANGELOG_FEED_PATH}`}
-            ariaLabel="Copy Atom feed URL"
-            title="Copy Atom feed URL"
-            copiedTitle="Copied Atom feed URL"
-          />
+          <AtomFeedLink isMobile={isMobile} />
 
           <IconButton
             edge="end"

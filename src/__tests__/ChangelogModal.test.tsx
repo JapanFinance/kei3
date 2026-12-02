@@ -191,7 +191,7 @@ describe('ChangelogModal', () => {
     expect(mobileFeedLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('copies the absolute Atom feed URL when clicking Copy Atom feed URL', async () => {
+  it('copies the absolute Atom feed URL on plain left-click of the header Atom feed link', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -201,11 +201,18 @@ describe('ChangelogModal', () => {
 
     render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
 
-    const copyBtn = screen.getByRole('button', { name: 'Copy Atom feed URL' });
-    await user.click(copyBtn);
+    const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
+      ?.parentElement;
+    expect(dialogTitle).not.toBeNull();
+
+    const feedLink = within(dialogTitle!).getByRole('link', { name: 'Atom feed' });
+    await user.click(feedLink);
 
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${CHANGELOG_FEED_PATH}`);
-    expect(copyBtn).toHaveAttribute('title', 'Copied Atom feed URL');
+    expect(within(dialogTitle!).getByRole('link', { name: 'Copied feed URL' })).toHaveAttribute(
+      'title',
+      'Copied Atom feed URL',
+    );
   });
 
   it('renders plain paragraphs and markdown tables from CHANGELOG.md and matches table cells in search', async () => {
