@@ -20,22 +20,17 @@ import type { TakeHomeFormState } from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import { calculateTaxes } from '../utils/taxCalculations';
 
+const mockDependentsModal = vi.hoisted(() => vi.fn());
+
 vi.mock('../components/TakeHomeCalculator/Dependents/DependentsModal', () => ({
-  DependentsModal: ({
-    taxpayerNetIncome,
-    manualSocialInsuranceEntry,
-  }: {
-    taxpayerNetIncome: number;
-    manualSocialInsuranceEntry?: boolean;
-  }) => (
-    <div
-      data-testid="dependents-modal"
-      data-net-income={taxpayerNetIncome}
-      data-manual-social-insurance={String(Boolean(manualSocialInsuranceEntry))}
-    >
-      Mocked Modal
-    </div>
-  ),
+  DependentsModal: (props: { taxpayerNetIncome: number; manualSocialInsuranceEntry?: boolean }) => {
+    mockDependentsModal(props);
+    return (
+      <div data-testid="dependents-modal" data-net-income={props.taxpayerNetIncome}>
+        Mocked Modal
+      </div>
+    );
+  },
 }));
 
 /**
@@ -1327,6 +1322,10 @@ describe('National Pension Exemption Toggle', () => {
 });
 
 describe('Manual Social Insurance Entry', () => {
+  afterEach(() => {
+    mockDependentsModal.mockClear();
+  });
+
   it('shows helper text on Total Social Insurance Amount and forwards manualSocialInsuranceEntry to DependentsModal', async () => {
     const user = userEvent.setup();
     const inputs: TakeHomeFormState = {
@@ -1361,9 +1360,9 @@ describe('Manual Social Insurance Entry', () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /manage/i }));
-    expect(screen.getByTestId('dependents-modal')).toHaveAttribute(
-      'data-manual-social-insurance',
-      'true',
+    await screen.findByTestId('dependents-modal');
+    expect(mockDependentsModal).toHaveBeenLastCalledWith(
+      expect.objectContaining({ manualSocialInsuranceEntry: true }),
     );
   });
 });
