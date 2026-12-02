@@ -394,7 +394,7 @@ const changelogAtomFeed = ({
           rel: 'alternate',
           type: 'application/atom+xml',
           title,
-          href: new URL(feedPath, origin).href,
+          href: feedPath,
         },
       },
     ],
