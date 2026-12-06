@@ -6,9 +6,8 @@ All notable changes to the Japan Take-Home Pay Calculator will be documented in 
 
 ### New
 
-- **Temporary Income (一時所得)** can now be entered in Advanced income mode under **Miscellaneous & Temporary Income (雑所得・一時所得)** with separate **Gross Receipts (総収入金額)** and **Direct Expenses (収入を得るために支出した金額)** fields (for lump-sum life insurance maturity or cancellation payouts, prizes, sweepstakes, etc.).
-- Multiple entries in the same year are pooled for internal offsetting ([内部通算](https://www.nta.go.jp/law/shitsugi/shotoku/02/04.htm)) and share the single ¥500,000 annual special deduction with any Furusato Nozei return gifts, with half (½) of any remaining positive net balance included in aggregate taxable income. Under loss-netting rules ([損益通算](https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2250.htm)), an overall temporary income loss cannot offset other income categories, whereas operating losses from business or real estate income offset net temporary income before the ½ reduction is applied.
-- Added a **Taxable Temporary Income** breakdown row and tooltip on the Taxes and Social Insurance tabs, updated Furusato Nozei shared-deduction and One-Stop checks, and held temporary income constant across the Take-Home Pay Chart sweep.
+- **Temporary Income (一時所得)** can now be entered in Advanced income mode.
+- Multiple entries in the same year are combined for internal offsetting ([内部通算](https://www.nta.go.jp/law/shitsugi/shotoku/02/04.htm)) and share the single ¥500,000 annual special deduction with any Furusato Nozei return gifts, with half (½) of any remaining positive net balance included in aggregate taxable income. An overall temporary income loss cannot offset other income categories, whereas operating losses from business or real estate income offset net temporary income before the ½ reduction is applied.
 
 ## 2026-12-02: Changelog Atom feed
 
