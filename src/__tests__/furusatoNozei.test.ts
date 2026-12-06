@@ -722,7 +722,7 @@ describe('evaluateOneStopIneligibilityReasons', () => {
       },
     });
 
-    expect(giftOnlyTemporaryReasons).toEqual(['taxableTemporaryIncome']);
+    expect(giftOnlyTemporaryReasons).toEqual(['furusatoGiftTemporaryIncome']);
   });
 
   it('flags pensioner unwithheld deductions when not employed and ignores Year 2+ home loan', () => {
@@ -915,11 +915,11 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
     });
     expect(simulated.oneStop).toEqual({
       eligible: false,
-      ineligibleReasons: ['taxableTemporaryIncome'],
+      ineligibleReasons: ['furusatoGiftTemporaryIncome'],
     });
   });
 
-  it('eliminates temporaryIncomeEffect and taxableTemporaryIncome One-Stop disqualifier when custom gift benefit is ¥0', () => {
+  it('eliminates temporaryIncomeEffect and furusatoGiftTemporaryIncome One-Stop disqualifier when custom gift benefit is ¥0', () => {
     // ¥15M salary is One-Stop eligible (<= ¥20M), but an excess ¥2M donation triggers estimated temp income (~¥644k).
     const salary15MInputs: TakeHomeInputs = {
       ...baseInputs,
@@ -935,7 +935,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
     expect(estimated.temporaryIncomeEffect).toBeDefined();
     expect(estimated.oneStop).toEqual({
       eligible: false,
-      ineligibleReasons: ['taxableTemporaryIncome'],
+      ineligibleReasons: ['furusatoGiftTemporaryIncome'],
     });
     expect(zeroGift.giftTemporaryIncome.isEstimated).toBe(false);
     expect(zeroGift.temporaryIncomeEffect).toBeUndefined();

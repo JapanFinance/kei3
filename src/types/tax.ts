@@ -1406,7 +1406,7 @@ export interface FurusatoTemporaryIncomeEffect {
  */
 export type OneStopIneligibilityReason =
   | 'temporaryIncome'
-  | 'taxableTemporaryIncome'
+  | 'furusatoGiftTemporaryIncome'
   | 'employmentIncomeOverThreshold'
   | 'publicPensionOverThreshold'
   | 'businessOrMiscIncome'

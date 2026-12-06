@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import { DEFAULT_INCOME_YEAR, EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import { composeNetIncomeComponents } from '../utils/netIncomeComponents';
 import { calculateTaxes } from '../utils/taxCalculations';
 
 const baseInputs = {
@@ -172,6 +173,79 @@ describe('Temporary Income (一時所得)', () => {
       netIncome: 700_000,
       lossOffsetBeforeHalving: 400_000,
       taxableAmount: 150_000,
+    });
+  });
+
+  it('keeps negative temporary income out of aggregate net income when business income is also negative', () => {
+    const components = composeNetIncomeComponents({
+      grossEmploymentIncome: 0,
+      incomeAdjustmentDeduction: 0,
+      grossPublicPensionIncome: 0,
+      recipientAgeRange: { minAge: 20, maxAge: 39 },
+      otherNetIncome: -1_000_000,
+      grossTemporaryIncome: -500_000,
+      year: DEFAULT_INCOME_YEAR,
+    });
+
+    expect(components.aggregateNetIncome).toBe(-1_000_000);
+    expect(components.temporaryIncomeLossOffsetBeforeHalving).toBe(0);
+    expect(components.totalNetIncome).toBe(0);
+
+    const results = calculateTaxes({
+      ...baseInputs,
+      incomeStreams: [
+        { id: 'b1', type: 'business', amount: -1_000_000 },
+        { id: 't1', type: 'temporary', grossReceipts: 1_000_000, directExpenses: 1_500_000 },
+      ],
+      manualSocialInsuranceEntry: true,
+      manualSocialInsuranceAmount: 0,
+    });
+
+    expect(results.totalNetIncome).toBe(0);
+    expect(results.temporaryIncome).toEqual({
+      grossReceipts: 1_000_000,
+      directExpenses: 1_500_000,
+      netBeforeDeduction: -500_000,
+      specialDeduction: 0,
+      netIncome: 0,
+      taxableAmount: 0,
+    });
+  });
+
+  it('does not halve remaining ordinary operating loss when business loss exceeds net temporary income', () => {
+    const components = composeNetIncomeComponents({
+      grossEmploymentIncome: 0,
+      incomeAdjustmentDeduction: 0,
+      grossPublicPensionIncome: 0,
+      recipientAgeRange: { minAge: 20, maxAge: 39 },
+      otherNetIncome: -1_000_000,
+      grossTemporaryIncome: 1_200_000,
+      year: DEFAULT_INCOME_YEAR,
+    });
+
+    expect(components.temporaryIncomeLossOffsetBeforeHalving).toBe(700_000);
+    expect(components.aggregateNetIncome).toBe(-300_000);
+    expect(components.totalNetIncome).toBe(0);
+
+    const results = calculateTaxes({
+      ...baseInputs,
+      incomeStreams: [
+        { id: 'b1', type: 'business', amount: -1_000_000 },
+        { id: 't1', type: 'temporary', grossReceipts: 1_200_000, directExpenses: 0 },
+      ],
+      manualSocialInsuranceEntry: true,
+      manualSocialInsuranceAmount: 0,
+    });
+
+    expect(results.totalNetIncome).toBe(0);
+    expect(results.temporaryIncome).toEqual({
+      grossReceipts: 1_200_000,
+      directExpenses: 0,
+      netBeforeDeduction: 1_200_000,
+      specialDeduction: 500_000,
+      netIncome: 700_000,
+      lossOffsetBeforeHalving: 700_000,
+      taxableAmount: 0,
     });
   });
 

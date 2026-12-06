@@ -164,7 +164,7 @@ export const evaluateOneStopIneligibilityReasons = (
   if (derived.taxableTemporaryIncome > 0) {
     reasons.push('temporaryIncome');
   } else if (derived.giftTemporaryIncome.taxableTemporaryIncome > 0) {
-    reasons.push('taxableTemporaryIncome');
+    reasons.push('furusatoGiftTemporaryIncome');
   }
   if (derived.grossEmploymentIncome > MANDATORY_RETURN_SALARY_THRESHOLD) {
     reasons.push('employmentIncomeOverThreshold');

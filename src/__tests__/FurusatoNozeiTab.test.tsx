@@ -317,7 +317,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
         },
         oneStop: {
           eligible: false,
-          ineligibleReasons: ['taxableTemporaryIncome', 'employmentIncomeOverThreshold'],
+          ineligibleReasons: ['furusatoGiftTemporaryIncome', 'employmentIncomeOverThreshold'],
         },
       }),
     });
