@@ -53,6 +53,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     expect(result.nationalIncomeTax).toBe(0);
     expect(result.residenceTax.totalResidenceTax).toBe(13_200);
     expect(result.healthInsurance).toBe(75_734);
@@ -79,6 +80,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     expect(result.nationalIncomeTax).toBe(14_100);
     expect(result.residenceTax.totalResidenceTax).toBe(91_100);
     expect(result.healthInsurance).toBe(120_220);
@@ -105,6 +107,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     expect(result.nationalIncomeTax).toBe(91_700);
     expect(result.residenceTax.totalResidenceTax).toBe(243_100);
     expect(result.healthInsurance).toBe(246_449); // 410k SMR at the FY2026 employee rate
@@ -132,6 +135,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     expect(result.nationalIncomeTax).toBe(16_350_000); // 50M − 1.95M employment deduction − social insurance − 0 basic deduction (income > 25M)
     expect(result.residenceTax.totalResidenceTax).toBe(4_629_300);
     expect(result.healthInsurance).toBe(835_527); // Capped at the FY2026 max monthly premium × 12
@@ -160,6 +164,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     expect(result.nationalIncomeTax).toBe(0);
     expect(result.residenceTax.totalResidenceTax).toBe(0);
     expect(result.residenceTax.nonTaxableStatus).toBe('incomeThreshold');
@@ -196,6 +201,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     expect(result.totalNetIncome).toBe(430_000);
     expect(result.residenceTax.totalResidenceTax).toBe(0);
     expect(result.residenceTax.nonTaxableStatus).toBe('incomeThreshold');
@@ -228,6 +234,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     expect(result.totalNetIncome).toBe(436_000);
     expect(result.residenceTax.totalResidenceTax).toBe(0);
     expect(result.residenceTax.nonTaxableStatus).toBe('incomeThreshold');
@@ -255,6 +262,7 @@ describe('calculateTaxes', () => {
     // Salary is non-negative; negative salary amounts clamp to zero and produce the
     // same result as zero income.
     const result = calculateTaxes(inputs);
+
     expect(result.annualIncome).toBe(0);
     expect(result.nationalIncomeTax).toBe(0);
     expect(result.residenceTax.totalResidenceTax).toBe(0);
@@ -278,6 +286,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     // 7割軽減 in both fiscal years of the calendar-2026 blend (see the NHI reduction tests):
     // medical 14,253 + support 5,208 + child support 393 = 19,854
     expect(result.healthInsurance).toBe(19_854);
@@ -287,6 +296,7 @@ describe('calculateTaxes', () => {
 
     // With the full exemption requested, only the reduced NHI per-capita amounts remain
     const exempted = calculateTaxes({ ...inputs, nationalPensionExemption: true });
+
     expect(exempted.pensionPayments).toBe(0);
     expect(exempted.takeHomeIncome).toBe(-19_854);
   });
@@ -307,6 +317,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     expect(result.healthInsurance).toBe(0);
     expect(result.pensionPayments).toBe(0);
     expect(result.employmentInsurance).toBe(0);
@@ -327,6 +338,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const result = calculateTaxes(inputs);
+
     expect(result.nationalIncomeTax).toBe(292_100);
     expect(result.residenceTax.totalResidenceTax).toBe(383_200);
     expect(result.healthInsurance).toBe(547_219);
@@ -468,6 +480,7 @@ describe('calculateTaxes', () => {
       incomeYear: 2026,
     };
     const employeeResult = calculateTaxes(employeeInputs);
+
     // Employees' pension is unaffected by the National Pension exemption request
     expect(employeeResult.pensionPayments).toBe(450_180);
     expect(employeeResult.nationalPensionExemption).toBeUndefined();
@@ -480,6 +493,7 @@ describe('calculateTaxes', () => {
       healthInsuranceProvider: DEPENDENT_COVERAGE_ID,
     };
     const dependentResult = calculateTaxes(dependentInputs);
+
     // Dependent coverage already pays no pension; the exemption surface stays undefined
     expect(dependentResult.pensionPayments).toBe(0);
     expect(dependentResult.nationalPensionExemption).toBeUndefined();
@@ -1114,6 +1128,7 @@ describe('calculateNetIncomeComponents totalNetIncome', () => {
     const incomeStreams = [
       { type: 'salary' as const, amount: 5_000_000, frequency: 'annual' as const, id: 'test' },
     ];
+
     expect(
       calculateNetIncomeComponents(
         incomeStreams,
@@ -1128,6 +1143,7 @@ describe('calculateNetIncomeComponents totalNetIncome', () => {
   it('calculates total net income correctly for business only', () => {
     // Business 5M, Deduction 650k -> Taxable Business Income = 4.35M
     const incomeStreams = [{ type: 'business' as const, amount: 5_000_000, id: 'test' }];
+
     expect(
       calculateNetIncomeComponents(
         incomeStreams,
@@ -1149,6 +1165,7 @@ describe('calculateNetIncomeComponents totalNetIncome', () => {
       { type: 'salary' as const, amount: 3_000_000, frequency: 'annual' as const, id: 's1' },
       { type: 'business' as const, amount: 1_000_000, id: 'b1' },
     ];
+
     expect(
       calculateNetIncomeComponents(
         incomeStreams,
@@ -1172,6 +1189,7 @@ describe('calculateNetIncomeComponents totalNetIncome', () => {
       { type: 'business' as const, amount: 200_000, id: 'b1' },
       { type: 'miscellaneous' as const, amount: 100_000, id: 'm1' },
     ];
+
     expect(
       calculateNetIncomeComponents(
         incomeStreams,
@@ -1208,6 +1226,7 @@ describe('calculateNetIncomeComponents totalNetIncome', () => {
       DEFAULT_REPORTED_DIVIDENDS_TAXATION,
       100_000,
     );
+
     expect(components.totalNetIncome).toBe(
       components.netEmploymentIncome + 2_000_000 + components.netPublicPensionIncome,
     );
@@ -1249,6 +1268,7 @@ describe('Business Income Losses (事業所得の損失・損益通算)', () => 
       DEFAULT_REPORTED_DIVIDENDS_TAXATION,
       650_000,
     );
+
     expect(components.netEmploymentIncome).toBe(3_560_000);
     expect(components.aggregateNetIncome).toBe(2_560_000);
     expect(components.totalNetIncome).toBe(2_560_000);
@@ -1265,6 +1285,7 @@ describe('Business Income Losses (事業所得の損失・損益通算)', () => 
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.businessBlueFilerDeduction).toBe(0);
     expect(result.netBusinessAndMiscIncome).toBe(-1_000_000);
     expect(result.annualIncome).toBe(4_000_000);
@@ -1289,6 +1310,7 @@ describe('Business Income Losses (事業所得の損失・損益通算)', () => 
       [],
       EMPTY_PERSONAL_CIRCUMSTANCES,
     );
+
     expect(components.netEmploymentIncome).toBe(2_020_000);
     expect(components.aggregateNetIncome).toBe(-1_980_000);
     expect(components.totalNetIncome).toBe(0);
@@ -1305,6 +1327,7 @@ describe('Business Income Losses (事業所得の損失・損益通算)', () => 
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.annualIncome).toBe(-1_000_000);
     expect(result.totalNetIncome).toBe(0);
     expect(result.taxableIncomeForNationalIncomeTax).toBe(0);
@@ -1342,6 +1365,7 @@ describe('Business Income Losses (事業所得の損失・損益通算)', () => 
       [],
       EMPTY_PERSONAL_CIRCUMSTANCES,
     );
+
     expect(components.aggregateNetIncome).toBe(-1_000_000);
     expect(components.totalNetIncome).toBe(2_000_000);
 
@@ -1357,6 +1381,7 @@ describe('Business Income Losses (事業所得の損失・損益通算)', () => 
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     // Basic deduction of 1,040,000 in 2026 spills over onto separate capital gains: 2M - 1,040,000 = 960k taxable
     // 15% separate tax base = 144,000 + 2.1% reconstruction = 147,024 -> 147,000
     expect(result.nationalIncomeTax).toBe(147_000);
@@ -1380,6 +1405,7 @@ describe('Business Income Losses (事業所得の損失・損益通算)', () => 
       manualSocialInsuranceAmount: 0,
       incomeYear: 2025,
     });
+
     expect(result.annualIncome).toBe(-1_000_000);
     expect(result.totalNetIncome).toBe(0);
     // Income-based portion (所得割) is 0, flat per-capita portions remain due with 7割軽減 applied
@@ -1451,6 +1477,7 @@ describe('Real Estate Income (不動産所得)', () => {
       'separate',
       650_000,
     );
+
     expect(components.aggregateNetIncome).toBe(650_000);
     expect(components.totalNetIncome).toBe(650_000);
 
@@ -1467,6 +1494,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(0);
     expect(result.realEstate?.blueFilerDeduction).toBe(300_000);
     expect(result.businessBlueFilerDeduction).toBe(350_000);
@@ -1497,6 +1525,7 @@ describe('Real Estate Income (不動産所得)', () => {
       'separate',
       650_000,
     );
+
     expect(components.netEmploymentIncome).toBe(3_560_000);
     expect(components.aggregateNetIncome).toBe(2_560_000);
     expect(components.totalNetIncome).toBe(2_560_000);
@@ -1514,6 +1543,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(-1_000_000);
     expect(result.realEstate?.blueFilerDeduction).toBe(0);
     expect(result.totalNetIncome).toBe(2_560_000);
@@ -1548,6 +1578,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(-600_000);
     expect(result.totalNetIncome).toBe(2_960_000);
   });
@@ -1579,6 +1610,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(0);
     expect(result.totalNetIncome).toBe(3_560_000);
   });
@@ -1614,6 +1646,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(-1_000_000);
     expect(result.totalNetIncome).toBe(2_560_000);
   });
@@ -1644,6 +1677,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(2_000_000);
     expect(result.totalNetIncome).toBe(5_560_000);
     expect(result.foreignTaxPaid).toBe(200_000);
@@ -1682,6 +1716,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     // Total gross = 5M. Blue filer = 650k. Net real estate = 4.35M.
     expect(result.realEstate?.netIncome).toBe(4_350_000);
     expect(result.realEstate?.blueFilerDeduction).toBe(650_000);
@@ -1721,6 +1756,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     // Foreign loss is 1M, but 600k depreciation is disallowed under 41-4-3 ("生じなかったものとみなす").
     // Remaining allowable foreign loss = 400k.
     // Net before blue-filer = 2M - 400k = 1.6M.
@@ -1761,6 +1797,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     // Overall real estate is 3M - 1M = 2M (positive).
     // Land debt interest restriction (Art. 41-4) only applies when overall real estate income is negative.
     // So 1M loss is fully absorbed internally; blue-filer deduction = 650k; net = 2M - 650k = 1.35M.
@@ -1800,6 +1837,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     // Foreign gross = 1M - 1.5M = -500k.
     // Art. 41-4-3 disallowed depreciation is capped at the net foreign loss: min(500k, 800k) = 500k.
     // Allowable foreign loss = 500k - 500k = 0. Net real estate income = 0.
@@ -1839,6 +1877,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     // Overall loss = 1M. Total land debt interest = 200k + 100k = 300k.
     // Disallowed = min(1M, 300k) = 300k. Allowable loss = 1M - 300k = 700k.
     expect(result.realEstate?.netIncome).toBe(-700_000);
@@ -1874,6 +1913,7 @@ describe('Real Estate Income (不動産所得)', () => {
       'separate',
       650_000,
     );
+
     expect(components.aggregateNetIncome).toBe(-50_000);
     expect(components.totalNetIncome).toBe(0);
 
@@ -1890,6 +1930,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(-400_000);
     expect(result.realEstate?.blueFilerDeduction).toBe(0);
     expect(result.businessBlueFilerDeduction).toBe(650_000);
@@ -1926,6 +1967,7 @@ describe('Real Estate Income (不動産所得)', () => {
       'separate',
       650_000,
     );
+
     expect(components.aggregateNetIncome).toBe(-150_000);
     expect(components.totalNetIncome).toBe(0);
 
@@ -1942,6 +1984,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(150_000);
     expect(result.realEstate?.blueFilerDeduction).toBe(650_000);
     expect(result.businessBlueFilerDeduction).toBe(0);
@@ -1985,6 +2028,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(850_000);
     expect(result.realEstate?.blueFilerDeduction).toBe(650_000);
     expect(result.foreignTaxPaid).toBe(150_000);
@@ -2026,6 +2070,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(0);
     expect(result.realEstate?.disallowedForeignDepreciationLoss).toBe(600_000);
     expect(result.realEstate?.disallowedLandDebtInterest).toBe(200_000);
@@ -2060,6 +2105,7 @@ describe('Real Estate Income (不動産所得)', () => {
       'separate',
       0,
     );
+
     expect(components.aggregateNetIncome).toBe(-1_000_000);
     expect(components.totalNetIncome).toBe(2_000_000);
     expect(components.separateNetIncome.capitalGains).toBe(2_000_000);
@@ -2076,6 +2122,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.netIncome).toBe(-1_000_000);
     expect(result.totalNetIncome).toBe(2_000_000);
     // Separate tax is still assessed on 2M capital gains (aggregate loss does not net against separate capital gains).
@@ -2124,6 +2171,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     // Loss reduces net income from 3.56M to 2.56M, lowering NHI premium
     expect(withLoss.totalNetIncome).toBe(2_560_000);
     expect(baseline.totalNetIncome).toBe(3_560_000);
@@ -2166,6 +2214,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.disallowedLandDebtInterest).toBe(500_000);
     expect(result.realEstate?.netIncome).toBe(-300_000);
   });
@@ -2204,6 +2253,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.realEstate?.disallowedForeignDepreciationLoss).toBe(300_000);
     expect(result.realEstate?.netIncome).toBe(-600_000);
   });
@@ -2241,6 +2291,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.foreignTaxPaid).toBe(150_000);
     expect(result.foreignTaxCredit?.foreignSourceIncome).toBe(1_000_000);
     expect(result.foreignTaxCredit?.credit.incomeTax).toBeGreaterThan(0);
@@ -2277,6 +2328,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     // 1,000,000 foreign interest - 400,000 allowable loss = 600,000 foreign-source income
     expect(resultA.foreignTaxCredit?.foreignSourceIncome).toBe(600_000);
 
@@ -2314,6 +2366,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     // Separate foreign dividends stay at 1,000,000; aggregate loss is floored at 0 under 所令221条の2
     expect(resultB.foreignTaxCredit?.foreignSourceIncome).toBe(1_000_000);
   });
@@ -2352,6 +2405,7 @@ describe('Real Estate Income (不動産所得)', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     });
+
     expect(result.foreignTaxCredit?.foreignSourceIncome).toBe(500_000);
   });
 
@@ -2382,6 +2436,7 @@ describe('Real Estate Income (不動産所得)', () => {
         { id: 're', type: 'realEstate', amount: 2_000_000, location: 'domestic', foreignTax: 0 },
       ],
     });
+
     expect(positiveResult.furusatoNozei!.limit).toBeGreaterThan(baseResult.furusatoNozei!.limit);
 
     // 2. Allowable real estate loss reduces furusato limit
@@ -2392,6 +2447,7 @@ describe('Real Estate Income (不動産所得)', () => {
         { id: 're', type: 'realEstate', amount: -1_000_000, location: 'domestic', foreignTax: 0 },
       ],
     });
+
     expect(lossResult.furusatoNozei!.limit).toBeLessThan(baseResult.furusatoNozei!.limit);
 
     // 3. Fully disallowed real estate loss (all land debt interest) does not reduce furusato limit
@@ -2409,6 +2465,7 @@ describe('Real Estate Income (不動産所得)', () => {
         },
       ],
     });
+
     expect(disallowedResult.furusatoNozei!.limit).toBe(baseResult.furusatoNozei!.limit);
   });
 });
@@ -2606,6 +2663,7 @@ describe('Additional income deductions (life, earthquake, medical, other)', () =
       lifeInsurance: { generalNew: 100_000, medicalCareNew: 80_000, pensionNew: 100_000 },
       earthquakeInsurance: { earthquake: 50_000, longTermOld: 0 },
     });
+
     expect(withDeductions.furusatoNozei.limit).toBeLessThan(base.furusatoNozei.limit);
   });
 
@@ -2854,6 +2912,7 @@ describe('RSU (Restricted Stock Unit) income', () => {
         id: 'rsu1',
       },
     ];
+
     expect(
       calculateNetIncomeComponents(
         incomeStreams,
@@ -2877,6 +2936,7 @@ describe('RSU (Restricted Stock Unit) income', () => {
         id: 'rsu1',
       },
     ];
+
     expect(
       calculateNetIncomeComponents(
         incomeStreams,
@@ -2991,6 +3051,7 @@ describe('所得金額調整控除 (income amount adjustment deduction) integrat
 
   it('reduces 給与所得 / 合計所得金額 by the adjustment for the worked example (¥22M salary, child under 23)', () => {
     const result = calculateTaxes(baseInputs([childUnder23]));
+
     // 給与所得控除: 22M - 1.95M = 20.05M; 所得金額調整控除: (10M - 8.5M) × 10% = 150k
     expect(result.incomeAdjustmentDeduction).toBe(150_000);
     expect(result.netEmploymentIncome).toBe(19_900_000);
@@ -3005,11 +3066,13 @@ describe('所得金額調整控除 (income amount adjustment deduction) integrat
         { id: 's1', type: 'salary' as const, amount: 8_400_000, frequency: 'annual' as const },
       ],
     });
+
     expect(result.incomeAdjustmentDeduction).toBe(0);
   });
 
   it('does NOT apply when the only dependent is 23 or older without special disability', () => {
     const result = calculateTaxes(baseInputs([adultChild]));
+
     expect(result.incomeAdjustmentDeduction).toBe(0);
     expect(result.netEmploymentIncome).toBe(20_050_000);
     expect(result.totalNetIncome).toBe(20_050_000);
@@ -3017,6 +3080,7 @@ describe('所得金額調整控除 (income amount adjustment deduction) integrat
 
   it('does NOT apply with no dependents', () => {
     const result = calculateTaxes(baseInputs([]));
+
     expect(result.incomeAdjustmentDeduction).toBe(0);
     expect(result.totalNetIncome).toBe(20_050_000);
   });
@@ -3027,6 +3091,7 @@ describe('所得金額調整控除 (income amount adjustment deduction) integrat
       ...baseInputs([childUnder23]),
       homeLoanTaxCredit: { moveInYear: 2024, creditAmount: 200_000 },
     });
+
     expect(eligible.totalNetIncome).toBe(19_900_000);
     expect(eligible.homeLoanTaxCredit?.availableCredit).toBe(200_000);
     expect(eligible.homeLoanTaxCredit?.appliedToIncomeTax).toBe(200_000);
@@ -3036,6 +3101,7 @@ describe('所得金額調整控除 (income amount adjustment deduction) integrat
       ...baseInputs([adultChild]),
       homeLoanTaxCredit: { moveInYear: 2024, creditAmount: 200_000 },
     });
+
     expect(denied.totalNetIncome).toBe(20_050_000);
     expect(denied.homeLoanTaxCredit?.availableCredit).toBe(0);
     expect(denied.homeLoanTaxCredit?.warnings[0]).toContain('eligibility limit');
@@ -3045,6 +3111,7 @@ describe('所得金額調整控除 (income amount adjustment deduction) integrat
     const incomeStreams = [
       { id: 's1', type: 'salary' as const, amount: 22_000_000, frequency: 'annual' as const },
     ];
+
     expect(
       calculateNetIncomeComponents(
         incomeStreams,
@@ -3113,6 +3180,7 @@ describe('grossEmploymentIncome (canonical gross for the Net Employment Income t
       result.grossEmploymentIncome -
       (result.netEmploymentIncome ?? 0) -
       (result.incomeAdjustmentDeduction ?? 0);
+
     expect(employmentIncomeDeduction).toBe(1_950_000);
     expect(employmentIncomeDeduction).toBeGreaterThanOrEqual(0);
   });
@@ -3145,6 +3213,7 @@ describe('grossEmploymentIncome (canonical gross for the Net Employment Income t
       healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
       incomeStreams: [{ id: 'm1', type: 'miscellaneous' as const, amount: 3_000_000 }],
     });
+
     expect(result.grossEmploymentIncome).toBe(0);
   });
 });
@@ -3179,9 +3248,11 @@ describe('home loan credit spillover vs. a residence tax that levies no 所得�
     // 合計所得金額 1,670,000 ≤ the 1,710,000 均等割 exemption limit for three qualified
     // dependents, so no residence tax at all is levied.
     const result = householdWithSalary(2_400_000);
+
     expect(result.residenceTax.totalResidenceTax).toBe(0);
 
     const credit = result.homeLoanTaxCredit!;
+
     // The rate cap still has ¥7,200 of statutory headroom (5% × the ¥144,000 income-tax taxable
     // total income), but no 所得割 exists for the spillover to reduce.
     expect(credit.residenceTaxSpilloverCap?.incomeRateCap).toBe(7_200);
@@ -3198,6 +3269,7 @@ describe('home loan credit spillover vs. a residence tax that levies no 所得�
     // 合計所得金額 1,740,000 is above the ¥1,710,000 均等割 limit but at or below the ¥1,820,000
     // 所得割 limit, so residence tax is the ¥5,000 per-capita portion alone.
     const result = householdWithSalary(2_600_000);
+
     expect(result.residenceTax.totalResidenceTax).toBe(5_000);
     expect(result.residenceTax.perCapitaTax).toBe(5_000);
     expect(
@@ -3205,6 +3277,7 @@ describe('home loan credit spillover vs. a residence tax that levies no 所得�
     ).toBe(0);
 
     const credit = result.homeLoanTaxCredit!;
+
     expect(credit.residenceTaxSpilloverCap?.incomeRateCap).toBe(13_400);
     expect(credit.residenceTaxSpilloverCap?.residenceIncomeBasedCap).toBe(0);
     // The credit must not reach the 均等割: residence tax stays at the full ¥5,000.
@@ -3219,6 +3292,7 @@ describe('home loan credit spillover vs. a residence tax that levies no 所得�
     const incomeBased =
       result.residenceTax.city.cityIncomeTax + result.residenceTax.prefecture.prefecturalIncomeTax;
     const credit = result.homeLoanTaxCredit!;
+
     expect(credit.residenceTaxSpilloverCap!.residenceIncomeBasedCap).toBeGreaterThan(0);
     expect(credit.appliedToResidenceTax).toBe(18_000); // the ¥18,000 rate cap binds, not the 所得割
     // The pre-credit 所得割 row reconciles with the post-credit portion shown in the Taxes tab.
@@ -3247,10 +3321,12 @@ describe('home loan credit spillover vs. a residence tax that levies no 所得�
       incomeYear: 2026,
       homeLoanTaxCredit: { moveInYear: 2024, creditAmount: 300_000 },
     });
+
     expect(result.residenceTax.totalResidenceTax).toBe(0);
     expect(result.residenceTax.nonTaxableStatus).toBe('minor');
 
     const credit = result.homeLoanTaxCredit!;
+
     expect(credit.appliedToIncomeTax).toBe(5_050);
     expect(credit.residenceTaxSpilloverCap?.incomeRateCap).toBe(5_050);
     expect(credit.residenceTaxSpilloverCap?.residenceIncomeBasedCap).toBe(0);
@@ -3294,6 +3370,7 @@ describe('calculateTaxes age-range rules', () => {
   it('charges employee pension below age 20 (no lower enrollment bound)', () => {
     const under18 = calculateTaxes(employeeInputs('under18'));
     const at20to39 = calculateTaxes(employeeInputs('age20to39'));
+
     expect(under18.pensionPayments).toBe(at20to39.pensionPayments);
     expect(under18.pensionPayments).toBeGreaterThan(0);
   });
@@ -3301,11 +3378,13 @@ describe('calculateTaxes age-range rules', () => {
   describe('National Pension covers ages 20-59', () => {
     it.each(['age20to39', 'age40to59'] as const)('charges the fixed amount at %s', ageRange => {
       const result = calculateTaxes(nhiInputs(ageRange));
+
       expect(result.pensionPayments).toBe(getNationalPensionAnnualTotal(2026));
     });
 
     it.each(['under18', 'age18to19', 'age60to64'] as const)('charges nothing at %s', ageRange => {
       const result = calculateTaxes(nhiInputs(ageRange));
+
       expect(result.pensionPayments).toBe(0);
       // NHI premiums themselves still apply.
       expect(result.healthInsurance).toBeGreaterThan(0);
@@ -3332,6 +3411,7 @@ describe('calculateTaxes age-range rules', () => {
     it('exempts residence tax entirely for a minor with 合計所得金額 at or below 1.35M', () => {
       // Miscellaneous income counts at face value, so 合計所得金額 = 1,350,000 exactly.
       const result = calculateTaxes(minorInputs('under18', 1_350_000));
+
       expect(result.residenceTax.totalResidenceTax).toBe(0);
       expect(result.residenceTax.perCapitaTax).toBe(0);
       expect(result.residenceTax.nonTaxableStatus).toBe('minor');
@@ -3340,12 +3420,14 @@ describe('calculateTaxes age-range rules', () => {
 
     it('taxes a minor normally above the 1.35M limit', () => {
       const result = calculateTaxes(minorInputs('under18', 1_350_001));
+
       expect(result.residenceTax.totalResidenceTax).toBeGreaterThan(0);
     });
 
     it('does not exempt an 18-19 year old at the same income', () => {
       const minor = calculateTaxes(minorInputs('under18', 1_350_000));
       const adult = calculateTaxes(minorInputs('age18to19', 1_350_000));
+
       expect(minor.residenceTax.totalResidenceTax).toBe(0);
       expect(adult.residenceTax.totalResidenceTax).toBeGreaterThan(0);
     });
@@ -3376,6 +3458,7 @@ describe('calculateTaxes at ages 65 and over', () => {
   describe("Employees' Pension enrollment ends at age 70", () => {
     it('charges no employee pension at 70-74, including on bonuses', () => {
       const result = calculateTaxes(employeeInputs65('age70to74'));
+
       expect(result.pensionPayments).toBe(0);
       expect(result.pensionOnBonus).toBe(0);
       // Health and employment insurance still apply.
@@ -3386,6 +3469,7 @@ describe('calculateTaxes at ages 65 and over', () => {
     it('charges the same employee pension at 65-69 as at 20-39', () => {
       const at65to69 = calculateTaxes(employeeInputs65('age65to69'));
       const at20to39 = calculateTaxes(employeeInputs65('age20to39'));
+
       expect(at65to69.pensionPayments).toBe(at20to39.pensionPayments);
       expect(at65to69.pensionPayments).toBeGreaterThan(0);
       // No long-term care premium via health insurance at 65-69.
@@ -3400,6 +3484,7 @@ describe('calculateTaxes at ages 65 and over', () => {
       'charges the employee premium at %s without the 介護保険料率',
       ageRange => {
         const premium = calculateTaxes(employeeInputs65(ageRange)).healthInsurance;
+
         expect(premium).toBe(calculateTaxes(employeeInputs65('age20to39')).healthInsurance);
         expect(premium).toBeLessThan(calculateTaxes(employeeInputs65('age60to64')).healthInsurance);
       },
@@ -3423,6 +3508,7 @@ describe('calculateTaxes at ages 65 and over', () => {
         region: 'Tokyo-Shinjuku',
       });
       const at65to69 = calculateTaxes(nhiInputs65('age65to69'));
+
       expect(at65to69.nhiLongTermCarePortion ?? 0).toBe(0);
       expect(at65to69.healthInsurance).toBeLessThan(
         calculateTaxes(nhiInputs65('age60to64')).healthInsurance,
@@ -3467,6 +3553,7 @@ describe('calculateTaxes at ages 65 and over', () => {
           longTermCareCategory1ManualEntry: true,
           longTermCareCategory1Premium: 120_000,
         });
+
         expect(result.longTermCareCategory1Premium, ageRange).toBeUndefined();
       }
     });
@@ -3481,6 +3568,7 @@ describe('calculateTaxes at ages 65 and over', () => {
         longTermCareCategory1ManualEntry: true,
         longTermCareCategory1Premium: -5_000,
       });
+
       expect(negative.longTermCareCategory1Premium).toBeUndefined();
       expect(negative.takeHomeIncome).toBe(without.takeHomeIncome);
     });
@@ -3493,6 +3581,7 @@ describe('calculateTaxes at ages 65 and over', () => {
         manualSocialInsuranceEntry: true,
         manualSocialInsuranceAmount: 500_000,
       });
+
       expect(result.longTermCareCategory1Premium).toBeUndefined();
       expect(result.socialInsuranceOverride).toBe(500_000);
     });
@@ -3506,6 +3595,7 @@ describe('calculateTaxes at ages 65 and over', () => {
         manualSocialInsuranceEntry: true,
         manualSocialInsuranceAmount: 500_000,
       });
+
       expect(result.longTermCareCategory1Estimate).toBeUndefined();
       expect(result.longTermCareCategory1Premium).toBeUndefined();
       expect(result.socialInsuranceOverride).toBe(500_000);
@@ -3538,6 +3628,7 @@ describe('calculateTaxes at ages 65 and over', () => {
       // 2,400,000 pension → 雑所得 1,300,000 = 合計所得金額 → 住民税課税, tier 7
       // (120万-210万) → Tokyo 基準額 6,320 × 12 = 75,840 × 1.3 = 98,592 → 98,500.
       const result = calculateTaxes(nhiPensionInputs(2_400_000));
+
       expect(result.longTermCareCategory1Estimate).toEqual({
         currentFiscalYear: { tier: 7, multiplier: 1.3, annualBase: 75_840, premium: 98_500 },
         baseScope: 'Tokyo',
@@ -3551,6 +3642,7 @@ describe('calculateTaxes at ages 65 and over', () => {
       // 年金収入等 1,500,000 exceeds 120万.
       // Alone: 世帯全員非課税 → tier 3 → 75,840 × 0.685 = 51,950.4 → 51,900.
       const alone = calculateTaxes(nhiPensionInputs(1_500_000));
+
       expect(alone.longTermCareCategory1Estimate?.currentFiscalYear.tier).toBe(3);
       expect(alone.longTermCareCategory1Premium).toBe(51_900);
 
@@ -3570,6 +3662,7 @@ describe('calculateTaxes at ages 65 and over', () => {
           }),
         ],
       });
+
       expect(withTaxableSpouse.longTermCareCategory1Estimate?.currentFiscalYear.tier).toBe(5);
       expect(withTaxableSpouse.longTermCareCategory1Premium).toBe(75_800);
 
@@ -3590,6 +3683,7 @@ describe('calculateTaxes at ages 65 and over', () => {
           }),
         ],
       });
+
       expect(
         withLivingSeparatelyTaxableSpouse.longTermCareCategory1Estimate?.currentFiscalYear.tier,
       ).toBe(3);
@@ -3616,6 +3710,7 @@ describe('calculateTaxes at ages 65 and over', () => {
           }),
         ],
       });
+
       // Now 非課税, and the spouse has no income of their own, so the whole 世帯 is untaxed.
       expect(withDependent.longTermCareCategory1Estimate?.currentFiscalYear.tier).toBe(3);
       expect(withDependent.longTermCareCategory1Premium).toBe(51_900);
@@ -3626,6 +3721,7 @@ describe('calculateTaxes at ages 65 and over', () => {
         ...nhiPensionInputs(1_700_000),
         personalCircumstances: { disability: 'regular', widowOrSingleParent: 'none' },
       });
+
       expect(withDisability.longTermCareCategory1Estimate?.currentFiscalYear.tier).toBe(3);
       expect(withDisability.longTermCareCategory1Premium).toBe(51_900);
     });
@@ -3647,6 +3743,7 @@ describe('calculateTaxes at ages 65 and over', () => {
 
     it('uses the Tokyo premium table and pays no pension', () => {
       const result = calculateTaxes(latterStageInputs);
+
       // Matches calculateLatterStageElderlyPremium(4,000,000, 2026, 'Tokyo'):
       // blended medical 401,500 + child support 7,000.
       expect(result.latterStageMedicalPortion).toBe(401_500);
@@ -3662,6 +3759,7 @@ describe('calculateTaxes at ages 65 and over', () => {
           { type: 'salary' as const, amount: 4_000_000, frequency: 'annual' as const, id: 's' },
         ],
       });
+
       expect(result.employmentInsurance).toBeGreaterThan(0);
       expect(result.pensionPayments).toBe(0);
       expect(result.healthInsurance).toBeGreaterThan(0);
@@ -3675,6 +3773,7 @@ describe('calculateTaxes at ages 65 and over', () => {
           { type: 'bonus' as const, amount: 1_000_000, month: 5, id: 'b' },
         ],
       });
+
       // Gross employment income 5,000,000 → net 3,560,000 → base 3,130,000.
       // FY2025: floor100(47,300 + 3,130,000 × 9.67%) = 349,900
       // FY2026: floor100(53,300 + 3,130,000 × 9.88%) = 362,500; child floor100(1,300 +
@@ -3696,6 +3795,7 @@ describe('calculateTaxes at ages 65 and over', () => {
         longTermCareCategory1ManualEntry: true,
         longTermCareCategory1Premium: 150_000,
       });
+
       expect(result.longTermCareCategory1Premium).toBe(150_000);
       expect(result.healthInsurance).toBe(408_500);
     });
@@ -3704,6 +3804,7 @@ describe('calculateTaxes at ages 65 and over', () => {
       // 合計所得金額 4,000,000 → 課税, tier 9 (320万-420万) → Tokyo 75,840 × 1.7 =
       // 128,928 → 128,900, its own component beside the latter-stage premium.
       const result = calculateTaxes(latterStageInputs);
+
       expect(result.longTermCareCategory1Estimate?.currentFiscalYear.tier).toBe(9);
       expect(result.longTermCareCategory1Premium).toBe(128_900);
       expect(result.healthInsurance).toBe(408_500);
@@ -3735,6 +3836,7 @@ describe('calculateTaxes with public pension income', () => {
 
   it('applies the 65+ minimum deduction from the age range (公的年金等控除)', () => {
     const result = calculateTaxes(pensionInputs('age65to69'));
+
     // 2,400,000 gross − 1,100,000 minimum deduction (65+, band 1)
     expect(result.grossPublicPensionIncome).toBe(2_400_000);
     expect(result.netPublicPensionIncome).toBe(1_300_000);
@@ -3748,6 +3850,7 @@ describe('calculateTaxes with public pension income', () => {
 
   it('applies the under-65 deduction below age 65', () => {
     const result = calculateTaxes(pensionInputs('age60to64'));
+
     // Deduction 400,000 + 25% × (2,400,000 − 500,000) = 875,000 (above the 600,000 minimum)
     expect(result.netPublicPensionIncome).toBe(1_525_000);
     expect(result.totalNetIncome).toBe(1_525_000);
@@ -3773,6 +3876,7 @@ describe('calculateTaxes with public pension income', () => {
         },
       ],
     });
+
     expect(result.grossPublicPensionIncome).toBe(2_400_000);
     expect(result.netPublicPensionIncome).toBe(1_300_000);
   });
@@ -3783,6 +3887,7 @@ describe('calculateTaxes with public pension income', () => {
       ...pensionInputs('age65to69'),
       incomeStreams: [{ type: 'miscellaneous' as const, amount: 1_300_000, id: 'm1' }],
     });
+
     expect(pension.healthInsurance).toBe(equivalentMisc.healthInsurance);
     expect(pension.healthInsurance).toBeGreaterThan(0);
     // 所法22② and 地法32①: both taxes are levied on the 合計所得金額, which the 公的年金等控除
@@ -3820,6 +3925,7 @@ describe('calculateTaxes with public pension income', () => {
       healthInsuranceProvider: LATTER_STAGE_ELDERLY_ID,
       incomeStreams: [{ type: 'miscellaneous' as const, amount: 1_300_000, id: 'm1' }],
     });
+
     expect(pension.healthInsurance).toBe(equivalentMisc.healthInsurance);
     // Same 合計所得金額 and same premium, so the taxes computed on them agree too.
     expect(pension.nationalIncomeTax).toBe(equivalentMisc.nationalIncomeTax);
@@ -3843,6 +3949,7 @@ describe('calculateTaxes with public pension income', () => {
         },
       ],
     });
+
     // Band 2 deduction: 300,000 + 25% × (3,000,000 − 500,000) = 925,000
     expect(result.netPublicPensionIncome).toBe(2_075_000);
     expect(result.totalNetIncome).toBe(12_075_001);
@@ -3862,6 +3969,7 @@ describe('calculateTaxes with public pension income', () => {
         },
       ],
     });
+
     // 所法35④二: band 2 gives 300,000 + 25% × (2,400,000 − 500,000) = 775,000, but 措法41の15の3
     // guarantees 1,000,000 for a recipient 65 or older, so the minimum governs.
     expect(result.netPublicPensionIncome).toBe(1_400_000);
@@ -3882,6 +3990,7 @@ describe('calculateTaxes with public pension income', () => {
         },
       ],
     });
+
     // 所法35④三: band 3 gives 200,000 + 25% × (3,000,000 − 500,000) = 825,000, above the band's
     // 400,000 under-65 minimum, so the computed amount governs.
     expect(result.netPublicPensionIncome).toBe(2_175_000);
@@ -3895,6 +4004,7 @@ describe('calculateTaxes with public pension income', () => {
         { type: 'salary' as const, amount: 5_000_000, frequency: 'annual' as const, id: 's1' },
       ],
     });
+
     expect(result.grossPublicPensionIncome).toBeUndefined();
     expect(result.netPublicPensionIncome).toBeUndefined();
     expect(result.pensionIncomeAdjustmentDeduction).toBeUndefined();
@@ -3903,6 +4013,7 @@ describe('calculateTaxes with public pension income', () => {
   it('omits the 双方 adjustment for pension-only income', () => {
     // 措法41の3の11①一 requires both 給与所得 and 年金雑所得, so pension alone never qualifies.
     const result = calculateTaxes(pensionInputs('age65to69'));
+
     expect(result.pensionIncomeAdjustmentDeduction).toBeUndefined();
   });
 
@@ -3920,6 +4031,7 @@ describe('calculateTaxes with public pension income', () => {
         },
       ],
     });
+
     // 給与所得 11,000,000 − 1,950,000 = 9,050,000 stays in band 1 (≤ ¥10,000,000) even though the
     // gross salary exceeds it, so the 65+ minimum deduction of 1,100,000 applies.
     expect(result.netPublicPensionIncome).toBe(1_300_000);
@@ -3953,6 +4065,7 @@ describe('calculateTaxes with public pension income', () => {
 
     it('deducts the full ¥100,000 from net employment income when both exceed the cap', () => {
       const result = calculateTaxes(salaryAndPensionInputs);
+
       expect(result.pensionIncomeAdjustmentDeduction).toBe(100_000);
       // 給与所得 2,020,000 − 100,000 adjustment
       expect(result.netEmploymentIncome).toBe(1_920_000);
@@ -3974,6 +4087,7 @@ describe('calculateTaxes with public pension income', () => {
           },
         ],
       });
+
       // 給与所得 60,000: adjustment = 60,000 + 100,000 − 100,000, zeroing employment income
       expect(result.pensionIncomeAdjustmentDeduction).toBe(60_000);
       expect(result.netEmploymentIncome).toBe(0);
@@ -3995,6 +4109,7 @@ describe('calculateTaxes with public pension income', () => {
           },
         ],
       });
+
       // 雑所得 1,150,000 − 1,100,000 = 50,000: adjustment = 100,000 + 50,000 − 100,000
       expect(result.netPublicPensionIncome).toBe(50_000);
       expect(result.pensionIncomeAdjustmentDeduction).toBe(50_000);
@@ -4016,6 +4131,7 @@ describe('calculateTaxes with public pension income', () => {
           },
         ],
       });
+
       // 給与所得 60,000 and 雑所得 50,000: adjustment = 60,000 + 50,000 − 100,000
       expect(result.pensionIncomeAdjustmentDeduction).toBe(10_000);
       expect(result.netEmploymentIncome).toBe(50_000);
@@ -4037,6 +4153,7 @@ describe('calculateTaxes with public pension income', () => {
           },
         ],
       });
+
       expect(result.pensionIncomeAdjustmentDeduction).toBeUndefined();
       expect(result.grossPublicPensionIncome).toBe(1_100_000);
       expect(result.netPublicPensionIncome).toBe(0);
@@ -4874,6 +4991,7 @@ describe('calculateTaxes with investment income reported under 申告分離課�
       nhiInputs([miscellaneous(5_000_000), reportedDividends(1_000_000)]),
     );
     const sameIncomeEarned = calculateTaxes(nhiInputs([miscellaneous(6_000_000)]));
+
     expect(reported.totalNetIncome).toBe(6_000_000);
     expect(reported.healthInsurance).toBe(sameIncomeEarned.healthInsurance);
     expect(reported.healthInsurance).toBe(652_479);
@@ -4881,6 +4999,7 @@ describe('calculateTaxes with investment income reported under 申告分離課�
     const withheld = calculateTaxes(
       nhiInputs([miscellaneous(5_000_000), { ...reportedDividends(1_000_000), isReported: false }]),
     );
+
     expect(withheld.healthInsurance).toBe(
       calculateTaxes(nhiInputs([miscellaneous(5_000_000)])).healthInsurance,
     );
@@ -4967,6 +5086,7 @@ describe('calculateTaxes with investment income reported under 申告分離課�
     });
 
     const atLimit = calculateTaxes(inputs(890_000));
+
     expect(atLimit.totalNetIncome).toBe(1_350_000);
     expect(atLimit.residenceTax.nonTaxableStatus).toBe('disability');
     expect(atLimit.residenceTax.totalResidenceTax).toBe(0);
@@ -4976,6 +5096,7 @@ describe('calculateTaxes with investment income reported under 申告分離課�
     // 430,000 − 260,000 障害者控除 < 0 leaves 402,660 for the dividends: 890,001 − 402,660 =
     // 487,341 → 487,000; 14,610 + 9,740 → 14,600 + 9,700 + 5,000 = 29,300.
     const overLimit = calculateTaxes(inputs(890_001));
+
     expect(overLimit.residenceTax.nonTaxableStatus).toBeUndefined();
     expect(overLimit.residenceTax.taxableIncome).toBe(0);
     expect(overLimit.residenceTax.separate?.taxableDividends).toBe(487_000);
@@ -4996,10 +5117,12 @@ describe('calculateTaxes with investment income reported under 申告分離課�
     });
 
     const withheld = calculateTaxes(inputs({ ...reportedDividends(100_000), isReported: false }));
+
     expect(withheld.totalNetIncome).toBe(1_250_000);
     expect(withheld.nationalIncomeTaxBasicDeduction).toBe(950_000);
 
     const reported = calculateTaxes(inputs(reportedDividends(100_000)));
+
     expect(reported.totalNetIncome).toBe(1_350_000);
     expect(reported.nationalIncomeTaxBasicDeduction).toBe(880_000);
     // Social insurance 95,136 + 175,680 + 10,452 = 281,268: 1,250,000 − 281,268 − 880,000 =
@@ -5028,12 +5151,14 @@ describe('calculateTaxes with investment income reported under 申告分離課�
 
     // Social insurance 528,968 + 713,700 + 53,811 = 1,296,479; 基礎控除 620,000 either way.
     const withheld = calculateTaxes(inputs({ ...reportedDividends(500_000), isReported: false }));
+
     expect(withheld.totalNetIncome).toBe(8_550_000);
     // 8,550,000 − 1,296,479 − 620,000 − 380,000 = 6,253,521 → 6,253,000.
     expect(withheld.taxableIncomeForNationalIncomeTax).toBe(6_253_000);
     expect(withheld.taxableIncomeForResidenceTax).toBe(6_493_000);
 
     const reported = calculateTaxes(inputs(reportedDividends(500_000)));
+
     expect(reported.totalNetIncome).toBe(9_050_000);
     // … − 260,000 = 6,373,521 → 6,373,000 × 20% − 427,500 = 847,100, plus 75,000; × 1.021 →
     // 941,400.
@@ -5177,6 +5302,7 @@ describe('calculateTaxes with dividends reported under 総合課税', () => {
       { ...aggregateDividends(300_000, 'd3'), isReported: false as const },
     ];
     const elected = calculateTaxes(salaryInputs(streams));
+
     expect(elected.investmentIncome).toEqual({
       withheld: {
         accounts: [],
@@ -5192,6 +5318,7 @@ describe('calculateTaxes with dividends reported under 総合課税', () => {
 
     const { reportedDividendsTaxation: _unused, ...withoutElection } = salaryInputs(streams);
     const separate = calculateTaxes(withoutElection);
+
     expect(separate.investmentIncome?.reported?.aggregate).toBeUndefined();
     expect(separate.investmentIncome?.reported?.separate?.taxable).toEqual({
       capitalGains: 0,
@@ -5232,6 +5359,7 @@ describe('calculateTaxes with dividends reported under 総合課税', () => {
   it('moves the 基礎控除 tier when they carry 合計所得金額 past 4,890,000', () => {
     // 3,560,000 + 1,500,000 = 5,060,000 → the 670,000 tier (2026).
     const result = calculateTaxes(salaryInputs([aggregateDividends(1_500_000)]));
+
     expect(result.totalNetIncome).toBe(5_060_000);
     expect(result.nationalIncomeTaxBasicDeduction).toBe(670_000);
   });
@@ -5435,6 +5563,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         prefecture: 6_311,
         city: 9_467,
       };
+
       expect(result.foreignTaxCredit).toEqual({
         foreignTax: 100_000,
         foreignSourceIncome: 1_000_000,
@@ -5516,6 +5645,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         ...salaryInputs([foreignDividend(true)]),
         foreignTaxCredit: { foreignTaxOnTaxReturn: 5_000 },
       });
+
       // F = 105,000 with the same limits: 30,520 + 5,000 left over, taxes unchanged.
       expect(withManual.foreignTaxCredit).toMatchObject({
         foreignTax: 105_000,
@@ -5572,6 +5702,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
     // 4,794; ⌊39,956 × 18%⌋ = ⌊7,192.08⌋ = 7,192. Left over: 100,000 − 39,956 − 839 − 4,794 −
     // 7,192 = 47,219.
     const limits = { incomeTax: 39_956, reconstructionSurtax: 839, prefecture: 4_794, city: 7_192 };
+
     expect(result.foreignTaxCredit).toEqual({
       foreignTax: 100_000,
       foreignSourceIncome: 1_000_000,
@@ -5598,6 +5729,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
     // 措法9条の2③ with 37条の11の6⑥: base 0 + 800,000 − 50,000 = 750,000; ⌊750,000 × 15.315%⌋ =
     // ⌊114,862.5⌋ = 114,862 and 37,500.
     const result = calculateTaxes(salaryInputs([account(0, 800_000, 500_000, 50_000, false)]));
+
     expect(result.investmentIncome).toEqual({
       withheld: {
         accounts: [
@@ -5621,6 +5753,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
     const withLoss = calculateTaxes(
       salaryInputs([account(-500_000, 800_000, 500_000, 50_000, false)]),
     );
+
     expect(withLoss.investmentIncome?.withheld?.accounts).toEqual([
       {
         position: 1,
@@ -5653,6 +5786,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
     // L_R = ⌊2,831 × 800,000 / 3,860,000⌋ = ⌊586.74⌋ = 586; ⌊27,948 × 12%⌋ = ⌊3,353.76⌋ = 3,353;
     // ⌊27,948 × 18%⌋ = ⌊5,030.64⌋ = 5,030. Left over 80,000 − 27,948 − 586 − 3,353 − 5,030 = 43,083.
     const limits = { incomeTax: 27_948, reconstructionSurtax: 586, prefecture: 3_353, city: 5_030 };
+
     expect(result.foreignTaxCredit).toEqual({
       foreignTax: 80_000,
       foreignSourceIncome: 800_000,
@@ -5690,6 +5824,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       // 54; ⌊2,591 × 12%⌋ = ⌊310.92⌋ = 310; ⌊2,591 × 18%⌋ = ⌊466.38⌋ = 466. Left over 10,000 −
       // 2,591 − 54 − 310 − 466 = 6,579.
       const limits = { incomeTax: 2_591, reconstructionSurtax: 54, prefecture: 310, city: 466 };
+
       expect(result.foreignTaxCredit).toEqual({
         foreignTax: 10_000,
         foreignSourceIncome: 100_000,
@@ -5906,11 +6041,13 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
     expect(calculateTaxes(salaryInputs([foreignDividend(false, 0)]))).toEqual(
       calculateTaxes(salaryInputs([{ ...foreignDividend(false, 0), issuerDomicile: 'domestic' }])),
     );
+
     // Reported, the taxes are the same, and the result shows the limit with nothing to credit:
     // the limits of case A (B 239,850, T 4,560,000, A 1,000,000).
     const { foreignTaxCredit, ...foreign } = calculateTaxes(
       salaryInputs([foreignDividend(true, 0)]),
     );
+
     expect(foreign).toEqual(
       calculateTaxes(salaryInputs([{ ...foreignDividend(true, 0), issuerDomicile: 'domestic' }])),
     );
@@ -6142,12 +6279,14 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       // 2,350,000⌋ = ⌊526.59⌋ = 526; ⌊25,085 × 12%⌋ = ⌊3,010.2⌋ = 3,010; ⌊25,085 × 18%⌋ =
       // ⌊4,515.3⌋ = 4,515. All used: 100,000 − 25,085 − 526 − 3,010 − 4,515 = 66,864 left over.
       expect(result.netPublicPensionIncome).toBe(2_350_000);
+
       const limits = {
         incomeTax: 25_085,
         reconstructionSurtax: 526,
         prefecture: 3_010,
         city: 4_515,
       };
+
       expect(result.foreignTaxCredit).toEqual({
         foreignTax: 100_000,
         foreignSourceIncome: 900_000,
@@ -6212,6 +6351,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
           { type: 'miscellaneous', id: 'misc', amount: 11_000_000 },
         ]),
       );
+
       expect(beside.netPublicPensionIncome).toBe(1_000_000);
       expect(beside.foreignTaxCredit?.foreignSourceIncome).toBe(900_000);
 
@@ -6220,6 +6360,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       const withForeignInterest = calculateTaxes(
         pensionerInputs([pension('foreign', 2_000_000, 'foreign'), foreignInterest(11_000_000, 0)]),
       );
+
       expect(withForeignInterest.netPublicPensionIncome).toBe(1_000_000);
       expect(withForeignInterest.foreignTaxCredit?.foreignSourceIncome).toBe(12_000_000);
     });
@@ -6231,6 +6372,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
           foreignInterest(11_000_000, 0),
         ]),
       );
+
       // Net pension income is calculated in Japan (1,000,000 in band 2)
       expect(result.netPublicPensionIncome).toBe(1_000_000);
       // But only the foreign interest contributes to foreignSourceIncome
@@ -6530,6 +6672,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
               results.pensionPayments +
               (results.employmentInsurance ?? 0) +
               (results.longTermCareCategory1Premium ?? 0);
+
           expect(results.takeHomeIncome).toBe(
             results.annualIncome -
               totalSocialInsurance -
@@ -6582,7 +6725,9 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
           );
           expect(ftc.credit.prefecture).toBeLessThanOrEqual(ftc.limit.prefecture);
           expect(ftc.credit.city).toBeLessThanOrEqual(ftc.limit.city);
+
           const resFtc = results.residenceTax.foreignTaxCredit;
+
           expect(
             ftc.credit.incomeTax +
               ftc.credit.reconstructionSurtax +
@@ -6596,6 +6741,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         // 6. High-Income Minimum Tax disallowance of 申告不要 on positive listed bases
         if (results.highIncomeMinimumTax) {
           expect(results.highIncomeMinimumTax.additionalIncomeTax).toBeGreaterThan(0);
+
           const withheld = results.investmentIncome?.withheld;
           if (withheld) {
             expect(withheld.taxedAmount).toBe(withheld.interest);
@@ -6614,6 +6760,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         longTermCareCategory1Premium: 50_000,
         householdNHIPremiumPaidByTaxpayer: 120_000,
       });
+
       expect(total).toBe(900_000);
     });
 
@@ -6622,6 +6769,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         healthInsurance: 200_000,
         pensionPayments: 200_000,
       });
+
       expect(total).toBe(400_000);
     });
 
@@ -6634,6 +6782,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         householdNHIPremiumPaidByTaxpayer: 0,
         socialInsuranceOverride: 500_000,
       });
+
       expect(total).toBe(500_000);
     });
 
@@ -6643,6 +6792,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         pensionPayments: 400_000,
         socialInsuranceOverride: 600_000,
       });
+
       expect(total).toBe(600_000);
     });
   });
@@ -6680,6 +6830,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
 
       // 1. householdNHIPremiumPaidByTaxpayer should be populated
       expect(withHouseholdNHI.householdNHIPremiumPaidByTaxpayer).toBeGreaterThan(0);
+
       const nhiPremium = withHouseholdNHI.householdNHIPremiumPaidByTaxpayer!;
 
       // 2. Summary should record household composition
@@ -6760,6 +6911,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       };
 
       const results = calculateTaxes(elderlyInputs);
+
       // Taxpayer is on Latter-Stage Elderly, but household NHI is levied for spouse
       expect(results.healthInsurance).toBeGreaterThan(0); // Latter-Stage Elderly premium
       expect(results.householdNHIPremiumPaidByTaxpayer).toBeGreaterThan(0); // Household NHI for spouse
@@ -6878,6 +7030,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         withPension.nationalIncomeTax +
         (withoutPension.residenceTax.totalResidenceTax -
           withPension.residenceTax.totalResidenceTax);
+
       expect(taxSaved).toBeGreaterThan(0);
       expect(withoutPension.takeHomeIncome - withPension.takeHomeIncome).toBe(213_810 - taxSaved);
     });
@@ -6974,6 +7127,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       };
 
       const res = calculateTaxes(nhiTaxpayerInputs);
+
       expect(res.nationalPensionExemption?.applied).toBe(true);
       expect(res.pensionPayments).toBe(0);
       expect(res.familyNationalPension).toBe(213_810);
@@ -6985,6 +7139,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         manualSocialInsuranceEntry: true,
         manualSocialInsuranceAmount: 150_000,
       });
+
       expect(manualRes.familyNationalPension).toBeUndefined();
       expect(totalSocialInsurancePaid(manualRes)).toBe(150_000);
     });

@@ -84,10 +84,9 @@ export function hasEmploymentIncome(
 ): boolean {
   return (
     state.incomeMode === 'salary' ||
-    (state.incomeMode === 'advanced' &&
-      state.incomeStreams.some(
-        s => s.type === 'salary' || s.type === 'bonus' || s.type === 'stockCompensation',
-      ))
+    state.incomeStreams.some(
+      s => s.type === 'salary' || s.type === 'bonus' || s.type === 'stockCompensation',
+    )
   );
 }
 

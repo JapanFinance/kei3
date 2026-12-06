@@ -242,6 +242,31 @@ const getQuintileBand = (income: number, boundaries: readonly number[]): { label
   return QUINTILE_BAND_STYLES[index === -1 ? QUINTILE_BAND_STYLES.length - 1 : index]!;
 };
 
+// Function to calculate auto-centered range based on income
+const calculateAutoCenteredRange = (income: number): ChartRange => {
+  // Round down to the nearest million
+  const roundedDownIncome = Math.floor(income / 1000000) * 1000000;
+
+  // Set range to be from that number plus or minus 5 million yen
+  let min = roundedDownIncome - 5000000;
+  let max = roundedDownIncome + 5000000;
+
+  // Ensure range is never less than 0 or more than 100 million
+  min = Math.max(0, min);
+  max = Math.min(MAX_CHART_INCOME, max);
+
+  // If max would be less than min after the constraint, adjust accordingly
+  if (max - min < 10_000_000) {
+    if (min === 0) {
+      max = 10_000_000;
+    } else if (max === MAX_CHART_INCOME) {
+      min = 90_000_000;
+    }
+  }
+
+  return { min, max };
+};
+
 const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
   currentIncome,
   incomeYear,
@@ -322,31 +347,6 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
   // moves the display toward the true value. Published boundaries show exact.
   const formatQuintileBoundary = (value: number): string =>
     quintilesAreEstimated ? `~${formatJPY(Math.floor(value / 10_000) * 10_000)}` : formatJPY(value);
-
-  // Function to calculate auto-centered range based on income
-  const calculateAutoCenteredRange = (income: number): ChartRange => {
-    // Round down to the nearest million
-    const roundedDownIncome = Math.floor(income / 1000000) * 1000000;
-
-    // Set range to be from that number plus or minus 5 million yen
-    let min = roundedDownIncome - 5000000;
-    let max = roundedDownIncome + 5000000;
-
-    // Ensure range is never less than 0 or more than 100 million
-    min = Math.max(0, min);
-    max = Math.min(MAX_CHART_INCOME, max);
-
-    // If max would be less than min after the constraint, adjust accordingly
-    if (max - min < 10_000_000) {
-      if (min === 0) {
-        max = 10_000_000;
-      } else if (max === MAX_CHART_INCOME) {
-        min = 90_000_000;
-      }
-    }
-
-    return { min, max };
-  };
 
   // Calculate chart range - use manual range if set, otherwise auto-calculate
   const chartRange = useMemo(() => {

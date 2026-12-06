@@ -75,6 +75,7 @@ describe('hasForeignTaxCreditDetails', () => {
 describe('ForeignTaxCreditTooltip', () => {
   it('renders withheld-only notice when credit is undefined', () => {
     render(<ForeignTaxCreditTooltip withheldForeignTax={50_000} />);
+
     expect(
       screen.getByText(/All the foreign tax paid, ¥50,000, is on dividends left to withholding\./),
     ).toBeInTheDocument();
@@ -85,6 +86,7 @@ describe('ForeignTaxCreditTooltip', () => {
     render(<ForeignTaxCreditTooltip credit={credit} />);
 
     const alert = screen.getByRole('alert');
+
     expect(alert).toBeInTheDocument();
     expect(
       screen.getByText(/⚠️ ¥14,753 of foreign tax is not credited this year/),

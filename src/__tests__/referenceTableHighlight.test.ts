@@ -21,6 +21,7 @@ import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDe
 describe('getDedupedNationalBasicDeductionTiers', () => {
   it('keeps every tier when no consecutive deductions match (2025)', () => {
     const deduped = getDedupedNationalBasicDeductionTiers(getNationalBasicDeductionTiers(2025));
+
     expect(deduped.map(t => t.maxIncomeInclusive)).toEqual([
       1_320_000, 3_360_000, 4_890_000, 6_550_000, 23_500_000, 24_000_000, 24_500_000, 25_000_000,
     ]);
@@ -29,6 +30,7 @@ describe('getDedupedNationalBasicDeductionTiers', () => {
   it('collapses a run of equal deductions to its last tier (2026)', () => {
     // 2026 has three consecutive 1,040,000 tiers (≤1.32M, ≤3.36M, ≤4.89M) → one "Up to 4,890,000" row.
     const deduped = getDedupedNationalBasicDeductionTiers(getNationalBasicDeductionTiers(2026));
+
     expect(deduped.map(t => t.maxIncomeInclusive)).toEqual([
       4_890_000, 6_550_000, 23_500_000, 24_000_000, 24_500_000, 25_000_000,
     ]);
@@ -53,6 +55,7 @@ describe('getNationalBasicDeductionHighlightIndex', () => {
 
   it('indexes against the deduplicated rows, not the raw tiers (2026)', () => {
     const tiers2026 = getNationalBasicDeductionTiers(2026);
+
     // The three merged 1.04M tiers are one row (index 0), so anything ≤4.89M highlights it.
     expect(getNationalBasicDeductionHighlightIndex(tiers2026, 1_000_000)).toBe(0);
     expect(getNationalBasicDeductionHighlightIndex(tiers2026, 4_890_000)).toBe(0);
@@ -104,6 +107,7 @@ describe('getEmploymentIncomeDeductionHighlightIndex', () => {
 
   it('selects the flat-floor row 0 at and below the flat upper bound (2025: 1,900,000)', () => {
     const flatUpperBound = 1_900_000;
+
     expect(getEmploymentIncomeDeductionHighlightIndex(1, flatUpperBound, standardTiers)).toBe(0);
     expect(
       getEmploymentIncomeDeductionHighlightIndex(1_900_000, flatUpperBound, standardTiers),
@@ -112,6 +116,7 @@ describe('getEmploymentIncomeDeductionHighlightIndex', () => {
 
   it('selects tier rows (offset by the flat-floor row) above the flat upper bound (2025)', () => {
     const flatUpperBound = 1_900_000;
+
     expect(
       getEmploymentIncomeDeductionHighlightIndex(1_900_001, flatUpperBound, standardTiers),
     ).toBe(1);
@@ -141,6 +146,7 @@ describe('getEmploymentIncomeDeductionHighlightIndex', () => {
 
   it('treats the flat-floor + transition span as row 0 (2026: up to 2,199,999)', () => {
     const flatUpperBound = 2_199_999;
+
     // 2,190,999 (flat floor) and 2,199,999 (last transition value) both fall in the "Up to
     // 2,199,999" row; 2,200,000 is the first gross the 30% formula applies to.
     expect(
@@ -213,6 +219,7 @@ describe('buildNationalIncomeTaxBracketRows', () => {
 describe('table ↔ highlight consistency', () => {
   it('residence: the highlighted row is the one whose range covers the net income', () => {
     const rows = buildResidenceBasicDeductionRows();
+
     expect(rows[getResidenceBasicDeductionHighlightIndex(24_300_000)]?.[0]).toBe(
       '24,000,001 - 24,500,000',
     );
@@ -224,6 +231,7 @@ describe('table ↔ highlight consistency', () => {
 
   it('income tax: the highlighted row is the marginal bracket row', () => {
     const rows = buildNationalIncomeTaxBracketRows();
+
     expect(rows[getNationalIncomeTaxBracketHighlightIndex(5_000_000)]?.[0]).toBe(
       '3,299,001 - 6,949,000',
     );
@@ -237,6 +245,7 @@ describe('table ↔ highlight consistency', () => {
     const rows = buildResidenceBasicDeductionRows();
     for (const netIncome of [10_000_000, 24_300_000, 24_800_000, 30_000_000]) {
       const idx = getResidenceBasicDeductionHighlightIndex(netIncome);
+
       expect(calculateResidenceTaxBasicDeduction(netIncome).toLocaleString('en')).toBe(
         rows[idx]?.[1],
       );

@@ -12,9 +12,11 @@ describe('LoadingFallback', () => {
     render(<LoadingFallback />);
 
     const spinner = screen.getByRole('status', { name: 'Loading' });
+
     expect(spinner).toBeInTheDocument();
 
     const reducedMotionStyles = getReducedMotionStyles(spinner);
+
     expect(reducedMotionStyles.some(style => style.animation === 'none')).toBe(true);
     expect(reducedMotionStyles.some(style => style.opacity === '0.4')).toBe(true);
   });

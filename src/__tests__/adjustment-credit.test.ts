@@ -54,6 +54,7 @@ describe('Adjustment Credit - Spouse Deduction (配偶者控除)', () => {
       // Adjustment credit for taxable > 2M: {100K - (6.24M - 2M)} * 0.05 is negative, so it
       // floors at the statutory ¥2,500 minimum (NOT 100K * 0.05, which was a long-standing bug).
       const expectedAdjustment = 2_500;
+
       expect(result.city.cityAdjustmentCredit + result.prefecture.prefecturalAdjustmentCredit).toBe(
         expectedAdjustment,
       );
@@ -467,6 +468,7 @@ describe('Adjustment Credit - Dependent Deductions (扶養控除)', () => {
         parentResult.prefecture.prefecturalAdjustmentCredit;
       const otherCredit =
         otherResult.city.cityAdjustmentCredit + otherResult.prefecture.prefecturalAdjustmentCredit;
+
       expect(parentCredit - otherCredit).toBe(1_500);
 
       // A larger adjustment credit reduces residence tax, so the 'other' case owes ¥1,500 more

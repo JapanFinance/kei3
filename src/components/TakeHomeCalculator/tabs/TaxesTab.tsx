@@ -398,7 +398,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
   // residenceIncomeBasedDisplayed above.
   const residenceIncomeBasedAfterTaxCredit =
     residenceIncomeBasedDisplayed - foreignTaxResidenceReduction;
-  const taxableIncome = results.residenceTax.taxableIncome ?? 0;
+  const taxableIncome = results.residenceTax.taxableIncome;
   const municipalPortionAggregate = CITY_RESIDENCE_TAX_RATE.taxOn(taxableIncome);
   const municipalPortionSeparate = residenceSeparate
     ? Math.round(residenceSeparate.cityIncomeTax)

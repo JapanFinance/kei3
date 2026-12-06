@@ -325,11 +325,9 @@ export function useReportingPlans(
         chunkStart = performance.now();
         chunkFirstDone = done;
         chunksMeasured++;
-        yielded = true;
         return isCurrentGeneration();
       };
 
-      let yielded = false;
       let decided = false;
       for (const plan of generatePlans(inputs.incomeStreams, units)) {
         if (!isCurrentGeneration()) return;
@@ -340,12 +338,7 @@ export function useReportingPlans(
         // session's first plans have taken 65 ms each under a throttled CPU) cannot decide by
         // itself, the throughput predicts the whole search, once, and bounds the search if it
         // would overrun the budget.
-        if (
-          !decided &&
-          yielded &&
-          workMs >= predictAfterMs &&
-          chunksMeasured >= MIN_CHUNKS_MEASURED
-        ) {
+        if (!decided && workMs >= predictAfterMs && chunksMeasured >= MIN_CHUNKS_MEASURED) {
           decided = true;
           const predictedMs = msPerPlan * count;
           if (predictedMs > budgetMs) {

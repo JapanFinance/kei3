@@ -36,6 +36,7 @@ describe('Tooltips', () => {
 
       const dialog = screen.getByRole('dialog');
       const content = dialog.querySelector('.MuiDialogContent-root');
+
       expect(content).toHaveTextContent('Brief explanation');
       expect(content).toHaveStyle({ fontSize: '13.6px' });
     });
@@ -53,6 +54,7 @@ describe('Tooltips', () => {
 
       const dialog = screen.getByRole('dialog');
       const content = dialog.querySelector('.MuiDialogContent-root');
+
       expect(screen.getByText('Tax Details')).toBeInTheDocument();
       expect(content).toHaveTextContent('Detailed breakdown');
       expect(content).toHaveStyle({ fontSize: '13.6px' });
@@ -71,6 +73,7 @@ describe('Tooltips', () => {
 
       const dialog = screen.getByRole('dialog');
       const content = dialog.querySelector('.MuiDialogContent-root');
+
       expect(content).toHaveStyle({ fontSize: '16px' });
     });
   });

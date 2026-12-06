@@ -110,6 +110,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
         );
         // The blended total is rendered in a <strong> element.
         const values = Array.from(container.querySelectorAll('strong')).map(el => el.textContent);
+
         expect(values).toContain(formatJPY(expected));
       },
     );
@@ -133,6 +134,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
         <NHIPortionTooltip portion="longTermCare" results={results} inputs={inputs} />,
       );
       const values = Array.from(container.querySelectorAll('strong')).map(el => el.textContent);
+
       expect(values).toContain(formatJPY(breakdown.longTermCarePortion));
     });
   });
@@ -153,6 +155,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
           <NHIPortionTooltip portion={portion} results={results} inputs={inputs} />,
         );
         const values = Array.from(container.querySelectorAll('strong')).map(el => el.textContent);
+
         expect(values).toContain(formatJPY(expected));
       },
     );
@@ -205,6 +208,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
           longTermCare: breakdown.longTermCarePortion,
           childSupport: breakdown.childSupportPortion,
         };
+
         expect(portionAmounts[portion]).toBe(expected);
 
         const { container } = render(
@@ -236,6 +240,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
           <NHIPortionTooltip portion={portion} results={results} inputs={inputs} />,
         );
         const values = Array.from(container.querySelectorAll('strong')).map(el => el.textContent);
+
         expect(values).toContain(formatJPY(expected));
       },
     );
@@ -244,8 +249,11 @@ describe('NHIPortionTooltip consistency with calculator', () => {
       const { container } = render(
         <NHIPortionTooltip portion="medical" results={results} inputs={inputs} />,
       );
+
       expect(container.textContent).toContain('× 30%†');
+
       const sups = Array.from(container.querySelectorAll('sup')).map(el => el.textContent);
+
       expect(sups).toContain('†');
       expect(container.textContent).not.toContain('× 30%*');
       expect(container.textContent).not.toContain('× 30% (7割軽減)');
@@ -255,6 +263,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
       const { container } = render(
         <NHIPortionTooltip portion="medical" results={results} inputs={inputs} />,
       );
+
       expect(container.textContent).toContain(
         '† Reflects the statutory 70% (7割軽減) low-income reduction',
       );
@@ -276,6 +285,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
           inputs={highIncomeInputs}
         />,
       );
+
       expect(container.textContent).not.toContain('均等割額の軽減');
     });
   });
@@ -310,6 +320,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
       const { container } = render(
         <NHIPortionTooltip portion="medical" results={results} inputs={inputs} />,
       );
+
       // Per-capita formula should show: Rate × 2 members = Total
       expect(container.textContent).toMatch(/¥\d{1,3}(,\d{3})* × 2 members = ¥\d{1,3}(,\d{3})*/);
     });
@@ -379,12 +390,14 @@ describe('NHIPortionTooltip consistency with calculator', () => {
       const { container: medicalContainer } = render(
         <NHIPortionTooltip portion="medical" results={results} inputs={inputs} />,
       );
+
       expect(medicalContainer.textContent).toContain('× 50% × 1 preschooler');
       expect(medicalContainer.textContent).toContain('(1 preschooler with 50% discount)');
 
       const { container: childSupportContainer } = render(
         <NHIPortionTooltip portion="childSupport" results={results} inputs={inputs} />,
       );
+
       expect(childSupportContainer.textContent).toContain('× 1 adult (1 under 19 exempt)');
       expect(childSupportContainer.textContent).toContain('(1 under 19 exempt)');
       expect(childSupportContainer.textContent).not.toContain('preschooler with 50% discount');
@@ -420,6 +433,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
       const { container } = render(
         <NHIPortionTooltip portion="medical" results={results} inputs={inputs} />,
       );
+
       expect(container.textContent).toContain('(Not paid by taxpayer)');
       expect(container.textContent).not.toContain('¥0 attributed');
     });
@@ -454,12 +468,14 @@ describe('NHIPortionTooltip consistency with calculator', () => {
       const { container } = render(
         <NHIPortionTooltip portion="medical" results={results} inputs={inputs} />,
       );
+
       expect(container.textContent).toContain('Household: 1 insured member(s)');
 
       // Calculation base tooltip shows taxpayer as non-insured deemed head
       const { container: baseContainer } = render(
         <NHICalculationBaseTooltip results={results} inputs={inputs} />,
       );
+
       expect(baseContainer.textContent).toContain('Taxpayer (Head)');
       expect(baseContainer.textContent).toContain('Not NHI');
       expect(baseContainer.textContent).toContain('Spouse');
@@ -495,6 +511,7 @@ describe('NHIPortionTooltip consistency with calculator', () => {
       const { container } = render(
         <NHIPortionTooltip portion="medical" results={results} inputs={inputs} />,
       );
+
       expect(container.textContent).toContain('Jan–Mar 70% (7割軽減), Jun–Dec 50% (5割軽減)');
       expect(container.textContent).toContain(
         'Household (2 insured, 1 earner(s)) thresholds for FY2026',

@@ -2,7 +2,7 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "categories": { "correctness": "error", "perf": "error" },
   "options": { "typeAware": true },
-  "plugins": ["typescript", "oxc", "unicorn", "react"],
+  "plugins": ["typescript", "oxc", "unicorn", "react", "jsx-a11y", "import"],
   "ignorePatterns": ["dist", ".claude"],
   "jsPlugins": [{ "name": "local", "specifier": "./scripts/oxlint-plugins/local.js" }],
   "rules": {
@@ -11,15 +11,25 @@
     "local/no-jsx-quote-entity": "error",
     "local/no-jsx-unicode-escape": "error",
     "local/no-object-literal-accessor": "error",
+    "import/no-cycle": "error",
+    "import/no-duplicates": "error",
     "react/exhaustive-deps": "warn",
-    "typescript/no-floating-promises": "error",
-    "typescript/no-misused-promises": "error",
-    "typescript/await-thenable": "error",
+    "react/memo-dependencies": "error",
+    "react/no-unstable-nested-components": "error",
+    "typescript/no-deprecated": "error",
     "typescript/no-explicit-any": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-unnecessary-condition": "error",
     "typescript/restrict-template-expressions": [
       "error",
       { "allowNumber": true, "allowBoolean": true }
     ],
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { "considerDefaultExhaustiveForUnions": true }
+    ],
+    "jsx-a11y/control-has-associated-label": ["error", { "ignoreElements": ["td"] }],
+    "jsx-a11y/prefer-tag-over-role": "off",
     "react/jsx-key": "off",
     "react/no-array-index-key": "off",
     "react/no-object-type-as-default-prop": "off",
@@ -28,8 +38,11 @@
   "overrides": [
     {
       "files": ["src/__tests__/**/*.{ts,tsx}"],
-      "plugins": ["typescript", "oxc", "unicorn", "react", "vitest"],
-      "rules": { "vitest/require-mock-type-parameters": "off" }
+      "plugins": ["typescript", "oxc", "unicorn", "react", "jsx-a11y", "import", "vitest"],
+      "rules": {
+        "vitest/padding-around-expect-groups": "error",
+        "vitest/require-mock-type-parameters": "off"
+      }
     }
   ]
 }

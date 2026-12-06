@@ -32,6 +32,7 @@ const GROSS_PENSION = 1_300_000;
 describe('ageRangeCoversBand', () => {
   it('covers a band only when every age in the interval falls inside it', () => {
     const forties = { minAgeInclusive: 40, maxAgeExclusive: 50 };
+
     expect(ageRangeCoversBand(forties, { minAgeInclusive: 40, maxAgeExclusive: 50 })).toBe(true);
     expect(ageRangeCoversBand(forties, { minAgeInclusive: 20 })).toBe(true);
     expect(ageRangeCoversBand(forties, {})).toBe(true);
@@ -46,10 +47,13 @@ describe('age-range bounds', () => {
     let expectedMinAge = 0;
     for (const ageRange of TAXPAYER_AGE_RANGES) {
       const { minAgeInclusive, maxAgeExclusive } = taxpayerAgeRangeBounds(ageRange);
+
       expect(minAgeInclusive).toBe(expectedMinAge);
       expect(maxAgeExclusive).toBeGreaterThan(minAgeInclusive);
+
       expectedMinAge = maxAgeExclusive;
     }
+
     expect(expectedMinAge).toBe(Infinity);
   });
 
@@ -245,6 +249,7 @@ describe('dependentAgeCoversBand', () => {
     for (const band of seventy) {
       expect(band).toEqual({ minAgeInclusive: 70 });
     }
+
     // Each states its own provision, so amending one cannot silently move the others.
     expect(new Set(seventy).size).toBe(seventy.length);
   });

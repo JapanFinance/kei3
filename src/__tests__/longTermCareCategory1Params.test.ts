@@ -45,6 +45,7 @@ describe('getLongTermCareCategory1ParamsForMonth', () => {
     // 7,486円) prefecture averages.
     for (const region of PREFECTURES) {
       const params = getLongTermCareCategory1ParamsForMonth(region, 2026, 3);
+
       expect(params.baseScope, region).toBe(region);
       expect(params.annualBase, region).toBeGreaterThanOrEqual(5_568 * 12);
       expect(params.annualBase, region).toBeLessThanOrEqual(7_486 * 12);
@@ -55,6 +56,7 @@ describe('getLongTermCareCategory1ParamsForMonth', () => {
   it('falls back to the national average when the region carries no prefecture', () => {
     for (const region of ['DEFAULT', 'Atlantis', '']) {
       const params = getLongTermCareCategory1ParamsForMonth(region, 2026, 3);
+
       expect(params.baseScope, region).toBe('national');
       expect(params.annualBase, region).toBe(6_225 * 12);
     }
@@ -62,6 +64,7 @@ describe('getLongTermCareCategory1ParamsForMonth', () => {
 
   it('resolves municipal NHI region keys to their prefecture', () => {
     const params = getLongTermCareCategory1ParamsForMonth('Tokyo-Chiyoda', 2026, 3);
+
     expect(params.baseScope).toBe('Tokyo');
     expect(params.annualBase).toBe(6_320 * 12);
   });
@@ -70,6 +73,7 @@ describe('getLongTermCareCategory1ParamsForMonth', () => {
     // January 2026 is still FY2025; April 2026 starts FY2026.
     const januaryOf2026 = getLongTermCareCategory1ParamsForMonth('Tokyo', 2026, 0);
     const aprilOf2026 = getLongTermCareCategory1ParamsForMonth('Tokyo', 2026, 3);
+
     expect(januaryOf2026.periodId).not.toBe(aprilOf2026.periodId);
     expect(getLongTermCareCategory1ParamsForMonth('Tokyo', 2025, 3).periodId).toBe(
       januaryOf2026.periodId,
@@ -82,6 +86,7 @@ describe('getLongTermCareCategory1ParamsForMonth', () => {
 
   it('falls back to the oldest period before April 2024', () => {
     const params = getLongTermCareCategory1ParamsForMonth('Tokyo', 2024, 0);
+
     expect(params.periodId).toBe(getLongTermCareCategory1ParamsForMonth('Tokyo', 2024, 3).periodId);
     expect(params.tiers.tier1PensionIncomeEtcMax).toBe(800_000);
   });
@@ -95,6 +100,7 @@ describe('getLongTermCareCategory1ParamsForMonth', () => {
       [2026, 826_500],
     ] as const) {
       const { tiers } = getLongTermCareCategory1ParamsForMonth('Tokyo', year, 3);
+
       expect(tiers.tier1PensionIncomeEtcMax, `FY${year}`).toBe(expected);
       expect(tiers.tier2PensionIncomeEtcMax, `FY${year}`).toBe(1_200_000);
     }
@@ -102,16 +108,20 @@ describe('getLongTermCareCategory1ParamsForMonth', () => {
 
   it('ships the standard 13-tier schedule in ascending order', () => {
     const { tiers } = getLongTermCareCategory1ParamsForMonth('Tokyo', 2026, 3);
+
     expect(tiers.multipliers).toHaveLength(13);
     expect(tiers.multipliers[0]).toBe(0.285);
     expect(tiers.multipliers[4]).toBe(1.0);
     expect(tiers.multipliers[12]).toBe(2.4);
+
     for (let i = 1; i < tiers.multipliers.length; i++) {
       expect(tiers.multipliers[i]!, `multiplier ${i}`).toBeGreaterThan(tiers.multipliers[i - 1]!);
     }
+
     expect(tiers.taxedIncomeBracketUpperBounds).toHaveLength(7);
     expect(tiers.taxedIncomeBracketUpperBounds[0]).toBe(1_200_000);
     expect(tiers.taxedIncomeBracketUpperBounds[6]).toBe(7_200_000);
+
     for (let i = 1; i < tiers.taxedIncomeBracketUpperBounds.length; i++) {
       expect(tiers.taxedIncomeBracketUpperBounds[i]!, `bracket ${i}`).toBeGreaterThan(
         tiers.taxedIncomeBracketUpperBounds[i - 1]!,

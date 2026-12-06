@@ -54,6 +54,7 @@ describe('calculateLifeInsuranceDeduction — combined old + new rule', () => {
   it('uses old-only when the old premium clears the national ¥60,000 break-even', () => {
     // old 70,000 > 60,000 → old-only (¥42,500) beats the ¥40,000 combined cap.
     const deduction = deduct(life({ generalNew: 40_000, generalOld: 70_000 }));
+
     expect(deduction.national).toBe(42_500);
     expect(deduction.residence).toBe(35_000);
   });
@@ -61,6 +62,7 @@ describe('calculateLifeInsuranceDeduction — combined old + new rule', () => {
   it('meets the combined cap exactly at the national ¥60,000 break-even', () => {
     // old 60,000 → old-only deduction is exactly ¥40,000, the combined cap.
     const deduction = deduct(life({ generalNew: 80_000, generalOld: 60_000 }));
+
     expect(deduction.national).toBe(40_000);
   });
 
@@ -68,6 +70,7 @@ describe('calculateLifeInsuranceDeduction — combined old + new rule', () => {
     // old 50,000 ≤ 60,000, so a hardcoded national threshold would wrongly cap residence at
     // ¥28,000. The cap-agnostic max picks old-only (¥30,000), which is correct for residence.
     const deduction = deduct(life({ generalNew: 56_000, generalOld: 50_000 }));
+
     expect(deduction.residence).toBe(30_000);
     expect(deduction.national).toBe(40_000);
   });
@@ -90,6 +93,7 @@ describe('calculateLifeInsuranceDeduction — 介護医療 and caps', () => {
         pensionNew: 80_000,
       }),
     );
+
     expect(deduction.national).toBe(120_000);
     expect(deduction.residence).toBe(70_000);
   });
@@ -102,6 +106,7 @@ describe('calculateLifeInsuranceDeduction — 介護医療 and caps', () => {
 describe('calculateLifeInsuranceDeduction — child-rearing expansion (令和8・9年分)', () => {
   it('raises the 一般 new-contract income-tax cap to ¥60,000, leaving residence unchanged', () => {
     const raised = deduct(life({ generalNew: 120_000 }), 2026, true);
+
     expect(raised).toEqual({ national: 60_000, residence: 28_000 });
     // Without eligibility the same premium is capped at the standard ¥40,000.
     expect(deduct(life({ generalNew: 120_000 }), 2026, false).national).toBe(40_000);
@@ -119,6 +124,7 @@ describe('calculateLifeInsuranceDeduction — child-rearing expansion (令和8�
 
   it('does not raise outside the eligible years or without a qualifying dependent', () => {
     const big = life({ generalNew: 120_000 });
+
     expect(deduct(big, 2026, false).national).toBe(40_000);
     expect(deduct(big, 2025, true).national).toBe(40_000);
     expect(deduct(big, 2028, true).national).toBe(40_000);
@@ -139,6 +145,7 @@ describe('calculateLifeInsuranceDeduction — child-rearing expansion (令和8�
       2026,
       true,
     );
+
     expect(deduction).toEqual({ national: 120_000, residence: 70_000 });
   });
 });

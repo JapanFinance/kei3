@@ -110,6 +110,7 @@ describe('NetEmploymentIncomeTooltip', () => {
     const marked = Array.from(document.querySelectorAll('tbody tr')).filter(
       tr => tr.getAttribute('aria-current') === 'true',
     );
+
     expect(marked).toHaveLength(1);
     expect(marked[0]).toHaveTextContent('8,500,001 and above');
   });
@@ -129,7 +130,9 @@ describe('NetEmploymentIncomeTooltip', () => {
       const marked = Array.from(document.querySelectorAll('tbody tr')).filter(
         tr => tr.getAttribute('aria-current') === 'true',
       );
+
       expect(marked).toHaveLength(1);
+
       const text = marked[0]!.textContent;
       unmount();
       return text;

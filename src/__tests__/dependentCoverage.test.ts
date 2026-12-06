@@ -20,6 +20,7 @@ describe('getDependentIncomeThreshold', () => {
   it('is 1.3 million yen below age 60 and 1.8 million yen from age 60', () => {
     expect(DEPENDENT_INCOME_THRESHOLD).toBe(1_300_000);
     expect(DEPENDENT_INCOME_THRESHOLD_ELDERLY).toBe(1_800_000);
+
     for (const ageRange of UNDER_60_RANGES) {
       expect(getDependentIncomeThreshold(ageRange)).toBe(DEPENDENT_INCOME_THRESHOLD);
     }

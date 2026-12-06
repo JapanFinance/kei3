@@ -52,6 +52,7 @@ describe('formatMonthShort', () => {
   it('does not roll over when today is the 31st', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2025, 0, 31)); // Jan 31 — longer than Feb/Apr/Jun/Sep/Nov
+
     expect(formatMonthShort(1)).toBe('Feb');
     expect(Array.from({ length: 12 }, (_, m) => formatMonthShort(m))).toEqual(MONTHS);
   });

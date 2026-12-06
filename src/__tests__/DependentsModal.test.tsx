@@ -46,11 +46,15 @@ describe('SpouseSection', () => {
     );
 
     const includeSwitch = screen.getByRole('switch', { name: 'Include spouse?' });
+
     expect(includeSwitch).not.toBeChecked();
 
     await user.click(includeSwitch);
+
     expect(onChange).toHaveBeenCalledTimes(1);
+
     const createdSpouse = onChange.mock.calls[0]![0];
+
     expect(createdSpouse).toMatchObject({
       relationship: 'spouse',
       ageRange: '20to39',
@@ -70,6 +74,7 @@ describe('SpouseSection', () => {
         isTaxpayerNHI={false}
       />,
     );
+
     expect(screen.getByRole('switch', { name: 'Include spouse?' })).toBeChecked();
     expect(screen.getByText('Income Information')).toBeInTheDocument();
 
@@ -81,6 +86,7 @@ describe('SpouseSection', () => {
         isTaxpayerNHI={false}
       />,
     );
+
     expect(screen.getByRole('switch', { name: 'Include spouse?' })).not.toBeChecked();
     expect(screen.queryByText('Income Information')).not.toBeInTheDocument();
   });
@@ -144,6 +150,7 @@ describe('DependentsModal', () => {
 
     // 1. Designating the spouse as household head clears isHouseholdHead on child-1
     await user.click(screen.getByRole('switch', { name: /Household head/ }));
+
     expect(onDependentsChange).toHaveBeenLastCalledWith([
       expect.objectContaining({ id: 'spouse-1', isHouseholdHead: true }),
       expect.objectContaining({ id: 'child-1', isHouseholdHead: false }),
@@ -164,10 +171,13 @@ describe('DependentsModal', () => {
     await user.click(screen.getByRole('button', { name: 'Add Dependent' }));
 
     const afterAddHead: Dependent[] = onDependentsChange.mock.lastCall![0];
+
     expect(afterAddHead).toHaveLength(3);
     expect(afterAddHead.filter(d => d.isHouseholdHead)).toHaveLength(1);
     expect(afterAddHead.find(d => d.id === 'spouse-1')?.isHouseholdHead).toBe(false);
+
     const addedId = afterAddHead[2]!.id;
+
     expect(afterAddHead[2]!.isHouseholdHead).toBe(true);
 
     rerender(
@@ -185,6 +195,7 @@ describe('DependentsModal', () => {
     await user.click(screen.getByRole('button', { name: 'Update Dependent' }));
 
     const afterEditHead: Dependent[] = onDependentsChange.mock.lastCall![0];
+
     expect(afterEditHead.find(d => d.id === 'child-1')?.isHouseholdHead).toBe(true);
     expect(afterEditHead.find(d => d.id === addedId)?.isHouseholdHead).toBe(false);
     expect(afterEditHead.find(d => d.id === 'spouse-1')?.isHouseholdHead).toBe(false);
@@ -205,6 +216,7 @@ describe('DependentsModal', () => {
         onNHIHouseholdRegionChange={onRegionChange}
       />,
     );
+
     expect(screen.queryByText('Household National Health Insurance')).not.toBeInTheDocument();
 
     // Spouse explicitly enrolled in NHI -> card renders, region defaults to Osaka (not Tokyo!)
@@ -228,12 +240,14 @@ describe('DependentsModal', () => {
     const regionSelect = screen.getByRole('combobox', {
       name: 'Household NHI Municipality / Region',
     });
+
     expect(regionSelect).toHaveTextContent(/Osaka/);
 
     await user.click(regionSelect);
     await user.click(
       within(screen.getByRole('listbox')).getByRole('option', { name: /Nara Prefecture/ }),
     );
+
     expect(onRegionChange).toHaveBeenCalledWith('Nara');
 
     const attributionSelect = screen.getByRole('combobox', {
@@ -243,6 +257,7 @@ describe('DependentsModal', () => {
     await user.click(
       within(screen.getByRole('listbox')).getByRole('option', { name: 'Not paid by taxpayer' }),
     );
+
     expect(onAttributionChange).toHaveBeenCalledWith('none');
 
     // When taxpayer themselves is on NHI, the secondary region dropdown is hidden and household text reflects full assessment
@@ -254,6 +269,7 @@ describe('DependentsModal', () => {
         region="Osaka"
       />,
     );
+
     expect(screen.getByText('Household National Health Insurance')).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -308,8 +324,10 @@ describe('DependentsModal', () => {
     expect(screen.getByText('75+ Elderly Medical')).toBeInTheDocument();
     expect(screen.getByText('Household Head')).toBeInTheDocument();
     expect(screen.getByText('NHI')).toBeInTheDocument();
+
     // d4 (non_nhi) and d5 (auto with EHI taxpayer) both render "Not NHI"
     const notNHIChips = screen.getAllByText('Not NHI');
+
     expect(notNHIChips).toHaveLength(2);
     expect(screen.queryByText('Other Insurance')).not.toBeInTheDocument();
   });

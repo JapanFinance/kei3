@@ -16,6 +16,7 @@ describe('Zero Amount Bonus Handling', () => {
     it('should handle zero amount bonus correctly', () => {
       // Should be 0 if salary is 0 and bonus is 0
       const result = calculateEmploymentInsurance(0, TEST_INCOME_YEAR, [zeroAmountBonus]);
+
       expect(result).toBe(0);
     });
 

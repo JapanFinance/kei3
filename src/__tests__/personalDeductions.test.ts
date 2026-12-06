@@ -36,6 +36,7 @@ describe('calculatePersonalDeductions', () => {
 
   it('applies 障害者控除 for a 一般の障害者', () => {
     const result = calculatePersonalDeductions(circumstances({ disability: 'regular' }), 0);
+
     expect(result.items).toEqual([
       { key: 'disability', national: 270_000, residence: 260_000, statutoryDifference: 10_000 },
     ]);
@@ -46,6 +47,7 @@ describe('calculatePersonalDeductions', () => {
 
   it('applies 障害者控除 for a 特別障害者', () => {
     const result = calculatePersonalDeductions(circumstances({ disability: 'special' }), 0);
+
     expect(result.national).toBe(400_000);
     expect(result.residence).toBe(300_000);
     expect(result.statutoryDifference).toBe(100_000);
@@ -54,6 +56,7 @@ describe('calculatePersonalDeductions', () => {
   it('never applies the 同居特別障害者 amount, which is only for a spouse or dependent', () => {
     // ¥750,000 / ¥530,000 must be unreachable from the taxpayer's own status.
     const result = calculatePersonalDeductions(circumstances({ disability: 'special' }), 0);
+
     expect(result.national).not.toBe(750_000);
     expect(result.residence).not.toBe(530_000);
   });
@@ -63,6 +66,7 @@ describe('calculatePersonalDeductions', () => {
       circumstances({ disability: 'regular' }),
       50_000_000,
     );
+
     expect(result.national).toBe(270_000);
   });
 
@@ -71,6 +75,7 @@ describe('calculatePersonalDeductions', () => {
       circumstances({ widowOrSingleParent: 'widowBereaved' }),
       UNDER_LIMIT,
     );
+
     expect(result.items).toEqual([
       { key: 'widow', national: 270_000, residence: 260_000, statutoryDifference: 10_000 },
     ]);
@@ -81,6 +86,7 @@ describe('calculatePersonalDeductions', () => {
       circumstances({ widowOrSingleParent: 'singleParentMother' }),
       UNDER_LIMIT,
     );
+
     expect(result.items).toEqual([
       { key: 'singleParent', national: 350_000, residence: 300_000, statutoryDifference: 50_000 },
     ]);
@@ -93,6 +99,7 @@ describe('calculatePersonalDeductions', () => {
       circumstances({ widowOrSingleParent: 'singleParentFather' }),
       UNDER_LIMIT,
     );
+
     expect(result.items).toEqual([
       { key: 'singleParent', national: 350_000, residence: 300_000, statutoryDifference: 10_000 },
     ]);
@@ -103,6 +110,7 @@ describe('calculatePersonalDeductions', () => {
       circumstances({ widowOrSingleParent: 'widowBereaved' }),
       WIDOW_SINGLE_PARENT_INCOME_LIMIT,
     );
+
     expect(result.national).toBe(270_000);
   });
 
@@ -111,6 +119,7 @@ describe('calculatePersonalDeductions', () => {
       circumstances({ disability: 'regular', widowOrSingleParent: 'singleParentMother' }),
       WIDOW_SINGLE_PARENT_INCOME_LIMIT + 1,
     );
+
     expect(result.items.map(item => item.key)).toEqual(['disability']);
     expect(result.national).toBe(270_000);
   });
@@ -120,6 +129,7 @@ describe('calculatePersonalDeductions', () => {
       circumstances({ disability: 'special', widowOrSingleParent: 'singleParentMother' }),
       UNDER_LIMIT,
     );
+
     expect(result.national).toBe(750_000);
     expect(result.residence).toBe(600_000);
     expect(result.statutoryDifference).toBe(150_000);
@@ -151,6 +161,7 @@ describe('getPersonalCircumstanceWarnings', () => {
 
   it('flags an entered spouse against any selection', () => {
     const spouse = member({ relationship: 'spouse', ageRange: '20to39' } as Partial<Dependent>);
+
     expect(
       getPersonalCircumstanceWarnings(
         circumstances({ widowOrSingleParent: 'widowBereaved' }),
@@ -166,12 +177,14 @@ describe('getPersonalCircumstanceWarnings', () => {
       [member({ relationship: 'parent' })],
       YEAR,
     );
+
     expect(noChildren).toEqual(['singleParentNoQualifyingChild']);
 
     // otherNetIncome counts at face value, so the 2026 limit of ¥620,000 is testable exactly.
     const childAtLimit = member({
       income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_000 },
     });
+
     expect(
       getPersonalCircumstanceWarnings(
         circumstances({ widowOrSingleParent: 'singleParentMother' }),
@@ -183,6 +196,7 @@ describe('getPersonalCircumstanceWarnings', () => {
     const childOverLimit = member({
       income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_001 },
     });
+
     expect(
       getPersonalCircumstanceWarnings(
         circumstances({ widowOrSingleParent: 'singleParentFather' }),
@@ -195,6 +209,7 @@ describe('getPersonalCircumstanceWarnings', () => {
     const unclaimedChild = member({
       isClaimedAsDependent: false,
     });
+
     expect(
       getPersonalCircumstanceWarnings(
         circumstances({ widowOrSingleParent: 'singleParentMother' }),
@@ -320,6 +335,7 @@ describe('personal deductions in the full calculation', () => {
       incomeStreams: streams,
       personalCircumstances: circumstances({ widowOrSingleParent: 'singleParentFather' }),
     });
+
     expect(mother.residenceTax.taxableIncome).toBeLessThan(2_000_000);
 
     expect(mother.personalDeductions!.national).toBe(father.personalDeductions!.national);
@@ -340,6 +356,7 @@ describe('personal deductions in the full calculation', () => {
       incomeStreams: [{ type: 'salary', amount: 7_000_000, frequency: 'annual', id: 's1' }],
       personalCircumstances: circumstances({ widowOrSingleParent: 'widowBereaved' }),
     });
+
     expect(overLimit.totalNetIncome).toBeGreaterThan(WIDOW_SINGLE_PARENT_INCOME_LIMIT);
     expect(overLimit.personalDeductions).toBeUndefined();
   });
@@ -399,6 +416,7 @@ describe('personal deductions in the full calculation', () => {
       incomeStreams: [{ type: 'salary', amount: 6_400_000, frequency: 'annual', id: 's1' }],
       personalCircumstances: circumstances({ widowOrSingleParent: 'widowBereaved' }),
     });
+
     expect(result.totalNetIncome).toBeLessThanOrEqual(WIDOW_SINGLE_PARENT_INCOME_LIMIT);
     expect(result.personalDeductions!.items.map(item => item.key)).toEqual(['widow']);
   });

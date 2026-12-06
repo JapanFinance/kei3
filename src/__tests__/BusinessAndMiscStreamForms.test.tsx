@@ -21,6 +21,7 @@ describe('BusinessStreamForm', () => {
 
   it('renders business stream form with helper text explaining losses', () => {
     render(<BusinessStreamForm onSave={mockOnSave} onCancel={mockOnCancel} />);
+
     expect(screen.getByRole('heading', { name: 'Add Business' })).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -65,6 +66,7 @@ describe('BusinessStreamForm', () => {
     expect(screen.getByRole('heading', { name: 'Edit Business' })).toBeInTheDocument();
 
     const amountInput = screen.getByRole('textbox', { name: /annual income after expenses/i });
+
     expect(amountInput).toHaveValue('-¥500,000');
 
     await user.click(screen.getByRole('button', { name: /update/i }));
@@ -83,6 +85,7 @@ describe('BusinessStreamForm', () => {
     render(<BusinessStreamForm onSave={mockOnSave} onCancel={mockOnCancel} />);
 
     await user.click(screen.getByRole('button', { name: /cancel/i }));
+
     expect(mockOnCancel).toHaveBeenCalledTimes(1);
     expect(mockOnSave).not.toHaveBeenCalled();
   });

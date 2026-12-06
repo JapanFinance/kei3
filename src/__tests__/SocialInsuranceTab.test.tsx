@@ -80,6 +80,7 @@ describe('SocialInsuranceTab', () => {
 
   it('displays Monthly Remuneration label', () => {
     render(<SocialInsuranceTab inputs={mockInputs} results={mockResults} />);
+
     expect(screen.getAllByText('Monthly Remuneration').length).toBeGreaterThan(0);
   });
 
@@ -154,6 +155,7 @@ describe('SocialInsuranceTab', () => {
     );
 
     const smrRow = screen.getAllByText('Standard Monthly Remuneration')[0]!.parentElement!;
+
     expect(within(smrRow).getByText('¥68,000')).toBeInTheDocument();
   });
 
@@ -167,17 +169,21 @@ describe('SocialInsuranceTab', () => {
     expect(resultRowText('Annual Salary Income')).toContain('¥754,000');
     expect(screen.getByText('Total:').nextElementSibling).toHaveTextContent('¥63,000');
     expect(screen.queryByText('¥520,000')).not.toBeInTheDocument();
+
     const smrRow = screen.getAllByText('Standard Monthly Remuneration')[0]!.parentElement!;
+
     expect(within(smrRow).getByText('¥68,000')).toBeInTheDocument();
   });
 
   it('shows the bonus total the calculation summed', () => {
     render(<SocialInsuranceTab inputs={mockInputs} results={mockResults} />);
+
     expect(screen.queryByText('Annual Bonus Income')).not.toBeInTheDocument();
 
     render(
       <SocialInsuranceTab inputs={mockInputs} results={{ ...mockResults, bonusIncome: 900_000 }} />,
     );
+
     expect(resultRowText('Annual Bonus Income')).toContain('¥900,000');
   });
 
@@ -454,7 +460,7 @@ describe('SocialInsuranceTab at ages 65 and over', () => {
   const tooltipText = () =>
     screen
       .getAllByTestId('detail-info-tooltip-content')
-      .map(node => node.textContent ?? '')
+      .map(node => node.textContent)
       .join('\n');
 
   it('shows one ≈ row and leaves the derivation to the tooltip when estimated', () => {
@@ -517,6 +523,7 @@ describe('SocialInsuranceTab at ages 65 and over', () => {
     render(<SocialInsuranceTab inputs={baseInputs} results={baseResults} />);
 
     const text = tooltipText();
+
     expect(text).toContain('billed by the municipality through income tiers');
     expect(text).toContain('entered rather than estimated');
     expect(text).not.toContain('Tier');
@@ -548,7 +555,9 @@ describe('SocialInsuranceTab at ages 65 and over', () => {
     );
 
     expect(screen.getByText('≈ ¥26,200')).toBeInTheDocument();
+
     const text = tooltipText();
+
     expect(text).toContain('Tier 2 of 13: ¥74,700 × 0.485 = ¥36,200');
     expect(text).toContain('Tier 1 of 13: ¥74,700 × 0.285 = ¥21,200');
     // The weights are stated as weights, not as a share of elapsed time: January-March is a
@@ -797,7 +806,7 @@ describe('SocialInsuranceTab standard-remuneration band boundaries', () => {
   const detailValues = (label: string) =>
     screen
       .getAllByText(label)
-      .map(node => node.parentElement?.textContent?.slice(label.length) ?? '')
+      .map(node => node.parentElement?.textContent.slice(label.length) ?? '')
       .filter(text => text.startsWith('¥'));
 
   it.each(BAND_CASES)(
@@ -877,6 +886,7 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
     };
 
     render(<SocialInsuranceTab inputs={inputs} results={calculateTaxes(inputs)} />);
+
     expect(resultRowText('Total Social Insurance')).toContain('¥680,000');
   });
 
@@ -919,6 +929,7 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
 
     // Verify portions are non-zero and sum to household NHI premium
     const summary = results.nhiHousehold!;
+
     expect(summary.householdPortions.medical).toBeGreaterThan(0);
     expect(summary.householdPortions.elderlySupport).toBeGreaterThan(0);
     expect(summary.householdPortions.longTermCare).toBeGreaterThan(0);
@@ -1046,6 +1057,7 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
     render(<SocialInsuranceTab inputs={inputs} results={results} />);
 
     expect(screen.queryByText('Family National Pension')).not.toBeInTheDocument();
+
     const npHeading = screen.getByText('National Pension').closest('h6')!;
     const npSection = npHeading.parentElement!;
 
@@ -1054,6 +1066,7 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
     expect(screen.getAllByTitle('Pension Contribution')).toHaveLength(2); // Employees' Pension + National Pension
 
     const familyToggle = within(npSection).getByRole('button', { name: 'Family' });
+
     expect(familyToggle).toHaveAttribute('aria-expanded', 'false');
     expect(familyToggle.closest('div')!.parentElement!.textContent).toContain('¥321,330');
     expect(
@@ -1061,6 +1074,7 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
     ).toContain('¥321,330');
 
     await user.click(familyToggle);
+
     expect(familyToggle).toHaveAttribute('aria-expanded', 'true');
     expect(
       within(npSection).getByText('Child 1').closest('div')!.parentElement!.textContent,
@@ -1075,8 +1089,9 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
 
     const tooltipTexts = screen
       .getAllByTestId('detail-info-tooltip-content')
-      .map(node => node.textContent ?? '')
+      .map(node => node.textContent)
       .join('\n');
+
     expect(tooltipTexts).toContain('Annual Total');
     expect(tooltipTexts).toContain('deductible under the Social Insurance Deduction');
     expect(tooltipTexts).toContain(
@@ -1114,7 +1129,9 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
     render(<SocialInsuranceTab inputs={inputs} results={results} />);
 
     const npHeadings = screen.getAllByText('National Pension');
+
     expect(npHeadings).toHaveLength(1);
+
     const npHeading = npHeadings[0]!.closest('h6')!;
     const npSection = npHeading.parentElement!.parentElement!;
 
@@ -1126,7 +1143,9 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
     expect(
       within(npSection).getByText('Taxpayer').closest('div')!.parentElement!.textContent,
     ).toContain('¥213,810');
+
     const familyToggle = within(npSection).getByRole('button', { name: 'Family' });
+
     expect(familyToggle).toHaveAttribute('aria-expanded', 'false');
     expect(familyToggle.closest('div')!.parentElement!.textContent).toContain('¥213,810');
     expect(
@@ -1134,6 +1153,7 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
     ).toContain('¥427,620');
 
     await user.click(familyToggle);
+
     expect(familyToggle).toHaveAttribute('aria-expanded', 'true');
     expect(
       within(npSection).getByText('Spouse').closest('div')!.parentElement!.textContent,

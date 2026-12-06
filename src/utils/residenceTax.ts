@@ -9,12 +9,13 @@ import { getInvestmentIncomeTaxRates } from '../data/investmentIncomeTaxRates';
 import { RECONSTRUCTION_SURTAX_RATE } from '../data/nationalIncomeTaxBrackets';
 import { percentTo, Rate } from '../data/rate';
 import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDeduction';
-import type { Dependent, DependentDeductionResults } from '../types/dependents';
 import {
   DEDUCTION_TYPES,
   DEPENDENT_AGE_BANDS,
   SPOUSE_AGE_BANDS,
+  type Dependent,
   type DependentAgeRange,
+  type DependentDeductionResults,
   type SpouseAgeRange,
   dependentAgeCoversBand,
 } from '../types/dependents';

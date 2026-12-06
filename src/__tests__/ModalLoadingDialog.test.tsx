@@ -93,11 +93,13 @@ describe('ModalLoadingDialog', () => {
     act(() => {
       vi.advanceTimersByTime(149);
     });
+
     expect(onShown).not.toHaveBeenCalled();
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
+
     expect(onShown).toHaveBeenCalledTimes(1);
   });
 });

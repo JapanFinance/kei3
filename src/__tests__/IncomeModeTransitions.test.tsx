@@ -97,6 +97,7 @@ describe('Income Mode Transitions (State Assertion)', () => {
   test('3. Advanced -> Salary -> Modify -> Advanced: Should RESET streams to match new total', async () => {
     // 1. To Advanced (Total 5M)
     fireEvent.click(screen.getByRole('button', { name: /advanced/i }));
+
     expect(amountOf(getState().incomeStreams[0])).toBe(5000000);
 
     // 2. To Salary
@@ -105,6 +106,7 @@ describe('Income Mode Transitions (State Assertion)', () => {
     // 3. Modify Amount to 6M
     const input = await screen.findByLabelText('Gross Annual Salary');
     fireEvent.change(input, { target: { value: '6000000' } });
+
     expect(getState().annualIncome).toBe(6000000);
 
     // 4. Switch back to Advanced
@@ -112,6 +114,7 @@ describe('Income Mode Transitions (State Assertion)', () => {
 
     // CRITICAL CHECK: Streams should be reset to single stream of 6M
     const state = getState();
+
     expect(state.incomeStreams).toHaveLength(1);
     expect(amountOf(state.incomeStreams[0])).toBe(6000000);
   });
@@ -152,6 +155,7 @@ describe('Income Mode Transitions (State Assertion)', () => {
 
     // 3. Verify streams are preserved
     const state = getState();
+
     expect(state.incomeStreams).toHaveLength(2);
     expect(state.incomeStreams).toEqual(initialStreams);
   });

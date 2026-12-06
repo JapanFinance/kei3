@@ -110,9 +110,12 @@ describe('useReportingPlans', () => {
         expect(samePlan(units, row.evaluated, other.evaluated)).toBe(false);
       }),
     );
+
     expect(rows.filter(row => row.roles.includes('current'))).toHaveLength(1);
     expect(rows.filter(row => row.roles.includes('best'))).toHaveLength(1);
+
     const currentRow = rows.find(row => row.roles.includes('current'))!;
+
     expect(currentRow.key).toBe('withheldOnly');
     expect(currentRow.label).toBe('All withheld only');
     expect(currentRow.canApply).toBe(false);
@@ -121,12 +124,14 @@ describe('useReportingPlans', () => {
 
   it('does nothing until expanded', () => {
     const { result } = renderPlans(smallInputs, false);
+
     expect(result.current.rows).toBeUndefined();
     expect(result.current.bestPlan).toBeUndefined();
   });
 
   it('runs the exhaustive search to completion and then drops the progress bar', async () => {
     const { result } = renderPlans(smallInputs, true, { chunkMs: 0, progressThresholdMs: -1 });
+
     // With chunkMs 0 the search yields after its first plan, so the first render already shows
     // that one step of three.
     expect(result.current.showProgress).toBe(true);
@@ -157,6 +162,7 @@ describe('useReportingPlans', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });
+
     expect(result.current.bounded).toBe(true);
     expect(result.current.boundedEstimate?.count).toBe(
       result.current.rows ? countPlans(deriveReportingUnits(severalUnitsInputs.incomeStreams)) : 0,
@@ -168,6 +174,7 @@ describe('useReportingPlans', () => {
 
   it('shows progress only once the search has run longer than the threshold', async () => {
     const forced = renderPlans(smallInputs, true, { chunkMs: 0, progressThresholdMs: -1 });
+
     expect(forced.result.current.showProgress).toBe(true);
     expect(forced.result.current.progress).toBeDefined();
 
@@ -175,10 +182,13 @@ describe('useReportingPlans', () => {
       chunkMs: 0,
       progressThresholdMs: 1_000_000_000,
     });
+
     expect(suppressed.result.current.showProgress).toBe(false);
+
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });
+
     expect(suppressed.result.current.showProgress).toBe(false);
     expect(suppressed.result.current.progress).toBeUndefined();
   });
@@ -193,6 +203,7 @@ describe('useReportingPlans', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
+
     expect(result.current.progress?.done).toBeGreaterThan(0);
     expect(result.current.progress?.done ?? 0).toBeLessThan(result.current.progress?.count ?? 0);
 
@@ -225,9 +236,11 @@ describe('useReportingPlans', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
+
     expect(result.current.progress?.done ?? 0).toBeLessThan(result.current.progress?.count ?? 0);
 
     rerender({ inputs: severalUnitsInputs, expanded: false });
+
     expect(result.current.rows).toBeUndefined();
 
     // Whatever was in flight must not keep running: advancing time as far as a completed
@@ -235,6 +248,7 @@ describe('useReportingPlans', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100_000);
     });
+
     expect(result.current.rows).toBeUndefined();
 
     // Re-expanding must recompute from scratch and reach the same answer as a clean render,
@@ -265,6 +279,7 @@ describe('useReportingPlans', () => {
     });
 
     const rows = result.current.rows!;
+
     expect(rows).toBeDefined();
     // Withheld-only row must NOT exist
     expect(rows.some(r => r.key === 'withheldOnly')).toBe(false);
@@ -275,10 +290,13 @@ describe('useReportingPlans', () => {
 
     // Best plan must report all investment streams
     const bestRow = rows.find(r => r.roles.includes('best'))!;
+
     expect(bestRow).toBeDefined();
+
     const acctStream = bestRow.evaluated.streams.find(
       s => s.type === 'withholdingAccount',
     ) as WithholdingAccountIncomeStream;
+
     expect(acctStream.reportsCapitalGains).toBe(true);
 
     // Current matches Best and canApply is false
@@ -299,6 +317,7 @@ describe('useReportingPlans', () => {
     });
 
     const rows = result.current.rows!;
+
     expect(rows).toBeDefined();
 
     // Withheld-only is not offered as a valid plan
@@ -306,10 +325,12 @@ describe('useReportingPlans', () => {
 
     // Current row is present with un-reported choices
     const currentRow = rows.find(r => r.roles.includes('current'))!;
+
     expect(currentRow).toBeDefined();
 
     // Best row is separate taxation reporting the capital gains
     const bestRow = rows.find(r => r.roles.includes('best'))!;
+
     expect(bestRow).toBeDefined();
     expect(bestRow.canApply).toBe(true);
     expect(bestRow.changes).toEqual([
@@ -338,6 +359,7 @@ describe('useReportingPlans', () => {
     });
 
     const rows = result.current.rows!;
+
     expect(rows).toBeDefined();
 
     // Withheld-only is not offered
@@ -346,6 +368,7 @@ describe('useReportingPlans', () => {
     // Both separate and aggregate options are present
     const separateRow = rows.find(r => r.key === 'separate')!;
     const aggregateRow = rows.find(r => r.key === 'aggregate')!;
+
     expect(separateRow).toBeDefined();
     expect(aggregateRow).toBeDefined();
 
