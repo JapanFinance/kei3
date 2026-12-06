@@ -26,14 +26,14 @@ const NetTemporaryIncomeTooltip: React.FC<NetTemporaryIncomeTooltipProps> = ({
   const {
     grossReceipts,
     directExpenses,
-    gainBeforeDeduction,
+    netBeforeDeduction,
     specialDeduction,
     netIncome,
     lossOffsetBeforeHalving = 0,
     taxableAmount,
   } = temporaryIncome;
 
-  const hasLossRuleNote = gainBeforeDeduction < 0 || lossOffsetBeforeHalving > 0;
+  const hasLossRuleNote = netBeforeDeduction < 0 || lossOffsetBeforeHalving > 0;
 
   return (
     <DetailedTooltip title="Temporary Income" iconAriaLabel="temporary income info">
@@ -91,7 +91,7 @@ const NetTemporaryIncomeTooltip: React.FC<NetTemporaryIncomeTooltipProps> = ({
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {formatJPY(gainBeforeDeduction)}
+                    {formatJPY(netBeforeDeduction)}
                   </td>
                 </Box>
               </>
@@ -168,7 +168,7 @@ const NetTemporaryIncomeTooltip: React.FC<NetTemporaryIncomeTooltipProps> = ({
           net income (総所得金額).
         </Typography>
 
-        {gainBeforeDeduction < 0 && (
+        {netBeforeDeduction < 0 && (
           <Box sx={{ mb: lossOffsetBeforeHalving > 0 ? 1.5 : 1 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
               Temporary Income Losses

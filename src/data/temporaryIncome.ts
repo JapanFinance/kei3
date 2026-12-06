@@ -16,8 +16,8 @@ export const TEMPORARY_INCOME_SPECIAL_DEDUCTION = 500_000;
  */
 export const TEMPORARY_INCOME_INCLUSION_DIVISOR = 2;
 
-export interface TemporaryIncomeGainSummary {
-  /** Annual special deduction applied (`min(max(0, gainBeforeDeduction), ¥500,000)`). */
+export interface TemporaryIncomeSummary {
+  /** Annual special deduction applied (`min(max(0, netBeforeDeduction), ¥500,000)`). */
   specialDeduction: number;
   /** Net temporary income after the special deduction (`一時所得の金額`, ≥ 0). */
   netIncome: number;
@@ -28,16 +28,16 @@ export interface TemporaryIncomeGainSummary {
 }
 
 /**
- * Summarizes pooled temporary income gain/loss into special deduction, net temporary income,
- * statutory ½ inclusion, and post-loss-offset taxable amount.
+ * Summarizes pooled temporary income receipts minus direct expenses into special deduction,
+ * net temporary income, statutory ½ inclusion, and post-loss-offset taxable amount.
  */
-export const summarizeTemporaryIncomeGain = (
-  gainBeforeDeduction: number,
+export const summarizeTemporaryIncome = (
+  netBeforeDeduction: number,
   lossOffsetBeforeHalving: number = 0,
-): TemporaryIncomeGainSummary => {
-  const positiveGain = Math.max(0, gainBeforeDeduction);
-  const specialDeduction = Math.min(positiveGain, TEMPORARY_INCOME_SPECIAL_DEDUCTION);
-  const netIncome = Math.max(0, positiveGain - TEMPORARY_INCOME_SPECIAL_DEDUCTION);
+): TemporaryIncomeSummary => {
+  const positiveNet = Math.max(0, netBeforeDeduction);
+  const specialDeduction = Math.min(positiveNet, TEMPORARY_INCOME_SPECIAL_DEDUCTION);
+  const netIncome = Math.max(0, positiveNet - TEMPORARY_INCOME_SPECIAL_DEDUCTION);
   const halfNetIncome = Math.floor(netIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR);
   const taxableAmount = Math.floor(
     Math.max(0, netIncome - Math.max(0, lossOffsetBeforeHalving)) /

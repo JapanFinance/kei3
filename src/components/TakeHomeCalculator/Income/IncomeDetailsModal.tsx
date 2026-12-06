@@ -27,7 +27,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { summarizeTemporaryIncomeGain } from '../../../data/temporaryIncome';
+import { summarizeTemporaryIncome } from '../../../data/temporaryIncome';
 import {
   DEFAULT_REPORTED_DIVIDENDS_TAXATION,
   type IncomeStream,
@@ -672,12 +672,12 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
     (s): s is TemporaryIncomeStream => s.type === 'temporary',
   );
   const hasMixedMiscAndTemporary = hasMiscStreams && temporaryStreams.length > 0;
-  const temporaryGainBeforeDeduction = temporaryStreams.reduce(
+  const temporaryNetBeforeDeduction = temporaryStreams.reduce(
     (sum, s) => sum + (s.grossReceipts - s.directExpenses),
     0,
   );
-  const temporarySummary = summarizeTemporaryIncomeGain(
-    temporaryGainBeforeDeduction,
+  const temporarySummary = summarizeTemporaryIncome(
+    temporaryNetBeforeDeduction,
     temporaryIncomeLossOffset,
   );
   const appliedLossOffset = Math.min(
@@ -689,7 +689,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
       <>
         {hasMixedMiscAndTemporary && (
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Temporary Income (before deduction): {formatJPY(temporaryGainBeforeDeduction)}
+            Temporary Income (before deduction): {formatJPY(temporaryNetBeforeDeduction)}
           </Typography>
         )}
         {temporarySummary.specialDeduction > 0 && (
@@ -706,7 +706,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
           Taxable Temporary Income (½): {formatJPY(temporarySummary.taxableAmount)}
         </Typography>
-        {temporaryGainBeforeDeduction < 0 && (
+        {temporaryNetBeforeDeduction < 0 && (
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
             Temporary income losses cannot offset other income
           </Typography>

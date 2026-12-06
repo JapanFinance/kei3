@@ -1012,11 +1012,11 @@ export interface TemporaryIncomeResults {
   grossReceipts: number;
   /** Pooled direct expenses (収入を得るために支出した金額) across all entries (yen). */
   directExpenses: number;
-  /** Pooled gain or loss before the ¥500,000 special deduction (`grossReceipts - directExpenses`; may be negative). */
-  gainBeforeDeduction: number;
-  /** Annual special deduction applied (`min(max(0, gainBeforeDeduction), ¥500,000)`). */
+  /** Pooled net receipts minus direct expenses before the ¥500,000 special deduction (`grossReceipts - directExpenses`; may be negative). */
+  netBeforeDeduction: number;
+  /** Annual special deduction applied (`min(max(0, netBeforeDeduction), ¥500,000)`). */
   specialDeduction: number;
-  /** Net temporary income after the special deduction (`一時所得の金額`: `max(0, gainBeforeDeduction - ¥500,000)`). */
+  /** Net temporary income after the special deduction (`一時所得の金額`: `max(0, netBeforeDeduction - ¥500,000)`). */
   netIncome: number;
   /** Statutory ½ inclusion before any ordinary operating loss offset (`floor(netIncome / 2)`). */
   halfNetIncome: number;

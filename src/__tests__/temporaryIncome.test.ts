@@ -48,7 +48,7 @@ describe('Temporary Income (一時所得)', () => {
     expect(withExemptTemp.temporaryIncome).toEqual({
       grossReceipts: 500_000,
       directExpenses: 0,
-      gainBeforeDeduction: 500_000,
+      netBeforeDeduction: 500_000,
       specialDeduction: 500_000,
       netIncome: 0,
       halfNetIncome: 0,
@@ -66,7 +66,7 @@ describe('Temporary Income (一時所得)', () => {
       ],
     });
 
-    // gain = 1,500,001; net = 1,000,001; floor(net / 2) = 500,000
+    // net = 1,500,001; after special deduction = 1,000,001; floor(net / 2) = 500,000
     expect(withTemp.annualIncome).toBe(baseline.annualIncome + 1_500_001);
     expect(withTemp.totalNetIncome).toBe(baseline.totalNetIncome + 500_000);
     expect(withTemp.taxableIncomeForNationalIncomeTax).toBe(
@@ -80,7 +80,7 @@ describe('Temporary Income (一時所得)', () => {
     expect(withTemp.temporaryIncome).toEqual({
       grossReceipts: 5_000_001,
       directExpenses: 3_500_000,
-      gainBeforeDeduction: 1_500_001,
+      netBeforeDeduction: 1_500_001,
       specialDeduction: 500_000,
       netIncome: 1_000_001,
       halfNetIncome: 500_000,
@@ -107,7 +107,7 @@ describe('Temporary Income (一時所得)', () => {
     expect(withMultiple.temporaryIncome).toEqual({
       grossReceipts: 21_000_000,
       directExpenses: 14_000_000,
-      gainBeforeDeduction: 7_000_000,
+      netBeforeDeduction: 7_000_000,
       specialDeduction: 500_000,
       netIncome: 6_500_000,
       halfNetIncome: 3_250_000,
@@ -134,7 +134,7 @@ describe('Temporary Income (一時所得)', () => {
     expect(withNetLoss.temporaryIncome).toEqual({
       grossReceipts: 1_000_000,
       directExpenses: 2_000_000,
-      gainBeforeDeduction: -1_000_000,
+      netBeforeDeduction: -1_000_000,
       specialDeduction: 0,
       netIncome: 0,
       halfNetIncome: 0,
@@ -171,7 +171,7 @@ describe('Temporary Income (一時所得)', () => {
     expect(results.temporaryIncome).toEqual({
       grossReceipts: 1_200_000,
       directExpenses: 0,
-      gainBeforeDeduction: 1_200_000,
+      netBeforeDeduction: 1_200_000,
       specialDeduction: 500_000,
       netIncome: 700_000,
       halfNetIncome: 350_000,

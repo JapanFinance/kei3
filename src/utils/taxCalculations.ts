@@ -10,7 +10,7 @@ import {
 import { calculateIncomeAdjustmentDeductionAmount } from '../data/netEmploymentIncome';
 import { calculateNetPublicPensionIncome } from '../data/publicPensionDeduction';
 import type { Rate } from '../data/rate';
-import { summarizeTemporaryIncomeGain } from '../data/temporaryIncome';
+import { summarizeTemporaryIncome } from '../data/temporaryIncome';
 import type { Dependent } from '../types/dependents';
 import {
   CUSTOM_PROVIDER_ID,
@@ -348,8 +348,8 @@ interface IncomeBreakdown {
   hasTemporaryIncomeStream: boolean;
   temporaryGrossReceipts: number;
   temporaryDirectExpenses: number;
-  /** Pooled temporary income gain or loss (`grossReceipts - directExpenses`) before the ¥500k special deduction. */
-  temporaryIncomeGain: number;
+  /** Pooled temporary income net receipts minus direct expenses (`grossReceipts - directExpenses`) before the ¥500k special deduction. */
+  temporaryNetBeforeDeduction: number;
   /**
    * Annual income excluding investment income (employment + business/misc + real estate + temporary + public pension).
    * Investment income is gathered separately in {@link withheldBase}, {@link separateBase},
@@ -613,7 +613,7 @@ const calculateIncomeBreakdown = (
   let hasTemporaryIncomeStream = false;
   let temporaryGrossReceipts = 0;
   let temporaryDirectExpenses = 0;
-  let temporaryIncomeGain = 0;
+  let temporaryNetBeforeDeduction = 0;
 
   // 措法8条の4② makes the 申告分離課税/総合課税 election one for every reported dividend of the
   // year, whichever entry it came from — a plain dividend or a withholding account's.
@@ -673,7 +673,7 @@ const calculateIncomeBreakdown = (
         hasTemporaryIncomeStream = true;
         temporaryGrossReceipts += income.grossReceipts;
         temporaryDirectExpenses += income.directExpenses;
-        temporaryIncomeGain += income.grossReceipts - income.directExpenses;
+        temporaryNetBeforeDeduction += income.grossReceipts - income.directExpenses;
         break;
       case 'publicPension': {
         grossPublicPensionIncome += income.amount;
@@ -862,7 +862,7 @@ const calculateIncomeBreakdown = (
     grossEmploymentIncome +
     netBusinessAndMiscIncomeBeforeBlueFilerDeduction +
     netRealEstateIncomeBeforeBlueFilerDeduction +
-    temporaryIncomeGain +
+    temporaryNetBeforeDeduction +
     grossPublicPensionIncome;
   const reportedSeparateBase = calculateReportedSeparateInvestmentIncomeTaxationBase({
     capitalGains: reportedCapitalGains,
@@ -887,7 +887,7 @@ const calculateIncomeBreakdown = (
     hasTemporaryIncomeStream,
     temporaryGrossReceipts,
     temporaryDirectExpenses,
-    temporaryIncomeGain,
+    temporaryNetBeforeDeduction,
     nonInvestmentAnnualIncome,
     commutingAllowance,
     stockCompensationIncome,
@@ -978,7 +978,7 @@ const composeTaxpayerNetIncomeComponents = (
     aggregateDividendIncome: breakdown.aggregateDividends,
     aggregateInterestIncome: breakdown.aggregateInterest,
     separateNetIncome: breakdown.separateBase.netIncome,
-    grossTemporaryIncome: breakdown.temporaryIncomeGain + furusatoGiftTemporaryIncome,
+    grossTemporaryIncome: breakdown.temporaryNetBeforeDeduction + furusatoGiftTemporaryIncome,
     year,
   });
 };
@@ -1579,8 +1579,8 @@ const calculateTaxesCore = (
   // annualIncome gross, and the tax withheld on it comes off here like any other tax.
   const takeHomeIncome = annualIncome - totalSocialsAndTax;
 
-  const temporarySummary = summarizeTemporaryIncomeGain(
-    incomeBreakdown.temporaryIncomeGain,
+  const temporarySummary = summarizeTemporaryIncome(
+    incomeBreakdown.temporaryNetBeforeDeduction,
     temporaryIncomeLossOffsetBeforeHalving,
   );
 
@@ -1638,7 +1638,7 @@ const calculateTaxesCore = (
         residenceTax.totalResidenceTax - withFurusato.residenceTax.totalResidenceTax,
       );
 
-      const existingTemporaryIncome = incomeBreakdown.temporaryIncomeGain;
+      const existingTemporaryIncome = incomeBreakdown.temporaryNetBeforeDeduction;
       const giftTempIncome = calculateFurusatoTemporaryIncome(
         activeDonationAmount,
         existingTemporaryIncome,
@@ -1776,7 +1776,7 @@ const calculateTaxesCore = (
       temporaryIncome: {
         grossReceipts: incomeBreakdown.temporaryGrossReceipts,
         directExpenses: incomeBreakdown.temporaryDirectExpenses,
-        gainBeforeDeduction: incomeBreakdown.temporaryIncomeGain,
+        netBeforeDeduction: incomeBreakdown.temporaryNetBeforeDeduction,
         specialDeduction: temporarySummary.specialDeduction,
         netIncome: netTemporaryIncome,
         halfNetIncome: temporarySummary.halfNetIncome,

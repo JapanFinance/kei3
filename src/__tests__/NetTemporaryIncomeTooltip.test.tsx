@@ -22,7 +22,7 @@ describe('NetTemporaryIncomeTooltip', () => {
         temporaryIncome={{
           grossReceipts: 5_000_000,
           directExpenses: 3_500_000,
-          gainBeforeDeduction: 1_500_000,
+          netBeforeDeduction: 1_500_000,
           specialDeduction: 500_000,
           netIncome: 1_000_000,
           halfNetIncome: 500_000,
@@ -45,13 +45,13 @@ describe('NetTemporaryIncomeTooltip', () => {
     expect(screen.queryByText(/Loss Netting Order/)).not.toBeInTheDocument();
   });
 
-  it('renders temporary loss isolation note and NTA No. 2250 link when gainBeforeDeduction is negative', () => {
+  it('renders temporary loss isolation note and NTA No. 2250 link when netBeforeDeduction is negative', () => {
     render(
       <NetTemporaryIncomeTooltip
         temporaryIncome={{
           grossReceipts: 1_000_000,
           directExpenses: 2_000_000,
-          gainBeforeDeduction: -1_000_000,
+          netBeforeDeduction: -1_000_000,
           specialDeduction: 0,
           netIncome: 0,
           halfNetIncome: 0,
@@ -77,7 +77,7 @@ describe('NetTemporaryIncomeTooltip', () => {
         temporaryIncome={{
           grossReceipts: 1_200_000,
           directExpenses: 0,
-          gainBeforeDeduction: 1_200_000,
+          netBeforeDeduction: 1_200_000,
           specialDeduction: 500_000,
           netIncome: 700_000,
           halfNetIncome: 350_000,

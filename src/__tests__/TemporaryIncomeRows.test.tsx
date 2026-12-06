@@ -69,7 +69,7 @@ describe.each(tabs)('%s temporary income rows', (_name, Tab) => {
       temporaryIncome: {
         grossReceipts: 5_000_000,
         directExpenses: 3_500_000,
-        gainBeforeDeduction: 1_500_000,
+        netBeforeDeduction: 1_500_000,
         specialDeduction: 500_000,
         netIncome: 1_000_000,
         halfNetIncome: 500_000,
@@ -112,7 +112,7 @@ describe.each(tabs)('%s temporary income rows', (_name, Tab) => {
       temporaryIncome: {
         grossReceipts: 1_200_000,
         directExpenses: 0,
-        gainBeforeDeduction: 1_200_000,
+        netBeforeDeduction: 1_200_000,
         specialDeduction: 500_000,
         netIncome: 700_000,
         halfNetIncome: 350_000,
