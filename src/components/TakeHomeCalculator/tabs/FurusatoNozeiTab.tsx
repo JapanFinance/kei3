@@ -21,7 +21,11 @@ import {
   FURUSATO_AVERAGE_SHIPPING_COST_RATE,
   ONE_STOP_MAX_MUNICIPALITIES,
 } from '../../../data/furusatoNozei';
-import type { FurusatoNozeiDetails, FurusatoNozeiPlan, TakeHomeResults } from '../../../types/tax';
+import type {
+  FurusatoNozeiDetails,
+  FurusatoNozeiPlan,
+  TakeHomeResultsWithFurusato,
+} from '../../../types/tax';
 import { formatJPY } from '../../../utils/formatters';
 import {
   calculateFurusatoTemporaryIncome,
@@ -53,7 +57,7 @@ const GIFT_VALUE_SOURCES: Source[] = [
 ];
 
 interface FurusatoNozeiTabProps {
-  results: TakeHomeResults;
+  results: TakeHomeResultsWithFurusato;
   /** Active Furusato Nozei calculation (for custom plan or default at-limit). Defaults to `results.furusatoNozei`. */
   furusatoNozei?: FurusatoNozeiDetails | undefined;
   /** Current user-entered Furusato Nozei overrides (absent fields use automatic defaults). */

@@ -4,7 +4,7 @@
 import type { ChartData, ChartOptions, Chart, TooltipItem, Scale, Plugin } from 'chart.js';
 
 import type { TakeHomeInputs, ChartRange, IncomeStream } from '../types/tax';
-import { detectCaps } from './capDetection';
+import { detectCaps, type CapStatus } from './capDetection';
 import { formatJPY, formatYenCompact } from './formatters';
 import {
   annualIncomeContribution,
@@ -144,6 +144,18 @@ export const scaleIncomeStreamsToIncome = (
   ];
 };
 
+/**
+ * One data point on a stacked bar dataset in the take-home pay chart, carrying the precomputed
+ * income breakdown and social-insurance cap status so hover tooltips can read them directly
+ * without re-running the tax engine.
+ */
+export interface ChartBarPoint {
+  x: number;
+  y: number;
+  breakdown?: { label: string; amount: number }[] | undefined;
+  caps?: CapStatus | undefined;
+}
+
 export const generateChartData = (
   chartRange: ChartRange,
   currentInputs: TakeHomeInputs,
@@ -262,14 +274,20 @@ export const generateChartData = (
     return { result, caps, breakdown };
   });
 
+  const makeBarPoints = (selectY: (result: (typeof resultsAndCaps)[number]['result']) => number) =>
+    resultsAndCaps.map(({ result, caps, breakdown }, i): ChartBarPoint => ({
+      x: incomePoints[i]!,
+      y: selectY(result),
+      breakdown,
+      caps,
+    }));
+
   const socialInsuranceDatasets = [
     {
       label: 'Health Insurance',
-      data: resultsAndCaps.map(({ result, breakdown }, i) => ({
-        x: incomePoints[i]!,
-        y: result.healthInsurance + (result.householdNHIPremiumPaidByTaxpayer ?? 0),
-        breakdown,
-      })),
+      data: makeBarPoints(
+        result => result.healthInsurance + (result.householdNHIPremiumPaidByTaxpayer ?? 0),
+      ),
       borderColor: capBorderColor,
       backgroundColor: 'rgba(255, 140, 0, 0.7)',
       borderWidth: resultsAndCaps.map(({ caps }) => (caps.healthInsuranceCapped ? 2 : 0)),
@@ -279,11 +297,7 @@ export const generateChartData = (
     },
     {
       label: 'Pension',
-      data: resultsAndCaps.map(({ result, breakdown }, i) => ({
-        x: incomePoints[i]!,
-        y: result.pensionPayments + (result.familyNationalPension ?? 0),
-        breakdown,
-      })),
+      data: makeBarPoints(result => result.pensionPayments + (result.familyNationalPension ?? 0)),
       borderColor: capBorderColor,
       backgroundColor: 'rgba(138, 43, 226, 0.7)',
       borderWidth: resultsAndCaps.map(({ caps }) =>
@@ -300,11 +314,7 @@ export const generateChartData = (
       ? [
           {
             label: 'Employment Insurance',
-            data: resultsAndCaps.map(({ result, breakdown }, i) => ({
-              x: incomePoints[i]!,
-              y: result.employmentInsurance ?? 0,
-              breakdown,
-            })),
+            data: makeBarPoints(result => result.employmentInsurance ?? 0),
             backgroundColor: 'rgba(255, 20, 147, 0.7)',
             yAxisID: 'y',
             type: 'bar' as const,
@@ -317,11 +327,7 @@ export const generateChartData = (
       ? [
           {
             label: 'Long-term Care Insurance',
-            data: resultsAndCaps.map(({ result, breakdown }, i) => ({
-              x: incomePoints[i]!,
-              y: result.longTermCareCategory1Premium ?? 0,
-              breakdown,
-            })),
+            data: makeBarPoints(result => result.longTermCareCategory1Premium ?? 0),
             backgroundColor: 'rgba(0, 139, 139, 0.7)',
             yAxisID: 'y',
             type: 'bar' as const,
@@ -334,11 +340,7 @@ export const generateChartData = (
   const datasets = [
     {
       label: 'Take-Home Pay',
-      data: resultsAndCaps.map(({ result, breakdown }, i) => ({
-        x: incomePoints[i]!,
-        y: result.takeHomeIncome,
-        breakdown,
-      })),
+      data: makeBarPoints(result => result.takeHomeIncome),
       backgroundColor: 'rgba(34, 139, 34, 0.7)',
       yAxisID: 'y',
       type: 'bar' as const,
@@ -349,11 +351,7 @@ export const generateChartData = (
     // is the take-home pay of the summary tab.
     {
       label: 'Income Tax',
-      data: resultsAndCaps.map(({ result, breakdown }, i) => ({
-        x: incomePoints[i]!,
-        y: incomeTaxPaid(result),
-        breakdown,
-      })),
+      data: makeBarPoints(incomeTaxPaid),
       backgroundColor: 'rgba(220, 20, 60, 0.7)',
       yAxisID: 'y',
       type: 'bar' as const,
@@ -361,11 +359,7 @@ export const generateChartData = (
     },
     {
       label: 'Residence Tax',
-      data: resultsAndCaps.map(({ result, breakdown }, i) => ({
-        x: incomePoints[i]!,
-        y: residenceTaxPaid(result),
-        breakdown,
-      })),
+      data: makeBarPoints(residenceTaxPaid),
       backgroundColor: 'rgba(30, 144, 255, 0.7)',
       yAxisID: 'y',
       type: 'bar' as const,
@@ -457,9 +451,7 @@ export const getChartOptions = (
           },
           footer: function (tooltipItems: TooltipItem<'bar' | 'line'>[]) {
             const item = tooltipItems[0];
-            const raw = item?.raw as
-              | { breakdown?: { label: string; amount: number }[] }
-              | undefined;
+            const raw = item?.raw as ChartBarPoint | undefined;
 
             if (raw?.breakdown && raw.breakdown.length > 0) {
               return (

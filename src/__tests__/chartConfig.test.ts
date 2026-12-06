@@ -11,6 +11,7 @@ import {
   heldIncomeInSweep,
   getChartOptions,
   scaleIncomeStreamsToIncome,
+  type ChartBarPoint,
 } from '../utils/chartConfig';
 import { calculateTaxes } from '../utils/taxCalculations';
 import { makeDependent, makeSpouse } from './fixtures/dependents';
@@ -641,5 +642,32 @@ describe('getChartOptions animation', () => {
 
   it('turns every animation off when animate is false', () => {
     expect(getChartOptions(range, 3_000_000, 4_000_000, true, false).animation).toBe(false);
+  });
+});
+
+describe('generateChartData precomputed bar point caps', () => {
+  it('attaches pension and health insurance cap status to bar data points across the sweep', () => {
+    const { datasets } = generateChartData(
+      { min: 3_000_000, max: 20_000_000 },
+      { ...context, ageRange: 'age20to39' },
+    );
+    const takeHomePoints = datasets.find(d => d.label === 'Take-Home Pay')!.data as ChartBarPoint[];
+
+    const uncapped = takeHomePoints.find(p => p.x === 3_000_000)!;
+    const pensionOnly = takeHomePoints.find(p => p.x === 10_000_000)!;
+    const bothCapped = takeHomePoints.find(p => p.x === 20_000_000)!;
+
+    expect(uncapped.caps).toMatchObject({
+      pensionCapped: false,
+      healthInsuranceCapped: false,
+    });
+    expect(pensionOnly.caps).toMatchObject({
+      pensionCapped: true,
+      healthInsuranceCapped: false,
+    });
+    expect(bothCapped.caps).toMatchObject({
+      pensionCapped: true,
+      healthInsuranceCapped: true,
+    });
   });
 });

@@ -45,10 +45,8 @@ import {
   getCommutingAllowanceAnnualAmount,
   totalAnnualIncomeFromStreams,
 } from '../../../utils/incomeStreams';
-import {
-  calculateRealEstateAndBusinessAllocation,
-  calculateTaxes,
-} from '../../../utils/taxCalculations';
+import { isMinimumTaxApplicable } from '../../../utils/reportingPlanner';
+import { calculateRealEstateAndBusinessAllocation } from '../../../utils/taxCalculations';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import type { DialogTransitionSlotProps } from '../../ui/ModalLoadingDialog';
 import { DetailedTooltip } from '../../ui/Tooltips';
@@ -230,22 +228,19 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
 
   const totalIncome = totalAnnualIncomeFromStreams(streams);
 
-  const minimumTaxApplies = useMemo(() => {
-    return open && calculationInputs
-      ? calculateTaxes(calculationInputs).highIncomeMinimumTax !== undefined
-      : false;
-  }, [open, calculationInputs]);
+  const minimumTaxApplies = useMemo(
+    () => (open && calculationInputs ? isMinimumTaxApplicable(calculationInputs) : false),
+    [open, calculationInputs],
+  );
 
   const checkMinimumTax = useCallback(
     (draftStream: IncomeStream, excludeId?: string) => {
       if (!calculationInputs) return false;
       const baseStreams = streams.filter(s => s.id !== excludeId);
-      return (
-        calculateTaxes({
-          ...calculationInputs,
-          incomeStreams: [...baseStreams, draftStream],
-        }).highIncomeMinimumTax !== undefined
-      );
+      return isMinimumTaxApplicable({
+        ...calculationInputs,
+        incomeStreams: [...baseStreams, draftStream],
+      });
     },
     [calculationInputs, streams],
   );

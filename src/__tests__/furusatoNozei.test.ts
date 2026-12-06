@@ -226,7 +226,7 @@ describe('calculateFurusatoTemporaryIncome', () => {
 
 describe('taxCalculations Furusato Nozei temporary income integration', () => {
   it('leaves furusatoNozei.temporaryIncomeEffect undefined for typical incomes', () => {
-    const results = calculateTaxes(baseInputs);
+    const results = calculateTaxes(baseInputs, { furusato: 'full' });
 
     expect(results.furusatoNozei.temporaryIncomeEffect).toBeUndefined();
   });
@@ -239,7 +239,7 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       ],
     };
 
-    const results = calculateTaxes(highInputs);
+    const results = calculateTaxes(highInputs, { furusato: 'full' });
     const limit = results.furusatoNozei.limit;
     const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...highInputs, furusatoDonation: limit });
@@ -281,7 +281,7 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       ],
     };
 
-    const baseline = calculateTaxes(bracketShiftInputs);
+    const baseline = calculateTaxes(bracketShiftInputs, { furusato: 'full' });
     const limit = baseline.furusatoNozei.limit;
     const benefit = calculateFurusatoTemporaryIncome(limit);
     const joint = calculateTaxes({
@@ -325,8 +325,8 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       ],
     };
 
-    const straddling = calculateTaxes(straddlingInputs);
-    const above = calculateTaxes(aboveThresholdInputs);
+    const straddling = calculateTaxes(straddlingInputs, { furusato: 'full' });
+    const above = calculateTaxes(aboveThresholdInputs, { furusato: 'full' });
 
     for (const [inputs, results, priorAmount] of [
       [straddlingInputs, straddling, 490_000],
@@ -382,7 +382,7 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       ],
     };
 
-    const results = calculateTaxes(highInputs);
+    const results = calculateTaxes(highInputs, { furusato: 'full' });
 
     expect(results.furusatoNozei.giftTemporaryIncome.priorTemporaryIncome).toBe(-300_000);
     expect(results.furusatoNozei.giftTemporaryIncome.netTemporaryIncome).toBe(0);
@@ -400,7 +400,7 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
     };
 
-    const baseline = calculateTaxes(nhiInputs);
+    const baseline = calculateTaxes(nhiInputs, { furusato: 'full' });
     const limit = baseline.furusatoNozei.limit;
     const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...nhiInputs, furusatoDonation: limit });
@@ -451,7 +451,7 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       healthInsuranceProvider: LATTER_STAGE_ELDERLY_ID,
     };
 
-    const baseline = calculateTaxes(elderlyInputs);
+    const baseline = calculateTaxes(elderlyInputs, { furusato: 'full' });
     const limit = baseline.furusatoNozei.limit;
     const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...elderlyInputs, furusatoDonation: limit });
@@ -501,7 +501,7 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       healthInsuranceProvider: DEPENDENT_COVERAGE_ID,
     };
 
-    const baseline = calculateTaxes(ltcCliffInputs);
+    const baseline = calculateTaxes(ltcCliffInputs, { furusato: 'full' });
     const limit = baseline.furusatoNozei.limit;
     const benefit = calculateFurusatoTemporaryIncome(limit);
     const joint = calculateTaxes({
@@ -552,7 +552,7 @@ describe('taxCalculations Furusato Nozei temporary income integration', () => {
       manualSocialInsuranceAmount: 0,
     };
 
-    const results = calculateTaxes(minTaxInputs);
+    const results = calculateTaxes(minTaxInputs, { furusato: 'full' });
     const limit = results.furusatoNozei.limit;
     const benefit = calculateFurusatoTemporaryIncome(limit);
     const withDonationOnly = calculateTaxes({ ...minTaxInputs, furusatoDonation: limit });
@@ -811,7 +811,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
   };
 
   it('matches default calculateTaxes furusatoNozei when no custom plan overrides are provided', () => {
-    const baseline = calculateTaxes(salary5MInputs);
+    const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
     const simulated = simulateFurusatoNozei(salary5MInputs);
 
     expect(simulated).toEqual(baseline.furusatoNozei);
@@ -872,7 +872,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
   });
 
   it('clamps deductions at both 30% residence ceiling and 40% national ceiling for very large donations', () => {
-    const baseline = calculateTaxes(salary5MInputs);
+    const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
     const hugeDonation = 3_000_000;
     const simulated = simulateFurusatoNozei(salary5MInputs, { donationAmount: hugeDonation });
 
@@ -889,7 +889,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
   });
 
   it('handles ¥0 donation with custom giftEconomicBenefit above ¥500,000 (prior-year delivery) without recursion', () => {
-    const baseline = calculateTaxes(salary5MInputs);
+    const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
     const withTempOnly = calculateTaxes({
       ...salary5MInputs,
       incomeStreams: [
@@ -945,7 +945,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
   it('preserves exact telescoping out-of-pocket identity for custom donation and custom gift benefit', () => {
     const customDonation = 120_000;
     const customGiftBenefit = 700_000;
-    const baseline = calculateTaxes(salary5MInputs);
+    const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
     const simulated = simulateFurusatoNozei(salary5MInputs, {
       donationAmount: customDonation,
       giftEconomicBenefit: customGiftBenefit,

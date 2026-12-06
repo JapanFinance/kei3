@@ -9,7 +9,7 @@ import TakeHomeResultsDisplay from '../components/TakeHomeCalculator/TakeHomeRes
 import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../data/furusatoNozei';
 import { theme } from '../theme';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
-import type { TakeHomeInputs, TakeHomeResults } from '../types/tax';
+import type { TakeHomeInputs, TakeHomeResultsWithFurusato } from '../types/tax';
 import { DEFAULT_INCOME_YEAR, EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import { formatJPY } from '../utils/formatters';
 import { calculateTaxes } from '../utils/taxCalculations';
@@ -30,7 +30,7 @@ const baseInputs: TakeHomeInputs = {
 
 describe('TakeHomeResults Furusato tab warning icon', () => {
   it('does not render warning icon in Furusato tab label when out-of-pocket cost is nominal', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 60_000,
         incomeTaxReduction: 5_800,
@@ -48,7 +48,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
   });
 
   it('renders orange warning icon in Furusato tab label when out-of-pocket cost is high', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 60_000,
         incomeTaxReduction: 0,
@@ -69,7 +69,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
   });
 
   it('does not render warning icon in Furusato tab label when taxable temporary income causes zero additional cost', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 2_200_000,
         incomeTaxReduction: 1_009_900,
@@ -89,7 +89,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
   });
 
   it('renders orange warning icon in Furusato tab label when temporary income adds cost within ¥2,200 margin', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 1_554_000,
         incomeTaxReduction: 633_000,
@@ -111,7 +111,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
   });
 
   it('combines warning title when temporary income effect or donation cost raises out-of-pocket cost', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 2_200_000,
         incomeTaxReduction: 1_009_900,
@@ -139,7 +139,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
   });
 
   it('uses tax-return-specific warning title when One-Stop avoids high out-of-pocket cost', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 98_000,
         incomeTaxReduction: 9_800,
@@ -168,7 +168,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
   });
 
   it('uses standard high out-of-pocket warning title when One-Stop cost is also elevated', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 50_000,
         incomeTaxReduction: 0,
@@ -197,7 +197,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
   });
 
   it('uses One-Stop-specific warning title when One-Stop cost is elevated while Tax Return is nominal', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 50_000,
         incomeTaxReduction: 8_000,
@@ -226,7 +226,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
   });
 
   it('persists custom Furusato donation across tab switches, updates tab warning badge, and leaves Summary unchanged', () => {
-    const results = calculateTaxes(baseInputs);
+    const results = calculateTaxes(baseInputs, { furusato: 'full' });
 
     render(
       <ThemeProvider theme={theme}>

@@ -7,7 +7,7 @@ import {
   type IncomeStream,
   type ReportedDividendsTaxation,
   type TakeHomeInputs,
-  type TakeHomeResults,
+  type TakeHomeResultsWithFurusatoLimit,
   type WithholdingAccountIncomeStream,
 } from '../types/tax';
 import { formatJPY } from './formatters';
@@ -399,12 +399,12 @@ const planMatchesCurrent = (
 ): boolean => samePlan(units, plan, currentPlan(inputs));
 
 /** The comparison figures for one engine result — see {@link PlanFigures}. */
-const figuresOf = (results: TakeHomeResults): PlanFigures => ({
+const figuresOf = (results: TakeHomeResultsWithFurusatoLimit): PlanFigures => ({
   kept: results.takeHomeIncome,
   incomeTax: incomeTaxPaid(results),
   residenceTax: residenceTaxPaid(results),
   socialInsurance: totalSocialInsurancePaid(results),
-  furusatoNozeiLimit: results.furusatoNozei.limit,
+  furusatoNozeiLimit: results.furusatoLimit,
   totalIncome: results.totalNetIncome,
 });
 
@@ -416,11 +416,14 @@ const figuresOf = (results: TakeHomeResults): PlanFigures => ({
  */
 export const evaluatePlan = (inputs: TakeHomeInputs, plan: ReportingPlan): EvaluatedPlan => {
   const streams = plan.streams.map(withRequiredReporting);
-  const results = calculateTaxes({
-    ...inputs,
-    incomeStreams: streams,
-    reportedDividendsTaxation: plan.election,
-  });
+  const results = calculateTaxes(
+    {
+      ...inputs,
+      incomeStreams: streams,
+      reportedDividendsTaxation: plan.election,
+    },
+    { furusato: 'limitOnly' },
+  );
   return { streams, election: plan.election, figures: figuresOf(results) };
 };
 

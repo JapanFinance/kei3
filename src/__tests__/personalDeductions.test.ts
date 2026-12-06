@@ -292,11 +292,14 @@ describe('personal deductions in the full calculation', () => {
   });
 
   it('subtracts the deduction from both taxable incomes and raises the 調整控除 difference', () => {
-    const base = calculateTaxes(baseInputs);
-    const withDisability = calculateTaxes({
-      ...baseInputs,
-      personalCircumstances: circumstances({ disability: 'special' }),
-    });
+    const base = calculateTaxes(baseInputs, { furusato: 'limitOnly' });
+    const withDisability = calculateTaxes(
+      {
+        ...baseInputs,
+        personalCircumstances: circumstances({ disability: 'special' }),
+      },
+      { furusato: 'limitOnly' },
+    );
 
     expect(withDisability.personalDeductions!.national).toBe(400_000);
     expect(
@@ -315,7 +318,7 @@ describe('personal deductions in the full calculation', () => {
       base.residenceTax.totalResidenceTax,
     );
     // The lower 所得割 carries into the furusato nozei limit.
-    expect(withDisability.furusatoNozei.limit).toBeLessThan(base.furusatoNozei.limit);
+    expect(withDisability.furusatoLimit).toBeLessThan(base.furusatoLimit);
   });
 
   it('gives a single mother and a single father the same deduction but different 調整控除', () => {
@@ -367,31 +370,40 @@ describe('personal deductions in the full calculation', () => {
       { type: 'salary' as const, amount: 2_090_000, frequency: 'annual' as const, id: 's1' },
     ];
     const withoutStatus = calculateTaxes({ ...baseInputs, incomeStreams: streams });
-    const withStatus = calculateTaxes({
-      ...baseInputs,
-      incomeStreams: streams,
-      personalCircumstances: circumstances({ disability: 'regular' }),
-    });
+    const withStatus = calculateTaxes(
+      {
+        ...baseInputs,
+        incomeStreams: streams,
+        personalCircumstances: circumstances({ disability: 'regular' }),
+      },
+      { furusato: 'limitOnly' },
+    );
 
     expect(withoutStatus.totalNetIncome).toBe(1_350_000);
     expect(withoutStatus.residenceTax.totalResidenceTax).toBeGreaterThan(0);
     expect(withStatus.residenceTax.totalResidenceTax).toBe(0);
     expect(withStatus.residenceTax.nonTaxableStatus).toBe('disability');
-    expect(withStatus.furusatoNozei.limit).toBe(0);
+    expect(withStatus.furusatoLimit).toBe(0);
   });
 
   it('keeps the personal deduction in the post-home-loan-credit residence tax', () => {
     // A credit large enough to spill over to residence tax makes calculateTaxes call
     // calculateResidenceTax a second time; the status must reach that call too.
-    const withCredit = calculateTaxes({
-      ...baseInputs,
-      homeLoanTaxCredit: { creditAmount: 800_000, moveInYear: 2024 },
-    });
-    const withBoth = calculateTaxes({
-      ...baseInputs,
-      homeLoanTaxCredit: { creditAmount: 800_000, moveInYear: 2024 },
-      personalCircumstances: circumstances({ disability: 'special' }),
-    });
+    const withCredit = calculateTaxes(
+      {
+        ...baseInputs,
+        homeLoanTaxCredit: { creditAmount: 800_000, moveInYear: 2024 },
+      },
+      { furusato: 'limitOnly' },
+    );
+    const withBoth = calculateTaxes(
+      {
+        ...baseInputs,
+        homeLoanTaxCredit: { creditAmount: 800_000, moveInYear: 2024 },
+        personalCircumstances: circumstances({ disability: 'special' }),
+      },
+      { furusato: 'limitOnly' },
+    );
 
     expect(withCredit.homeLoanTaxCredit!.appliedToResidenceTax).toBeGreaterThan(0);
     expect(withBoth.homeLoanTaxCredit!.appliedToResidenceTax).toBeGreaterThan(0);
@@ -406,7 +418,7 @@ describe('personal deductions in the full calculation', () => {
       withCredit.residenceTax.personalDeductionDifference + 100_000,
     );
     // The pre-credit leg feeds the furusato cap, so the status must lower it as well.
-    expect(withBoth.furusatoNozei.limit).toBeLessThan(withCredit.furusatoNozei.limit);
+    expect(withBoth.furusatoLimit).toBeLessThan(withCredit.furusatoLimit);
   });
 
   it('tests the 寡婦/ひとり親 ceiling against 合計所得金額, not gross income', () => {

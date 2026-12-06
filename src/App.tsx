@@ -93,7 +93,10 @@ function App() {
   // render skips both. memo compares props by identity, so passing either one an
   // object or function created during render would make it render every time.
   const deferredInputs = useDeferredValue(inputs);
-  const results = useMemo(() => calculateTaxes(deferredInputs), [deferredInputs]);
+  const results = useMemo(
+    () => calculateTaxes(deferredInputs, { furusato: 'full' }),
+    [deferredInputs],
+  );
 
   return (
     <Box
@@ -183,32 +186,7 @@ function App() {
             />
           }
         >
-          <TakeHomeChart
-            currentIncome={deferredInputs.annualIncome}
-            incomeYear={deferredInputs.incomeYear}
-            ageRange={deferredInputs.ageRange}
-            longTermCareCategory1ManualEntry={deferredInputs.longTermCareCategory1ManualEntry}
-            longTermCareCategory1Premium={deferredInputs.longTermCareCategory1Premium}
-            healthInsuranceProvider={deferredInputs.healthInsuranceProvider}
-            nationalPensionExemption={deferredInputs.nationalPensionExemption}
-            region={deferredInputs.region}
-            dcPlanContributions={deferredInputs.dcPlanContributions}
-            dependents={deferredInputs.dependents}
-            customEHIRates={deferredInputs.customEHIRates}
-            manualSocialInsuranceEntry={deferredInputs.manualSocialInsuranceEntry}
-            manualSocialInsuranceAmount={deferredInputs.manualSocialInsuranceAmount}
-            incomeStreams={deferredInputs.incomeStreams}
-            reportedDividendsTaxation={deferredInputs.reportedDividendsTaxation}
-            blueFilerDeduction={deferredInputs.blueFilerDeduction}
-            lifeInsurance={deferredInputs.lifeInsurance}
-            earthquakeInsurance={deferredInputs.earthquakeInsurance}
-            medicalExpenses={deferredInputs.medicalExpenses}
-            personalCircumstances={deferredInputs.personalCircumstances}
-            homeLoanTaxCredit={deferredInputs.homeLoanTaxCredit}
-            foreignTaxCredit={deferredInputs.foreignTaxCredit}
-            nhiPaymentAttribution={deferredInputs.nhiPaymentAttribution}
-            nhiHouseholdRegion={deferredInputs.nhiHouseholdRegion}
-          />
+          <TakeHomeChart inputs={deferredInputs} />
         </Suspense>
 
         <Box

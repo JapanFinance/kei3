@@ -5,7 +5,7 @@ import type { DependentIncome } from '../../types/dependents';
 import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../../types/healthInsurance';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS, type TakeHomeInputs } from '../../types/tax';
 import { scaleIncomeStreamsToIncome } from '../../utils/chartConfig';
-import { calculateTaxes } from '../../utils/taxCalculations';
+import { calculateTaxes, type CalculateTaxesOptions } from '../../utils/taxCalculations';
 import type { EngineScenarioName } from './engineScenarioNames';
 
 const NO_INCOME: DependentIncome = {
@@ -107,8 +107,11 @@ export const ENGINE_SCENARIOS = {
  * income. Callers use the sum, so that the JavaScript compiler cannot remove the calls as
  * unused.
  */
-export const runScenario = (inputs: readonly TakeHomeInputs[]): number => {
+export const runScenario = (
+  inputs: readonly TakeHomeInputs[],
+  options: CalculateTaxesOptions = { furusato: 'full' },
+): number => {
   let takeHome = 0;
-  for (const input of inputs) takeHome += calculateTaxes(input).takeHomeIncome;
+  for (const input of inputs) takeHome += calculateTaxes(input, options).takeHomeIncome;
   return takeHome;
 };
