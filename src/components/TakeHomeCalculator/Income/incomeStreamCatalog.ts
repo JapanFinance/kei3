@@ -149,8 +149,7 @@ export const INCOME_STREAM_CATALOG: Record<IncomeStreamType, IncomeStreamTypeInf
     category: 'miscellaneous',
     chipLabel: 'TEMPORARY',
     amountLabel: 'Gross Receipts (総収入金額)',
-    amountHelperText:
-      'Total payout or economic value received (e.g. lump-sum insurance maturity or cancellation payout, prizes, sweepstakes).',
+    amountHelperText: 'Total payout or value received before expenses.',
   },
   publicPension: {
     label: 'Public Pension',

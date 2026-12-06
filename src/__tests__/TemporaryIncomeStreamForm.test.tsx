@@ -20,6 +20,7 @@ describe('TemporaryIncomeStreamForm', () => {
     render(<TemporaryIncomeStreamForm onSave={mockOnSave} onCancel={mockOnCancel} />);
 
     expect(screen.getByRole('heading', { name: 'Add Temporary' })).toBeInTheDocument();
+    expect(screen.getByText(/Non-recurring income/)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /gross receipts/i })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: /direct expenses/i })).toBeInTheDocument();
     expect(screen.getByText(/¥500,000 annual special deduction/)).toBeInTheDocument();

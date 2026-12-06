@@ -52,6 +52,12 @@ export const TemporaryIncomeStreamForm: React.FC<StreamTypeFormProps<'temporary'
       onCancel={onCancel}
     >
       <Stack spacing={2}>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          Non-recurring income that is not payment for work, ongoing business, or asset sales — such
+          as lump-sum life insurance maturity or cancellation payouts, prizes, sweepstakes, or
+          gambling winnings.
+        </Typography>
+
         <SpinnerNumberField
           inputProps={{ autoFocus: true }}
           label={info.amountLabel}
@@ -71,7 +77,7 @@ export const TemporaryIncomeStreamForm: React.FC<StreamTypeFormProps<'temporary'
           error={!!validationError}
           helperText={
             validationError ??
-            'Costs directly required to obtain the income (e.g. total premiums paid on a matured or cancelled policy; ¥0 for prizes or gifts).'
+            'Costs directly required to obtain the payout (e.g. premiums paid on a policy; ¥0 for prizes or gifts).'
           }
         />
 
