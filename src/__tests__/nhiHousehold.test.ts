@@ -39,6 +39,7 @@ describe('resolveDependentNHIEnrollment', () => {
       isSameHousehold: false,
       healthInsurance: 'nhi',
     };
+
     expect(resolveDependentNHIEnrollment(nonCohabiting, true)).toBe(false);
     expect(resolveDependentNHIEnrollment(nonCohabiting, false)).toBe(false);
   });
@@ -49,6 +50,7 @@ describe('resolveDependentNHIEnrollment', () => {
       ageRange: '75plus',
       healthInsurance: 'nhi',
     };
+
     expect(resolveDependentNHIEnrollment(elderlyDep, true)).toBe(false);
   });
 
@@ -57,6 +59,7 @@ describe('resolveDependentNHIEnrollment', () => {
       ...baseDependent,
       healthInsurance: 'nhi',
     };
+
     expect(resolveDependentNHIEnrollment(nhiDep, false)).toBe(true);
     expect(resolveDependentNHIEnrollment(nhiDep, true)).toBe(true);
   });
@@ -66,6 +69,7 @@ describe('resolveDependentNHIEnrollment', () => {
       ...baseDependent,
       healthInsurance: 'non_nhi',
     };
+
     expect(resolveDependentNHIEnrollment(otherDep, true)).toBe(false);
   });
 
@@ -74,6 +78,7 @@ describe('resolveDependentNHIEnrollment', () => {
       ...baseDependent,
       healthInsurance: 'auto',
     };
+
     expect(resolveDependentNHIEnrollment(autoDep, true)).toBe(true);
     expect(resolveDependentNHIEnrollment(autoDep, false)).toBe(false);
   });
@@ -250,7 +255,9 @@ describe('composeNHIHousehold', () => {
     expect(composition.isDeemedHead).toBe(true);
     expect(composition.insuredCount).toBe(1); // Only spouse is on NHI
     expect(composition.reductionTestGroup).toHaveLength(2); // 75+ deemed head included in reduction test
+
     const spouseMember = composition.members.find(m => m.id === 'spouse')!;
+
     expect(composition.calculationBase).toBe(spouseMember.calculationBase);
   });
 
@@ -419,6 +426,7 @@ describe('composeNHIHousehold', () => {
     });
 
     const spouseMember = composition.members.find(m => m.id === 'elderly-spouse')!;
+
     expect(spouseMember.isElderly65Plus).toBe(true);
     expect(spouseMember.elderlyPensionSpecialDeduction).toBe(
       NHI_ELDERLY_PENSION_REDUCTION_SPECIAL_DEDUCTION,
@@ -475,6 +483,7 @@ describe('composeNHIHousehold', () => {
     });
 
     const spouseMember = composition.members.find(m => m.id === 'spouse-under65')!;
+
     expect(spouseMember.isElderly65Plus).toBe(false);
     expect(spouseMember.elderlyPensionSpecialDeduction).toBe(0);
     // Taxpayer (1,000,000) + spouse (850,000 - 0) = 1,850,000
@@ -486,6 +495,7 @@ describe('composeNHIHousehold', () => {
       2026,
       3,
     ).salaryEarnerGrossThreshold;
+
     expect(fy2026Threshold).toBe(650_000);
 
     const earnerSpouse: Dependent = makeSpouse({
@@ -549,6 +559,7 @@ describe('composeNHIHousehold', () => {
       dependents: [boundarySpouse],
       incomeYear: 2026,
     });
+
     expect(boundaryComposition.salaryEarnersCounts).toEqual({ prevFY: 2, currFY: 1 });
   });
 
@@ -637,8 +648,11 @@ describe('composeNHIHousehold', () => {
     expect(composition.ltcCalculationBase).toBe(740_000);
 
     const childMember = composition.members.find(m => m.id === 'child')!;
+
     expect(childMember.calculationBase).toBe(0);
+
     const spouseMember = composition.members.find(m => m.id === 'spouse')!;
+
     expect(spouseMember.calculationBase).toBe(170_000);
     expect(composition.taxpayerMember.calculationBase).toBe(570_000);
   });
@@ -762,6 +776,7 @@ describe('countNHISalaryEarners', () => {
         elderlyPensionSpecialDeduction: 0,
       },
     ];
+
     expect(countNHISalaryEarners(members, threshold)).toBe(1);
   });
 
@@ -780,6 +795,7 @@ describe('countNHISalaryEarners', () => {
         elderlyPensionSpecialDeduction: 150_000,
       },
     ];
+
     expect(countNHISalaryEarners(members, threshold)).toBe(1);
   });
 
@@ -791,6 +807,7 @@ describe('countNHISalaryEarners', () => {
         elderlyPensionSpecialDeduction: 150_000,
       },
     ];
+
     expect(countNHISalaryEarners(members, threshold)).toBe(1);
   });
 

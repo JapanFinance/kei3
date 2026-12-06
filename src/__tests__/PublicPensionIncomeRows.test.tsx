@@ -80,9 +80,11 @@ describe.each(tabs)('%s public pension income rows', (_name, Tab) => {
     render(<Tab results={pensionResults()} inputs={makeInputs([pensionStream])} />);
 
     expect(screen.getByText('Net Public Pension Income')).toBeInTheDocument();
+
     const tooltip = screen
       .getAllByTestId('detail-info-tooltip-content')
       .find(el => el.dataset.title === 'Public Pension Income Details');
+
     expect(tooltip).toBeDefined();
     expect(within(tooltip!).getByText('¥2,400,000')).toBeInTheDocument();
     expect(within(tooltip!).getByText('-¥1,100,000')).toBeInTheDocument();

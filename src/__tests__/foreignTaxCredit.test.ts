@@ -45,6 +45,7 @@ describe('calculateForeignTaxCredit', () => {
   it('credits foreign tax within the income tax limit against income tax alone', () => {
     // F 10,000 ≤ L 10,029.
     const result = calculateForeignTaxCredit(ntaExample(10_000));
+
     expect(result?.credit).toEqual({
       incomeTax: 10_000,
       reconstructionSurtax: 0,
@@ -57,6 +58,7 @@ describe('calculateForeignTaxCredit', () => {
   it('credits what the income tax limit leaves against the reconstruction surtax', () => {
     // L 10,029 < F 10,100 ≤ L + L_R 10,239: the other 71 comes off the surtax.
     const result = calculateForeignTaxCredit(ntaExample(10_100));
+
     expect(result?.credit).toEqual({
       incomeTax: 10_029,
       reconstructionSurtax: 71,
@@ -70,6 +72,7 @@ describe('calculateForeignTaxCredit', () => {
     // F 11,239 = 10,029 + 210 + 1,000: the 1,000 left is under the 1,203 prefectural limit, so
     // nothing reaches the municipal side.
     const result = calculateForeignTaxCredit(ntaExample(11_239));
+
     expect(result?.credit).toEqual({
       incomeTax: 10_029,
       reconstructionSurtax: 210,
@@ -86,6 +89,7 @@ describe('calculateForeignTaxCredit', () => {
       ...ntaExample(28_000),
       foreignSourceIncome: 6_000_000,
     });
+
     expect(result?.foreignSourceIncome).toBe(6_000_000);
     expect(result?.adjustedForeignSourceIncome).toBe(5_606_000);
     expect(result?.limit).toEqual({
@@ -104,6 +108,7 @@ describe('calculateForeignTaxCredit', () => {
   ])('has no limit and credits nothing with %s', (_name, override) => {
     const result = calculateForeignTaxCredit({ ...ntaExample(28_000), ...override });
     const zero = { incomeTax: 0, reconstructionSurtax: 0, prefecture: 0, city: 0 };
+
     expect(result?.limit).toEqual(zero);
     expect(result?.credit).toEqual(zero);
     expect(result?.statutoryExcess).toBe(28_000);
@@ -132,6 +137,7 @@ describe('calculateForeignTaxCredit', () => {
       foreignSourceIncome: 225_585_093,
       foreignTax: 200_000_000,
     });
+
     expect(result?.limit).toEqual({
       incomeTax: 96_717_250,
       reconstructionSurtax: 2_031_062,

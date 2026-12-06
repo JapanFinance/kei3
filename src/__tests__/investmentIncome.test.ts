@@ -47,18 +47,21 @@ describe('calculateWithheldInvestmentTax', () => {
   // 措法8条の4①・37条の11①: 15% national + 2.1% surtax = 15.315%; 地方税法71条の28・71条の49: 5%.
   it('withholds 15.315% national and 5% residence on the listed base', () => {
     const result = calculateWithheldInvestmentTax({ listed: 1_200_000, interest: 0 }, 2026);
+
     // 1,200,000 * 0.15315 = 183,780; 1,200,000 * 0.05 = 60,000
     expect(result).toEqual({ national: 183_780, residence: 60_000, total: 243_780 });
   });
 
   it('withholds deposit interest independently of the listed base', () => {
     const result = calculateWithheldInvestmentTax({ listed: 0, interest: 100_000 }, 2026);
+
     // 100,000 * 0.15315 = 15,315; 100,000 * 0.05 = 5,000
     expect(result).toEqual({ national: 15_315, residence: 5_000, total: 20_315 });
   });
 
   it('sums both categories when both are present', () => {
     const result = calculateWithheldInvestmentTax({ listed: 1_200_000, interest: 100_000 }, 2026);
+
     expect(result.national).toBe(183_780 + 15_315);
     expect(result.residence).toBe(60_000 + 5_000);
     expect(result.total).toBe(183_780 + 15_315 + 60_000 + 5_000);
@@ -67,12 +70,14 @@ describe('calculateWithheldInvestmentTax', () => {
   it('truncates to the whole yen (floors, never rounds)', () => {
     // 1,234,567 * 0.15315 = 189,073.936..., * 0.05 = 61,728.35
     const result = calculateWithheldInvestmentTax({ listed: 1_234_567, interest: 0 }, 2026);
+
     expect(result.national).toBe(189_073);
     expect(result.residence).toBe(61_728);
   });
 
   it('is all zero for all-zero bases', () => {
     const result = calculateWithheldInvestmentTax({ listed: 0, interest: 0 }, 2026);
+
     expect(result).toEqual({ national: 0, residence: 0, total: 0 });
   });
 });
@@ -138,6 +143,7 @@ describe('classifyReportedInvestmentIncome', () => {
       dividends: 500_000,
       qualifyingCapitalLosses: 0,
     });
+
     expect(result).toEqual({
       gross: { capitalGains: 1_000_000, dividends: 500_000 },
       lossOffsetAgainstDividends: 0,
@@ -153,6 +159,7 @@ describe('classifyReportedInvestmentIncome', () => {
       dividends: 500_000,
       qualifyingCapitalLosses: 300_000,
     });
+
     expect(result).toEqual({
       gross: { capitalGains: -300_000, dividends: 500_000 },
       lossOffsetAgainstDividends: 300_000,
@@ -168,6 +175,7 @@ describe('classifyReportedInvestmentIncome', () => {
       dividends: 500_000,
       qualifyingCapitalLosses: 800_000,
     });
+
     expect(result).toEqual({
       gross: { capitalGains: -800_000, dividends: 500_000 },
       lossOffsetAgainstDividends: 500_000,
@@ -183,6 +191,7 @@ describe('classifyReportedInvestmentIncome', () => {
       dividends: 500_000,
       qualifyingCapitalLosses: 0,
     });
+
     expect(result).toEqual({
       gross: { capitalGains: -500_000, dividends: 500_000 },
       lossOffsetAgainstDividends: 0,
@@ -198,6 +207,7 @@ describe('classifyReportedInvestmentIncome', () => {
       dividends: 400_000,
       qualifyingCapitalLosses: 200_000,
     });
+
     expect(result).toEqual({
       gross: { capitalGains: -600_000, dividends: 400_000 },
       lossOffsetAgainstDividends: 200_000,
@@ -214,6 +224,7 @@ describe('applyDeductionSpillover', () => {
       { aggregate: 5_000_000, dividends: 1_000_000, capitalGains: 2_000_000 },
       3_000_000,
     );
+
     expect(result).toEqual({
       aggregate: 2_000_000,
       dividends: 1_000_000,
@@ -226,6 +237,7 @@ describe('applyDeductionSpillover', () => {
       { aggregate: 2_000_000, dividends: 1_000_000, capitalGains: 2_000_000 },
       2_500_000,
     );
+
     expect(result).toEqual({
       aggregate: 0,
       dividends: 500_000,
@@ -238,6 +250,7 @@ describe('applyDeductionSpillover', () => {
       { aggregate: 1_000_000, dividends: 1_000_000, capitalGains: 2_000_000 },
       2_500_000,
     );
+
     expect(result).toEqual({
       aggregate: 0,
       dividends: 0,
@@ -250,6 +263,7 @@ describe('applyDeductionSpillover', () => {
       { aggregate: 1_000_000, dividends: 500_000, capitalGains: 500_000 },
       5_000_000,
     );
+
     expect(result).toEqual({
       aggregate: 0,
       dividends: 0,
@@ -259,6 +273,7 @@ describe('applyDeductionSpillover', () => {
 
   it('leaves classes unchanged when deductions is zero or negative', () => {
     const initial = { aggregate: 1_000_000, dividends: 500_000, capitalGains: 500_000 };
+
     expect(applyDeductionSpillover(initial, 0)).toEqual(initial);
     expect(applyDeductionSpillover(initial, -100_000)).toEqual(initial);
   });
@@ -270,6 +285,7 @@ describe('applyDeductionSpillover', () => {
       { aggregate: -1_000_000, dividends: 500_000, capitalGains: 1_000_000 },
       800_000,
     );
+
     expect(result).toEqual({
       aggregate: 0,
       dividends: 0,
@@ -282,6 +298,7 @@ describe('applyDeductionSpillover', () => {
       { aggregate: -500_000, dividends: 300_000, capitalGains: 400_000 },
       0,
     );
+
     expect(result).toEqual({
       aggregate: 0,
       dividends: 300_000,
@@ -311,6 +328,7 @@ describe('calculateSeparateNationalIncomeTaxBase', () => {
       { dividends: 1_000_000, capitalGains: 2_000_000 },
       2026,
     );
+
     expect(tax).toBe(450_000);
   });
 

@@ -32,6 +32,7 @@ describe('judgeLongTermCareCategory1Tier', () => {
   it('splits the 世帯全員非課税 tiers 1-3 on 年金収入等', () => {
     const judge = (grossPublicPensionIncome: number) =>
       judgeLongTermCareCategory1Tier(tierInputs({ grossPublicPensionIncome }), FY2026_TIERS);
+
     expect(judge(826_500)).toEqual({ tier: 1, multiplier: 0.285 });
     expect(judge(826_501)).toEqual({ tier: 2, multiplier: 0.485 });
     expect(judge(1_200_000)).toEqual({ tier: 2, multiplier: 0.485 });
@@ -44,6 +45,7 @@ describe('judgeLongTermCareCategory1Tier', () => {
         tierInputs({ grossPublicPensionIncome, householdHasOtherTaxableMember: true }),
         FY2026_TIERS,
       );
+
     expect(judge(826_500)).toEqual({ tier: 4, multiplier: 0.9 });
     expect(judge(826_501)).toEqual({ tier: 5, multiplier: 1.0 });
   });
@@ -62,6 +64,7 @@ describe('judgeLongTermCareCategory1Tier', () => {
       }),
       FY2026_TIERS,
     );
+
     expect(result.tier).toBe(2);
   });
 
@@ -76,6 +79,7 @@ describe('judgeLongTermCareCategory1Tier', () => {
       }),
       FY2026_TIERS,
     );
+
     expect(result.tier).toBe(3);
   });
 
@@ -85,6 +89,7 @@ describe('judgeLongTermCareCategory1Tier', () => {
         tierInputs({ totalNetIncome, taxpayerIsTaxable: true }),
         FY2026_TIERS,
       ).tier;
+
     expect(judge(0)).toBe(6);
     expect(judge(1_199_999)).toBe(6);
     expect(judge(1_200_000)).toBe(7);
@@ -107,6 +112,7 @@ describe('judgeLongTermCareCategory1Tier', () => {
         inputs,
         getLongTermCareCategory1ParamsForMonth('DEFAULT', year, 3).tiers,
       ).tier;
+
     expect(tierIn(2024)).toBe(2);
     expect(tierIn(2025)).toBe(2);
     expect(tierIn(2026)).toBe(1);
@@ -123,6 +129,7 @@ describe('estimateLongTermCareCategory1Premium', () => {
       2026,
       'Tokyo',
     );
+
     expect(result).toEqual({
       currentFiscalYear: { tier: 8, multiplier: 1.5, annualBase: 75_840, premium: 113_700 },
       baseScope: 'Tokyo',
@@ -137,6 +144,7 @@ describe('estimateLongTermCareCategory1Premium', () => {
     // Tokyo tier 1 for calendar 2027 (both fiscal years in the FY2026 parameters, no blend):
     // 75,840 × 0.285 = 21,614.4 → 21,600.
     const result = estimateLongTermCareCategory1Premium(tierInputs({}), 2027, 'Tokyo');
+
     expect(result.currentFiscalYear.tier).toBe(1);
     expect(result.total).toBe(21_600);
   });
@@ -152,6 +160,7 @@ describe('estimateLongTermCareCategory1Premium', () => {
       2026,
       'DEFAULT',
     );
+
     expect(result.previousFiscalYear).toEqual({
       tier: 2,
       multiplier: 0.485,
@@ -180,6 +189,7 @@ describe('estimateLongTermCareCategory1Premium', () => {
       2027,
       'DEFAULT',
     );
+
     expect(result).toEqual({
       currentFiscalYear: { tier: 5, multiplier: 1.0, annualBase: 74_700, premium: 74_700 },
       baseScope: 'national',
@@ -194,6 +204,7 @@ describe('estimateLongTermCareCategory1Premium', () => {
       2027,
       'Osaka',
     );
+
     expect(result.currentFiscalYear.tier).toBe(13);
     expect(result.total).toBe(215_500);
   });
@@ -204,6 +215,7 @@ describe('estimateLongTermCareCategory1Premium', () => {
     // so 74,700 × 0.285 = 21,289.5 → 21,200. A premium of zero comes only from a municipality's
     // own 減免 for 特別の理由 (法第142条), which is discretionary and not modeled.
     const result = estimateLongTermCareCategory1Premium(tierInputs({}), 2027, 'DEFAULT');
+
     expect(result.total).toBe(21_200);
   });
 });
@@ -260,6 +272,7 @@ describe('isResidenceTaxExempt', () => {
 
   it('applies the 135万円 status exemption', () => {
     const circumstances = { ...EMPTY_PERSONAL_CIRCUMSTANCES, disability: 'regular' as const };
+
     expect(isResidenceTaxExempt(1_350_000, 0, 'age65to69', circumstances)).toBe(true);
     expect(isResidenceTaxExempt(1_350_001, 0, 'age65to69', circumstances)).toBe(false);
   });
@@ -271,6 +284,7 @@ describe('countDependentsWithinEligibilityIncome', () => {
       spouse({}),
       otherDependent({ id: 'dep-2', income: withOtherNetIncome(5_000_000) }),
     ];
+
     expect(countDependentsWithinEligibilityIncome(dependents, 2026)).toBe(1);
   });
 });
@@ -288,6 +302,7 @@ describe('isDependentResidenceTaxable', () => {
   it('treats an under-16 dependent as a 未成年者 within the 135万円 limit', () => {
     const child = (otherNetIncome: number) =>
       otherDependent({ ageRange: '6to15', income: withOtherNetIncome(otherNetIncome) });
+
     expect(isDependentResidenceTaxable(child(1_350_000), 2026)).toBe(false);
     expect(isDependentResidenceTaxable(child(1_350_001), 2026)).toBe(true);
   });

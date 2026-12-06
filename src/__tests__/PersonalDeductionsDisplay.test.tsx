@@ -46,7 +46,9 @@ describe('TaxesTab personal deductions display', () => {
     render(<TaxesTab results={results} inputs={baseInputs} />);
 
     expect(screen.queryByText('Personal Deductions')).not.toBeInTheDocument();
+
     const rows = screen.getAllByText('Other Deductions');
+
     expect(rows).toHaveLength(2); // one per tax section
     // 特別障害者: ¥400,000 national / ¥300,000 residence, with no other modal deductions entered.
     expect(screen.getByText('-¥400,000')).toBeInTheDocument();
@@ -64,8 +66,10 @@ describe('TaxesTab personal deductions display', () => {
     // Medical ¥150,000 (both taxes) + disability ¥400,000/¥300,000.
     expect(screen.getByText('-¥550,000')).toBeInTheDocument(); // national
     expect(screen.getByText('-¥450,000')).toBeInTheDocument(); // residence
+
     // The breakdown tooltip itemizes both groups.
     const tooltips = screen.getAllByTitle('Other Income Deductions (National Tax)');
+
     expect(tooltips).toHaveLength(1);
     expect(within(tooltips[0]!).getByText('Medical expenses')).toBeInTheDocument();
     expect(within(tooltips[0]!).getByText('Disability')).toBeInTheDocument();

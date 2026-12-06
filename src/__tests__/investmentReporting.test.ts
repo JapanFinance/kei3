@@ -79,6 +79,7 @@ describe('withRequiredReporting', () => {
       reportsCapitalGains: true,
       reportsDividends: false,
     };
+
     expect(withRequiredReporting(account)).toEqual({ ...account, reportsDividends: true });
   });
 
@@ -93,6 +94,7 @@ describe('withRequiredReporting', () => {
       reportsCapitalGains: false,
       reportsDividends: false,
     };
+
     expect(withRequiredReporting(account)).toBe(account);
   });
 
@@ -107,6 +109,7 @@ describe('withRequiredReporting', () => {
       foreignTax: 0,
       amount: 1_000_000,
     };
+
     expect(withRequiredReporting(dividend)).toEqual({ ...dividend, isReported: true });
   });
 
@@ -121,6 +124,7 @@ describe('withRequiredReporting', () => {
       foreignTax: 0,
       amount: 1_000_000,
     };
+
     expect(withRequiredReporting(dividend)).toBe(dividend);
   });
 
@@ -131,6 +135,7 @@ describe('withRequiredReporting', () => {
       amount: 5_000_000,
       frequency: 'annual',
     };
+
     expect(withRequiredReporting(salary)).toBe(salary);
 
     const gains: IncomeStream = {
@@ -140,6 +145,7 @@ describe('withRequiredReporting', () => {
       account: 'foreign',
       amount: -500_000,
     };
+
     expect(withRequiredReporting(gains)).toBe(gains);
   });
 });
@@ -156,6 +162,7 @@ describe('withAllInvestmentReported', () => {
       reportsCapitalGains: false,
       reportsDividends: false,
     };
+
     expect(withAllInvestmentReported(account)).toEqual({
       ...account,
       reportsCapitalGains: true,
@@ -174,6 +181,7 @@ describe('withAllInvestmentReported', () => {
       foreignTax: 0,
       amount: 1_000_000,
     };
+
     expect(withAllInvestmentReported(dividend)).toEqual({
       ...dividend,
       isReported: true,
@@ -191,6 +199,7 @@ describe('withAllInvestmentReported', () => {
       reportsCapitalGains: true,
       reportsDividends: true,
     };
+
     expect(withAllInvestmentReported(account)).toEqual(account);
 
     const dividend: DividendsIncomeStream = {
@@ -203,6 +212,7 @@ describe('withAllInvestmentReported', () => {
       foreignTax: 0,
       amount: 1_000_000,
     };
+
     expect(withAllInvestmentReported(dividend)).toEqual(dividend);
   });
 
@@ -213,6 +223,7 @@ describe('withAllInvestmentReported', () => {
       amount: 6_000_000,
       frequency: 'annual',
     };
+
     expect(withAllInvestmentReported(salary)).toBe(salary);
 
     const business: IncomeStream = {
@@ -220,6 +231,7 @@ describe('withAllInvestmentReported', () => {
       type: 'business',
       amount: 3_000_000,
     };
+
     expect(withAllInvestmentReported(business)).toBe(business);
   });
 });

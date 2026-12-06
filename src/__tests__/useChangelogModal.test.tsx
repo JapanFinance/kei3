@@ -67,6 +67,7 @@ describe('useChangelogModal', () => {
 
   it('clears the badge when the modal is opened, without recording it as read', () => {
     const { result } = renderHook(() => useChangelogModal());
+
     expect(result.current.hasNewFeatures).toBe(true);
 
     act(() => {
@@ -99,6 +100,7 @@ describe('useChangelogModal', () => {
 
     // A fresh mount reads the stored date, which opening alone never wrote.
     const second = renderHook(() => useChangelogModal());
+
     expect(second.result.current.hasNewFeatures).toBe(true);
   });
 
@@ -145,6 +147,7 @@ describe('useChangelogModal', () => {
   it('closes when navigating back away from a changelog hash', () => {
     window.history.replaceState(null, '', '#changelog-2026-10-24');
     const { result } = renderHook(() => useChangelogModal());
+
     expect(result.current.isOpen).toBe(true);
 
     act(() => {

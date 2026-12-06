@@ -49,10 +49,12 @@ describe('RealEstateStreamForm', () => {
     await user.click(foreignOption);
 
     const foreignTaxInput = screen.getByRole('textbox', { name: /foreign income tax/i });
+
     expect(foreignTaxInput).toBeInTheDocument();
     expect(screen.getByText('Income tax paid abroad on this income.')).toBeInTheDocument();
     expect(screen.queryByText(/外国所得税/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /foreign tax credit/i })).toBeInTheDocument();
+
     await user.type(foreignTaxInput, '50000');
 
     const amountInput = screen.getByRole('textbox', { name: /annual income after expenses/i });
@@ -82,6 +84,7 @@ describe('RealEstateStreamForm', () => {
     const landInterestInput = screen.getByRole('textbox', {
       name: /interest on debt to acquire land/i,
     });
+
     expect(landInterestInput).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -93,6 +96,7 @@ describe('RealEstateStreamForm', () => {
       'href',
       'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1391.htm',
     );
+
     await user.type(landInterestInput, '200000');
 
     await user.click(screen.getByRole('button', { name: /add/i }));
@@ -131,6 +135,7 @@ describe('RealEstateStreamForm', () => {
     const buildingLossInput = screen.getByRole('textbox', {
       name: /shortened used building depreciation/i,
     });
+
     expect(buildingLossInput).toHaveValue('¥300,000');
     expect(
       screen.getByText(
@@ -175,6 +180,7 @@ describe('RealEstateStreamForm', () => {
     const landInterestInput = screen.getByRole('textbox', {
       name: /interest on debt to acquire land/i,
     });
+
     expect(landInterestInput).toHaveValue('¥300,000');
     // Shortened building depreciation field is hidden when amount is positive
     expect(
@@ -198,6 +204,7 @@ describe('RealEstateStreamForm', () => {
     render(<RealEstateStreamForm onSave={mockOnSave} onCancel={mockOnCancel} />);
 
     await user.click(screen.getByRole('button', { name: /cancel/i }));
+
     expect(mockOnCancel).toHaveBeenCalledTimes(1);
     expect(mockOnSave).not.toHaveBeenCalled();
   });

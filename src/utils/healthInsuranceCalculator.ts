@@ -20,20 +20,18 @@ import {
   type NHIPremiumReductionThresholds,
 } from '../data/nationalHealthInsurance/nhiPremiumReduction';
 import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDeduction';
-import type {
-  ProviderRegion,
-  NationalHealthInsuranceRegionParams,
-  LatterStageElderlyRegionParams,
-  NonLatterStageProviderId,
-  NHIPremiumReductionRatio,
-} from '../types/healthInsurance';
 import {
   DEFAULT_PROVIDER_REGION,
   NATIONAL_HEALTH_INSURANCE_ID,
   DEPENDENT_COVERAGE_ID,
   CUSTOM_PROVIDER_ID,
+  type LatterStageElderlyRegionParams,
+  type NationalHealthInsuranceRegionParams,
   type NHIHouseholdComposition,
   type NHIHouseholdSummary,
+  type NHIPremiumReductionRatio,
+  type NonLatterStageProviderId,
+  type ProviderRegion,
 } from '../types/healthInsurance';
 import type { BonusIncomeStream, CustomEmployeesHealthInsuranceRates } from '../types/tax';
 

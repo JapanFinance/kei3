@@ -102,6 +102,7 @@
 //     advisory only — CI gates deployed URLs).
 
 export const RUNS = 3;
+/** @type {'mobile' | 'desktop'} */
 export const FORM_FACTOR = 'mobile';
 
 // Path to the calculator entry being audited.

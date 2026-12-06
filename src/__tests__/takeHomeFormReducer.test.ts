@@ -178,7 +178,9 @@ describe('takeHomeFormReducer', () => {
 
       expect(result.incomeMode).toBe('salary');
       expect(result.healthInsuranceProvider).toBe('KyokaiKenpo');
+
       const kyokaiRegions = Object.keys(PROVIDER_DEFINITIONS['KyokaiKenpo'].regions);
+
       expect(kyokaiRegions).toContain(result.region);
       expect(result.region).toBe('Tokyo');
     });
@@ -333,7 +335,9 @@ describe('takeHomeFormReducer', () => {
       });
 
       expect(result.healthInsuranceProvider).toBe('KantoItsKenpo');
+
       const regions = Object.keys(PROVIDER_DEFINITIONS['KantoItsKenpo'].regions);
+
       expect(regions).toContain(result.region);
     });
 
@@ -773,6 +777,7 @@ describe('takeHomeFormReducer', () => {
         incomeMode: 'advanced',
         incomeStreams: [{ id: 'm1', type: 'miscellaneous', amount: 5_000_000 }],
       });
+
       expect(overThreshold.map(option => option.id)).toEqual([NATIONAL_HEALTH_INSURANCE_ID]);
 
       const underThreshold = availableProvidersFor({
@@ -780,6 +785,7 @@ describe('takeHomeFormReducer', () => {
         incomeMode: 'advanced',
         incomeStreams: [{ id: 'm1', type: 'miscellaneous', amount: 1_000_000 }],
       });
+
       expect(underThreshold.map(option => option.id)).toEqual([
         DEPENDENT_COVERAGE_ID,
         NATIONAL_HEALTH_INSURANCE_ID,
@@ -801,6 +807,7 @@ describe('takeHomeFormReducer', () => {
       // it whether the dividends are withheld or reported — the test is a social-insurance rule,
       // not a matter of the tax election.
       expect(providerIds([salary(1_000_000)])).toContain(DEPENDENT_COVERAGE_ID);
+
       for (const isReported of [false, true]) {
         expect(
           providerIds([
@@ -830,6 +837,7 @@ describe('takeHomeFormReducer', () => {
         reportsCapitalGains: false,
         reportsDividends: false,
       });
+
       expect(providerIds([salary(1_000_000), gains(300_000)])).not.toContain(DEPENDENT_COVERAGE_ID);
       expect(providerIds([salary(1_290_000), gains(-300_000)])).toContain(DEPENDENT_COVERAGE_ID);
     });
@@ -839,6 +847,7 @@ describe('takeHomeFormReducer', () => {
 describe('75+ provider forcing', () => {
   it('offers only the latter-stage provider at 75+', () => {
     const options = availableProvidersFor({ ...baseState, ageRange: 'age75plus' });
+
     expect(options.map(o => o.id)).toEqual([LATTER_STAGE_ELDERLY_ID]);
   });
 
@@ -880,6 +889,7 @@ describe('75+ provider forcing', () => {
     };
 
     const toAdvanced = takeHomeFormReducer(state, { type: 'incomeModeChanged', mode: 'advanced' });
+
     expect(toAdvanced.incomeMode).toBe('advanced');
     expect(toAdvanced.healthInsuranceProvider).toBe(LATTER_STAGE_ELDERLY_ID);
     expect(toAdvanced.region).toBe('Osaka');
@@ -888,6 +898,7 @@ describe('75+ provider forcing', () => {
       type: 'incomeModeChanged',
       mode: 'salary',
     });
+
     expect(backToSalary.incomeMode).toBe('salary');
     expect(backToSalary.healthInsuranceProvider).toBe(LATTER_STAGE_ELDERLY_ID);
     expect(backToSalary.region).toBe('Osaka');
@@ -916,6 +927,7 @@ describe('75+ provider forcing', () => {
 
   it('lists every prefecture as a latter-stage region', () => {
     const ids = regionOptionsFor(LATTER_STAGE_ELDERLY_ID).map(o => o.id);
+
     expect(ids).toHaveLength(47);
     expect(ids).toContain('Tokyo');
     expect(ids).toContain('Okinawa');
@@ -943,6 +955,7 @@ describe('75+ provider forcing', () => {
         type: 'providerChanged',
         provider: NATIONAL_HEALTH_INSURANCE_ID,
       });
+
       expect(toNHI.nhiHouseholdRegion).toBeUndefined();
 
       const backToEHI = takeHomeFormReducer(toNHI, {
@@ -973,12 +986,14 @@ describe('75+ provider forcing', () => {
         type: 'regionChanged',
         region: 'Tokyo-Setagaya',
       });
+
       expect(setagayaNHI.nhiHouseholdRegion).toBe('Tokyo-Setagaya');
 
       const toEHI = takeHomeFormReducer(setagayaNHI, {
         type: 'providerChanged',
         provider: 'KyokaiKenpo',
       });
+
       expect(toEHI.region).toBe('Tokyo');
       expect(toEHI.nhiHouseholdRegion).toBe('Tokyo-Setagaya');
       expect(
@@ -997,6 +1012,7 @@ describe('75+ provider forcing', () => {
           streams: [{ id: 'b1', type: 'business', amount: 5_000_000 }],
         },
       );
+
       expect(cascadedToNHI.healthInsuranceProvider).toBe(NATIONAL_HEALTH_INSURANCE_ID);
       expect(cascadedToNHI.region).toBe('Tokyo');
       expect(cascadedToNHI.nhiHouseholdRegion).toBeUndefined();

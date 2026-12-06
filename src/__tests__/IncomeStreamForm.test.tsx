@@ -22,6 +22,7 @@ describe('IncomeStreamForm', () => {
   it('should default frequency to Annual for Salary', () => {
     render(<IncomeStreamForm type="salary" onSave={mockOnSave} onCancel={mockOnCancel} />);
     const frequencySelect = screen.getByRole('combobox', { name: /frequency/i });
+
     expect(frequencySelect).toHaveTextContent('Annual');
   });
 
@@ -30,6 +31,7 @@ describe('IncomeStreamForm', () => {
       <IncomeStreamForm type="commutingAllowance" onSave={mockOnSave} onCancel={mockOnCancel} />,
     );
     const frequencySelect = screen.getByRole('combobox', { name: /frequency/i });
+
     expect(frequencySelect).toHaveTextContent('1 Month');
   });
 
@@ -37,6 +39,7 @@ describe('IncomeStreamForm', () => {
     const { rerender } = render(
       <IncomeStreamForm type="bonus" onSave={mockOnSave} onCancel={mockOnCancel} />,
     );
+
     expect(screen.getByRole('heading', { name: 'Add Bonus' })).toBeInTheDocument();
 
     rerender(
@@ -47,6 +50,7 @@ describe('IncomeStreamForm', () => {
         onCancel={mockOnCancel}
       />,
     );
+
     expect(screen.getByRole('heading', { name: 'Edit Bonus' })).toBeInTheDocument();
   });
 
@@ -54,12 +58,14 @@ describe('IncomeStreamForm', () => {
     const { rerender } = render(
       <IncomeStreamForm type="withholdingAccount" onSave={mockOnSave} onCancel={mockOnCancel} />,
     );
+
     expect(screen.getByText(/Enter one account per annual transaction report/)).toBeInTheDocument();
     expect(screen.getByText(/Capital losses automatically offset dividends/)).toBeInTheDocument();
 
     // The in-account netting belongs to the withholding account alone; the other two forms say
     // what withholding, if any, applies to them.
     rerender(<IncomeStreamForm type="capitalGains" onSave={mockOnSave} onCancel={mockOnCancel} />);
+
     expect(
       screen.getByText(/No tax is withheld on a sale outside a withholding designated account/),
     ).toBeInTheDocument();
@@ -68,6 +74,7 @@ describe('IncomeStreamForm', () => {
     ).not.toBeInTheDocument();
 
     rerender(<IncomeStreamForm type="dividends" onSave={mockOnSave} onCancel={mockOnCancel} />);
+
     expect(
       screen.getByText(/Do not include tax-free NISA dividends or capital gains/),
     ).toBeInTheDocument();
@@ -78,6 +85,7 @@ describe('IncomeStreamForm', () => {
 
   it('shows the deposit-interest guidance box', () => {
     render(<IncomeStreamForm type="interest" onSave={mockOnSave} onCancel={mockOnCancel} />);
+
     expect(screen.getByText(/This covers Interest Income/)).toBeInTheDocument();
   });
 
@@ -85,9 +93,11 @@ describe('IncomeStreamForm', () => {
     render(<IncomeStreamForm type="capitalGains" onSave={mockOnSave} onCancel={mockOnCancel} />);
     const input = screen.getByLabelText('Net Capital Gains');
     fireEvent.change(input, { target: { value: '-¥500,000' } });
+
     expect(input.getAttribute('value')).toBe('-¥500,000');
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'capitalGains', amount: -500000 }),
     );
@@ -99,6 +109,7 @@ describe('IncomeStreamForm', () => {
     // The minus sign is not part of the allowed format (min is 0, not negative), so it is
     // dropped rather than producing a negative value.
     fireEvent.change(input, { target: { value: '-¥300,000' } });
+
     expect(input.getAttribute('value')).toBe('¥300,000');
   });
 
@@ -114,6 +125,7 @@ describe('IncomeStreamForm', () => {
     expect(screen.getByRole('button', { name: unsupported })).toBeDisabled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(expect.objectContaining({ shareType: 'listed' }));
   });
 
@@ -134,6 +146,7 @@ describe('IncomeStreamForm', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(expect.objectContaining({ payerDomicile: 'domestic' }));
   });
 
@@ -156,6 +169,7 @@ describe('IncomeStreamForm', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(expect.objectContaining({ payerDomicile: 'foreign' }));
   });
 
@@ -167,10 +181,12 @@ describe('IncomeStreamForm', () => {
     // withholding account has its own entry type, so it is not offered as an account here.
     await user.click(screen.getByRole('combobox', { name: /account/i }));
     const options = screen.getAllByRole('option');
+
     expect(options.map(o => o.textContent)).toEqual([
       'Domestic account no withholding (特定口座（源泉徴収なし）・一般口座)',
       'Foreign account',
     ]);
+
     for (const option of options) {
       expect(option).not.toHaveAttribute('aria-disabled', 'true');
     }
@@ -180,12 +196,14 @@ describe('IncomeStreamForm', () => {
     expect(screen.queryByRole('button', { name: 'Reported' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(expect.objectContaining({ account: 'foreign' }));
     expect(mockOnSave.mock.calls[0]![0]).not.toHaveProperty('isReported');
   });
 
   it('offers withheld-only and reported for a dividend, starting withheld only', () => {
     render(<IncomeStreamForm type="dividends" onSave={mockOnSave} onCancel={mockOnCancel} />);
+
     expect(screen.getByRole('button', { name: 'Withheld only' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -197,6 +215,7 @@ describe('IncomeStreamForm', () => {
     render(<IncomeStreamForm type="dividends" onSave={mockOnSave} onCancel={mockOnCancel} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Outside Japan' }));
+
     expect(screen.getByRole('button', { name: 'Withheld only' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Reported' })).toHaveAttribute(
       'aria-pressed',
@@ -204,6 +223,7 @@ describe('IncomeStreamForm', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ paymentChannel: 'abroad', isReported: true }),
     );
@@ -211,16 +231,19 @@ describe('IncomeStreamForm', () => {
 
   it('explains the disabled Withheld only button only for a dividend received outside Japan', () => {
     render(<IncomeStreamForm type="dividends" onSave={mockOnSave} onCancel={mockOnCancel} />);
+
     expect(
       screen.queryByText('A dividend received outside Japan must be reported.'),
     ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Outside Japan' }));
+
     expect(
       screen.getByText('A dividend received outside Japan must be reported.'),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'In Japan' }));
+
     expect(
       screen.queryByText('A dividend received outside Japan must be reported.'),
     ).not.toBeInTheDocument();
@@ -231,6 +254,7 @@ describe('IncomeStreamForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reported' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'dividends', isReported: true }),
     );
@@ -240,6 +264,7 @@ describe('IncomeStreamForm', () => {
     render(<IncomeStreamForm type="capitalGains" onSave={mockOnSave} onCancel={mockOnCancel} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ account: 'domesticNoWithholding' }),
     );
@@ -266,6 +291,7 @@ describe('IncomeStreamForm', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'd1', shareType: 'listed' }),
     );
@@ -294,6 +320,7 @@ describe('IncomeStreamForm', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'withholdingAccount',
@@ -325,6 +352,7 @@ describe('IncomeStreamForm', () => {
     );
 
     const dividendsGroup = within(screen.getByRole('group', { name: 'Dividends' }));
+
     expect(dividendsGroup.getByRole('button', { name: 'Withheld only' })).toBeDisabled();
     expect(dividendsGroup.getByRole('button', { name: 'Reported' })).toHaveAttribute(
       'aria-pressed',
@@ -335,6 +363,7 @@ describe('IncomeStreamForm', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ reportsCapitalGains: true, reportsDividends: true }),
     );
@@ -346,10 +375,12 @@ describe('IncomeStreamForm', () => {
     );
 
     const salesGroup = within(screen.getByRole('group', { name: 'Sales' }));
+
     expect(salesGroup.getByText('Reporting')).toBeInTheDocument();
     expect(salesGroup.getByRole('button', { name: 'reporting info' })).toBeInTheDocument();
 
     const dividendsGroup = within(screen.getByRole('group', { name: 'Dividends' }));
+
     expect(dividendsGroup.getByText('Reporting')).toBeInTheDocument();
     expect(dividendsGroup.getByRole('button', { name: 'reporting info' })).toBeInTheDocument();
   });
@@ -358,7 +389,9 @@ describe('IncomeStreamForm', () => {
     render(<IncomeStreamForm type="dividends" onSave={mockOnSave} onCancel={mockOnCancel} />);
 
     expect(screen.getByLabelText('Gross Dividends')).toBeInTheDocument();
+
     const reportingGroup = within(screen.getByRole('group', { name: 'Reporting' }));
+
     expect(reportingGroup.getByRole('button', { name: 'Withheld only' })).toBeInTheDocument();
     expect(reportingGroup.getByRole('button', { name: 'Reported' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'reporting info' })).toBeInTheDocument();
@@ -372,10 +405,12 @@ describe('IncomeStreamForm', () => {
       );
 
       const salesGroup = within(screen.getByRole('group', { name: 'Sales' }));
+
       expect(salesGroup.queryByText('Reporting')).toBeNull();
       expect(salesGroup.getByRole('button', { name: 'reporting info' })).toBeInTheDocument();
 
       const dividendsGroup = within(screen.getByRole('group', { name: 'Dividends' }));
+
       expect(dividendsGroup.queryByText('Reporting')).toBeNull();
       expect(dividendsGroup.getByRole('button', { name: 'reporting info' })).toBeInTheDocument();
     } finally {
@@ -421,6 +456,7 @@ describe('IncomeStreamForm foreign tax', () => {
     expect(screen.queryByText(/charged on the dividend after the foreign tax/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ issuerDomicile: 'domestic', foreignTax: 0 }),
     );
@@ -434,12 +470,14 @@ describe('IncomeStreamForm foreign tax', () => {
       target: { value: '¥1,000,000' },
     });
     fireEvent.change(screen.getByLabelText(FOREIGN_TAX_LABEL), { target: { value: '¥100,000' } });
+
     expect(screen.getByText('In yen. The gross dividends include it.')).toBeInTheDocument();
     expect(
       screen.getByText(/the Japanese tax is charged on the dividend after the foreign tax/),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'dividends',
@@ -461,6 +499,7 @@ describe('IncomeStreamForm foreign tax', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Japanese' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ issuerDomicile: 'domestic', foreignTax: 0 }),
     );
@@ -482,11 +521,13 @@ describe('IncomeStreamForm foreign tax', () => {
 
   it('asks for the foreign tax on interest paid outside Japan only', () => {
     render(<IncomeStreamForm type="interest" onSave={mockOnSave} onCancel={mockOnCancel} />);
+
     expect(screen.queryByLabelText(FOREIGN_TAX_LABEL)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Outside Japan' }));
     fireEvent.change(screen.getByLabelText('Gross Interest'), { target: { value: '¥100,000' } });
     fireEvent.change(screen.getByLabelText(FOREIGN_TAX_LABEL), { target: { value: '¥10,000' } });
+
     expect(
       screen.getByText(
         /Tax withheld abroad is credited against Japanese tax, up to the limit on the Foreign Tax Credit/,
@@ -494,6 +535,7 @@ describe('IncomeStreamForm foreign tax', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ payerDomicile: 'foreign', amount: 100_000, foreignTax: 10_000 }),
     );
@@ -520,6 +562,7 @@ describe('IncomeStreamForm foreign tax', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'withholdingAccount',
@@ -574,6 +617,7 @@ describe('IncomeStreamForm foreign tax', () => {
     expect(screen.getByLabelText(FOREIGN_TAX_LABEL)).toHaveValue('¥30,000');
 
     fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'd1', issuerDomicile: 'foreign', foreignTax: 30_000 }),
     );
@@ -592,6 +636,7 @@ describe('IncomeStreamForm foreign tax', () => {
       target: { value: '¥1,500,000' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'publicPension',
@@ -606,6 +651,7 @@ describe('IncomeStreamForm foreign tax', () => {
     render(<IncomeStreamForm type="publicPension" onSave={mockOnSave} onCancel={mockOnCancel} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Foreign system' }));
+
     expect(screen.getByRole('button', { name: 'Unavailable' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -616,6 +662,7 @@ describe('IncomeStreamForm foreign tax', () => {
       target: { value: '¥2,000,000' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'publicPension',
@@ -638,6 +685,7 @@ describe('IncomeStreamForm foreign tax', () => {
     fireEvent.change(screen.getByLabelText(FOREIGN_TAX_LABEL), { target: { value: '¥100,000' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'publicPension',
@@ -661,6 +709,7 @@ describe('IncomeStreamForm foreign tax', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Japanese system' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({ payerDomicile: 'domestic', foreignTax: 0 }),
     );
@@ -711,6 +760,7 @@ describe('IncomeStreamForm foreign tax', () => {
     expect(screen.getByLabelText(FOREIGN_TAX_LABEL)).toHaveValue('¥100,000');
 
     fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
     expect(mockOnSave).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 'p1',
@@ -733,6 +783,7 @@ describe('IncomeStreamForm foreign tax', () => {
       );
 
       const salesGroup = within(screen.getByRole('group', { name: 'Sales' }));
+
       expect(salesGroup.getByRole('button', { name: 'Withheld only' })).toBeDisabled();
       expect(salesGroup.getByRole('button', { name: 'Reported' })).toHaveAttribute(
         'aria-pressed',
@@ -740,6 +791,7 @@ describe('IncomeStreamForm foreign tax', () => {
       );
 
       const dividendsGroup = within(screen.getByRole('group', { name: 'Dividends' }));
+
       expect(dividendsGroup.getByRole('button', { name: 'Withheld only' })).toBeDisabled();
       expect(dividendsGroup.getByRole('button', { name: 'Reported' })).toHaveAttribute(
         'aria-pressed',
@@ -749,6 +801,7 @@ describe('IncomeStreamForm foreign tax', () => {
       expect(screen.getAllByText(MINIMUM_TAX_REPORTING_NOTE)).toHaveLength(2);
 
       fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
       expect(mockOnSave).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'withholdingAccount',
@@ -769,6 +822,7 @@ describe('IncomeStreamForm foreign tax', () => {
       );
 
       const reportingGroup = within(screen.getByRole('group', { name: 'Reporting' }));
+
       expect(reportingGroup.getByRole('button', { name: 'Withheld only' })).toBeDisabled();
       expect(reportingGroup.getByRole('button', { name: 'Reported' })).toHaveAttribute(
         'aria-pressed',
@@ -777,6 +831,7 @@ describe('IncomeStreamForm foreign tax', () => {
       expect(screen.getByText(MINIMUM_TAX_REPORTING_NOTE)).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
       expect(mockOnSave).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'dividends',
@@ -799,6 +854,7 @@ describe('IncomeStreamForm foreign tax', () => {
 
       // Initially 0, not triggered
       const salesGroup = within(screen.getByRole('group', { name: 'Sales' }));
+
       expect(salesGroup.getByRole('button', { name: 'Withheld only' })).not.toBeDisabled();
       expect(screen.queryByText(MINIMUM_TAX_REPORTING_NOTE)).not.toBeInTheDocument();
 
@@ -806,6 +862,7 @@ describe('IncomeStreamForm foreign tax', () => {
       fireEvent.change(screen.getByLabelText('Net Capital Gains (譲渡損益)'), {
         target: { value: '¥1,100,000,000' },
       });
+
       expect(salesGroup.getByRole('button', { name: 'Withheld only' })).toBeDisabled();
       expect(salesGroup.getByRole('button', { name: 'Reported' })).toHaveAttribute(
         'aria-pressed',
@@ -817,6 +874,7 @@ describe('IncomeStreamForm foreign tax', () => {
       fireEvent.change(screen.getByLabelText('Net Capital Gains (譲渡損益)'), {
         target: { value: '¥50,000,000' },
       });
+
       expect(salesGroup.getByRole('button', { name: 'Withheld only' })).not.toBeDisabled();
       expect(salesGroup.getByRole('button', { name: 'Withheld only' })).toHaveAttribute(
         'aria-pressed',

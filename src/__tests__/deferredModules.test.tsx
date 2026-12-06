@@ -102,6 +102,7 @@ describe('deferredModules', () => {
       IncomeDetailsModal: () => null,
     });
     await flushImports();
+
     expect(changelogLoader).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(2000);
@@ -118,10 +119,12 @@ describe('deferredModules', () => {
 
     resultsGate.reject(new Error('results failed'));
     await flushImports();
+
     expect(chartLoader).toHaveBeenCalledTimes(1);
 
     chartGate.reject(new Error('chart failed'));
     await flushImports();
+
     expect(inputModalsLoader).toHaveBeenCalledTimes(1);
   });
 
@@ -130,6 +133,7 @@ describe('deferredModules', () => {
 
     mod.startDeferredLoads();
     await flushImports();
+
     expect(inputModalsLoader).not.toHaveBeenCalled();
 
     mod.requestInputModals();
@@ -211,6 +215,7 @@ describe('deferredModules', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(300);
     });
+
     expect(screen.queryByLabelText('Loading dependents dialog')).not.toBeInTheDocument();
   });
 
@@ -239,9 +244,11 @@ describe('deferredModules', () => {
     );
 
     expect(screen.queryByLabelText('Loading dependents dialog')).not.toBeInTheDocument();
+
     await act(async () => {
       await vi.advanceTimersByTimeAsync(50);
     });
+
     expect(screen.queryByLabelText('Loading dependents dialog')).not.toBeInTheDocument();
 
     inputModalsGate.resolve({
@@ -284,6 +291,7 @@ describe('deferredModules', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(150);
     });
+
     expect(screen.getByLabelText('Loading dependents dialog')).toBeInTheDocument();
 
     inputModalsGate.resolve({
@@ -305,6 +313,7 @@ describe('deferredModules', () => {
     // Closing and re-opening restores the normal enter transition.
     rerender(<modals.DependentsModal open={false} {...modalProps} />);
     rerender(<modals.DependentsModal open {...modalProps} />);
+
     expect(dependentsModal.mock.lastCall?.[0].transitionSlotProps).toBeUndefined();
   });
 
@@ -314,6 +323,7 @@ describe('deferredModules', () => {
 
     mod.requestInputModals();
     await flushImports();
+
     expect(inputModalsLoader).toHaveBeenCalledTimes(1);
 
     inputModalsGate.reject(new Error('network error'));
@@ -338,6 +348,7 @@ describe('deferredModules', () => {
       />,
     );
     await flushImports();
+
     expect(inputModalsLoader).toHaveBeenCalledTimes(2);
 
     retryGate.resolve({

@@ -71,12 +71,14 @@ describe('generateChartData with the 介護保険第1号 premium', () => {
 
     takeHome.forEach((point, i) => {
       const stacked = bars.reduce((sum, d) => sum + pointsOf(d)[i]!.y, 0);
+
       expect(stacked, `income ${point.x}`).toBe(point.x);
     });
   });
 
   it('omits the bar below age 65 and under manual entry with nothing entered', () => {
     const below65 = generateChartData(range, { ...context, ageRange: 'age60to64' });
+
     expect(below65.datasets.some(d => d.label === 'Long-term Care Insurance')).toBe(false);
 
     const nothingEntered = generateChartData(range, {
@@ -84,6 +86,7 @@ describe('generateChartData with the 介護保険第1号 premium', () => {
       longTermCareCategory1ManualEntry: true,
       longTermCareCategory1Premium: 0,
     });
+
     expect(nothingEntered.datasets.some(d => d.label === 'Long-term Care Insurance')).toBe(false);
   });
 });
@@ -105,6 +108,7 @@ describe('generateChartData with public pension income', () => {
   it('labels the pension in the breakdown at every point of the sweep', () => {
     const { datasets } = generateChartData(range, pensionContext);
     const withBreakdown = datasets.filter(d => d.type === 'bar');
+
     expect(withBreakdown.length).toBeGreaterThan(0);
 
     // The sweep scales the lone pension stream to each income point, so every point's breakdown
@@ -113,7 +117,9 @@ describe('generateChartData with public pension income', () => {
       const points = dataset.data as (Point & {
         breakdown?: { label: string; amount: number }[];
       })[];
+
       expect(points).toHaveLength(5);
+
       points.forEach(point => {
         expect(point.breakdown).toEqual([{ label: 'Public Pension Income', amount: point.x }]);
       });
@@ -127,6 +133,7 @@ describe('generateChartData with public pension income', () => {
 
     takeHome.forEach((point, i) => {
       const stacked = bars.reduce((sum, d) => sum + pointsOf(d)[i]!.y, 0);
+
       expect(stacked, `income ${point.x}`).toBe(point.x);
     });
   });
@@ -151,6 +158,7 @@ describe('generateChartData with a commuting allowance', () => {
     points.forEach(income => {
       const streams = scaleIncomeStreamsToIncome(commutingContext.incomeStreams, income);
       const allowance = streams.filter(s => s.type === 'commutingAllowance');
+
       expect(allowance, `income ${income}`).toEqual([
         { id: 'c', type: 'commutingAllowance', amount: 100_000, frequency: 'monthly' },
       ]);
@@ -161,6 +169,7 @@ describe('generateChartData with a commuting allowance', () => {
   it('keeps the allowance out of the per-point breakdown', () => {
     const { datasets } = generateChartData(wideRange, commutingContext);
     const bars = datasets.filter(d => d.type === 'bar');
+
     expect(bars.length).toBeGreaterThan(0);
 
     bars.forEach(dataset => {
@@ -207,8 +216,10 @@ describe('generateChartData with investment income', () => {
 
     // 1,100,000 is held, so no earned income reaches the 1,000,000 point.
     expect(takeHome.map(p => p.x)).toEqual([2_000_000, 3_000_000, 4_000_000, 5_000_000]);
+
     takeHome.forEach((point, i) => {
       const stacked = bars.reduce((sum, d) => sum + pointsOf(d)[i]!.y, 0);
+
       expect(stacked, `income ${point.x}`).toBe(point.x);
 
       // The engine's figures for the same point: the assessed tax plus the tax withheld.
@@ -217,6 +228,7 @@ describe('generateChartData with investment income', () => {
         incomeStreams: scaleIncomeStreamsToIncome(investmentContext.incomeStreams, point.x),
       });
       const withheld = result.investmentIncome!.withheld!.tax;
+
       // 1,000,000 × 15.315% + 100,000 × 15.315%; 1,000,000 × 5% + 100,000 × 5%.
       expect(withheld).toEqual({ national: 168_465, residence: 55_000, total: 223_465 });
       expect(incomeTax[i]!.y, `income ${point.x}`).toBe(result.nationalIncomeTax + 168_465);
@@ -262,12 +274,14 @@ describe('generateChartData with investment income reported under 申告分離�
   it('starts the sweep at the held amount and stacks to the total income at every point', () => {
     const { datasets } = generateChartData({ min: 0, max: 5_000_000 }, reportedContext);
     const takeHome = pointsOf(datasets.find(d => d.label === 'Take-Home Pay')!);
+
     // No earned income could bring the total below the 1,000,000 held, so 0 is left out.
     expect(takeHome.map(p => p.x)).toEqual([1_000_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000]);
 
     const bars = datasets.filter(d => d.type === 'bar');
     takeHome.forEach((point, i) => {
       const stacked = bars.reduce((sum, d) => sum + pointsOf(d)[i]!.y, 0);
+
       expect(stacked, `income ${point.x}`).toBe(point.x);
     });
   });
@@ -293,6 +307,7 @@ describe('generateChartData with investment income reported under 申告分離�
   it('labels the investment income in the breakdown at every point', () => {
     const { datasets } = generateChartData({ min: 0, max: 5_000_000 }, reportedContext);
     const bars = datasets.filter(d => d.type === 'bar');
+
     expect(bars.length).toBeGreaterThan(0);
 
     bars.forEach(dataset => {
@@ -325,12 +340,14 @@ describe('generateChartData with foreign tax', () => {
 
     takeHome.forEach((point, i) => {
       const stacked = bars.reduce((sum, d) => sum + pointsOf(d)[i]!.y, 0);
+
       expect(stacked, `income ${point.x}`).toBe(point.x);
 
       const result = calculateTaxes({
         ...chartContext,
         incomeStreams: scaleIncomeStreamsToIncome(chartContext.incomeStreams, point.x),
       });
+
       expect(result.foreignTaxPaid, `income ${point.x}`).toBe(foreignTaxPaid);
       expect(incomeTax[i]!.y, `income ${point.x}`).toBe(result.nationalIncomeTax + foreignTaxPaid);
     });
@@ -360,6 +377,7 @@ describe('generateChartData with foreign tax', () => {
       },
       100_000,
     );
+
     // At 6,000,000 the salary is the 5,000,000 entered: case A's 191,100 + 100,000.
     expect(incomeTax.find(p => p.x === 6_000_000)?.y).toBe(291_100);
   });
@@ -379,6 +397,7 @@ describe('generateChartData with foreign tax', () => {
       20_000,
       { min: 500_000, max: 5_500_000 },
     );
+
     // At 5,500,000 the salary is the 5,000,000 entered: case K's 118,300 + 20,000.
     expect(incomeTax.find(p => p.x === 5_500_000)?.y).toBe(138_300);
   });
@@ -406,8 +425,10 @@ describe('generateChartData with foreign tax', () => {
 
     incomeTax.forEach((point, i) => {
       const stacked = bars.reduce((sum, d) => sum + pointsOf(d)[i]!.y, 0);
+
       expect(stacked, `income ${point.x}`).toBe(point.x);
     });
+
     // 1,000,000 carries 50,000 of foreign tax, 2,000,000 the 100,000 entered.
     expect(incomeTax.slice(0, 2).map(p => p.y)).toEqual([50_000, 100_000]);
   });
@@ -435,6 +456,7 @@ describe('generateChartData with foreign tax', () => {
 
     const ptWithout = takeHomeWithout.find(p => p.x === 5_000_000);
     const ptWith = takeHomeWith.find(p => p.x === 5_000_000);
+
     expect(ptWith!.y).toBeGreaterThan(ptWithout!.y);
   });
 });
@@ -454,12 +476,15 @@ describe('generateChartData employment insurance bar', () => {
     });
 
     const employmentInsurance = datasets.find(d => d.label === 'Employment Insurance');
+
     expect(employmentInsurance).toBeDefined();
+
     pointsOf(employmentInsurance!).forEach(point => expect(point.y, `income ${point.x}`).toBe(615));
 
     const bars = datasets.filter(d => d.type === 'bar');
     pointsOf(datasets.find(d => d.label === 'Take-Home Pay')!).forEach((point, i) => {
       const stacked = bars.reduce((sum, d) => sum + pointsOf(d)[i]!.y, 0);
+
       expect(stacked, `income ${point.x}`).toBe(point.x);
     });
   });
@@ -477,6 +502,7 @@ describe('generateChartData employment insurance bar', () => {
         },
       ],
     });
+
     expect(datasets.some(d => d.label === 'Employment Insurance')).toBe(false);
   });
 });
@@ -501,7 +527,9 @@ describe('generateChartData with household National Health Insurance', () => {
 
     // Verify household NHI is folded into Health Insurance and no separate dataset exists
     expect(datasets.some(d => d.label === 'Household National Health Insurance')).toBe(false);
+
     const healthInsurance = datasets.find(d => d.label === 'Health Insurance');
+
     expect(healthInsurance).toBeDefined();
     expect(healthInsurance!.type).toBe('bar');
     expect(pointsOf(healthInsurance!)[0]!.y).toBeGreaterThan(0);
@@ -511,6 +539,7 @@ describe('generateChartData with household National Health Insurance', () => {
     const takeHome = pointsOf(datasets.find(d => d.label === 'Take-Home Pay')!);
     takeHome.forEach((point, i) => {
       const stacked = bars.reduce((sum, d) => sum + pointsOf(d)[i]!.y, 0);
+
       expect(stacked, `income ${point.x}`).toBe(point.x);
     });
   });
@@ -545,6 +574,7 @@ describe('generateChartData with household National Health Insurance', () => {
     const takeHome = pointsOf(familyPensionChart.datasets.find(d => d.label === 'Take-Home Pay')!);
     takeHome.forEach((point, i) => {
       const stacked = bars.reduce((sum, d) => sum + pointsOf(d)[i]!.y, 0);
+
       expect(stacked, `income ${point.x}`).toBe(point.x);
     });
   });

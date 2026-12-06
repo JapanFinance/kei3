@@ -116,6 +116,7 @@ describe('deriveReportingUnits', () => {
     const units = deriveReportingUnits([
       account({ id: 'a', capitalGains: 500_000, dividends: 300_000 }),
     ]);
+
     expect(units).toHaveLength(1);
     expect(units[0]!.states).toHaveLength(4);
   });
@@ -123,10 +124,12 @@ describe('deriveReportingUnits', () => {
   it('gives a loss-with-dividends account two states, never the 措法37条の11の6⑩ state', () => {
     const source = account({ id: 'a', capitalGains: -500_000, dividends: 300_000 });
     const units = deriveReportingUnits([source]);
+
     expect(units[0]!.states).toHaveLength(2);
 
     for (const state of units[0]!.states) {
       const applied = state.apply(source) as WithholdingAccountIncomeStream;
+
       // Reporting the loss without the dividends is the forbidden state; it must never appear.
       expect(applied.reportsCapitalGains && !applied.reportsDividends).toBe(false);
     }
@@ -134,26 +137,31 @@ describe('deriveReportingUnits', () => {
 
   it('gives an account with only a gain two states', () => {
     const units = deriveReportingUnits([account({ id: 'a', capitalGains: 500_000 })]);
+
     expect(units[0]!.states).toHaveLength(2);
   });
 
   it('gives an account with only dividends two states', () => {
     const units = deriveReportingUnits([account({ id: 'a', dividends: 300_000 })]);
+
     expect(units[0]!.states).toHaveLength(2);
   });
 
   it('gives an account with both figures at zero one state', () => {
     const units = deriveReportingUnits([account({ id: 'a' })]);
+
     expect(units[0]!.states).toHaveLength(1);
   });
 
   it('gives a domestic dividend with a nonzero amount two states', () => {
     const units = deriveReportingUnits([dividend({ id: 'd', amount: 300_000 })]);
+
     expect(units[0]!.states).toHaveLength(2);
   });
 
   it('gives a zero-amount domestic dividend one state', () => {
     const units = deriveReportingUnits([dividend({ id: 'd', amount: 0 })]);
+
     expect(units[0]!.states).toHaveLength(1);
   });
 
@@ -165,8 +173,11 @@ describe('deriveReportingUnits', () => {
       isReported: false,
     });
     const units = deriveReportingUnits([source]);
+
     expect(units[0]!.states).toHaveLength(1);
+
     const applied = units[0]!.states[0]!.apply(source) as DividendsIncomeStream;
+
     expect(applied.isReported).toBe(true);
   });
 
@@ -194,8 +205,10 @@ describe('countPlans', () => {
     const plans = [...generatePlans(streams, units)];
 
     expect(plans).toHaveLength(countPlans(units));
+
     for (const plan of plans) {
       const a = plan.streams[0] as WithholdingAccountIncomeStream;
+
       expect(a.reportsCapitalGains && !a.reportsDividends).toBe(false);
     }
   });
@@ -203,6 +216,7 @@ describe('countPlans', () => {
   it('is 1 when nothing among the streams can vary', () => {
     const streams: IncomeStream[] = [outsideSale('g'), domesticInterest('i')];
     const units = deriveReportingUnits(streams);
+
     expect(countPlans(units)).toBe(1);
     expect([...generatePlans(streams, units)]).toHaveLength(1);
   });
@@ -219,6 +233,7 @@ describe('countPlans', () => {
 
   it('doubles a single domestic dividend for the election, but not a withheld one', () => {
     const reported = deriveReportingUnits([dividend({ id: 'd', amount: 100_000 })]);
+
     // States: withheld (no dividend reported) and reported (a dividend reported) → 2*2 - 1 = 3.
     expect(countPlans(reported)).toBe(3);
   });
@@ -300,6 +315,7 @@ describe('uniform plans reproduce the migrated comparison figures', () => {
 
   it('withheld only', () => {
     const evaluated = evaluatePlan(inputs, withheldOnlyPlan(inputs, units));
+
     expect(evaluated.figures).toEqual({
       kept: 3_942_948 + 1_000_000 - 203_150,
       incomeTax: 91_700 + 153_150,
@@ -312,6 +328,7 @@ describe('uniform plans reproduce the migrated comparison figures', () => {
 
   it('all reported, 申告分離課税', () => {
     const evaluated = evaluatePlan(inputs, allReportedPlan(inputs, units, 'separate'));
+
     expect(evaluated.figures).toEqual({
       kept: 4_739_848,
       incomeTax: 244_800,
@@ -324,6 +341,7 @@ describe('uniform plans reproduce the migrated comparison figures', () => {
 
   it('all reported, 総合課税', () => {
     const evaluated = evaluatePlan(inputs, allReportedPlan(inputs, units, 'aggregate'));
+
     expect(evaluated.figures).toEqual({
       kept: 6_000_000 - 186_000 - 343_100 - 722_252,
       incomeTax: 186_000,
@@ -399,6 +417,7 @@ describe('uniform plans weigh the foreign tax credit', () => {
       const candidate: PlanEvaluation = { plan, evaluated: evaluatePlan(inputs, plan) };
       if (!best || isBetterPlan(candidate, best, inputs, units)) best = candidate;
     }
+
     expect(best!.plan.election).toBe('separate');
     expect(best!.evaluated.streams[1]).toMatchObject({ isReported: true });
     expect(best!.evaluated.figures.kept).toBe(4_709_348);
@@ -569,9 +588,11 @@ describe('a mixed plan can beat every uniform plan', () => {
     const bestUniform = uniform.reduce((best, candidate) =>
       isBetterPlan(candidate, best, inputs, units) ? candidate : best,
     );
+
     expect(bestUniform.evaluated.figures.kept).toBe(reportedBoth.figures.kept);
 
     const result = descend(inputs, units, bestUniform);
+
     expect(result.evaluated.figures.kept).toBeGreaterThanOrEqual(
       bestUniform.evaluated.figures.kept,
     );
@@ -752,6 +773,7 @@ describe('planChanges', () => {
       ...salaryInputs([account({ id: 'a', capitalGains: -80_000, dividends: 160_000 }), abroad]),
       reportedDividendsTaxation: 'aggregate' as const,
     };
+
     expect(withheldOnlyPlan(inputs, deriveReportingUnits(inputs.incomeStreams)).election).toBe(
       'aggregate',
     );
@@ -760,6 +782,7 @@ describe('planChanges', () => {
   it('is empty when the plan is the current one', () => {
     const inputs = salaryInputs([accountStream, dividendStream, outsideSale('g')]);
     const units = deriveReportingUnits(inputs.incomeStreams);
+
     expect(planChanges(currentPlan(inputs), currentPlan(inputs), units)).toEqual([]);
   });
 });
@@ -813,7 +836,9 @@ describe('multiStartDescent', () => {
     expect(descend(inputs, units, bestStart).evaluated.figures.kept).toBeLessThan(
       optimum!.evaluated.figures.kept,
     );
+
     const found = drainDescent(multiStartDescent(inputs, units, starts));
+
     expect(found.evaluated.figures.kept).toBe(optimum!.evaluated.figures.kept);
     expect(found.plan.election).toBe('separate');
   });
@@ -825,6 +850,7 @@ describe('mandatoryReportingNote', () => {
       outsideSale('g'),
       dividend({ id: 'd', paymentChannel: 'abroad', isReported: true, amount: 100_000 }),
     ];
+
     expect(mandatoryReportingNote(streams)).toBe(
       'Sales outside a withholding designated account and dividends received outside Japan are always reported.',
     );
@@ -859,12 +885,14 @@ describe('high-income minimum tax (措法41条の19) in reporting planner', () =
       [account({ id: 'a', capitalGains: 1_100_000_000, reportsCapitalGains: true })],
       { salary: 0, incomeYear: 2026 },
     );
+
     expect(isMinimumTaxApplicable(highIncomeInputs)).toBe(true);
 
     const normalInputs = salaryInputs(
       [account({ id: 'a', capitalGains: 500_000, reportsCapitalGains: true })],
       { salary: 5_000_000, incomeYear: 2026 },
     );
+
     expect(isMinimumTaxApplicable(normalInputs)).toBe(false);
   });
 
@@ -878,11 +906,13 @@ describe('high-income minimum tax (措法41条の19) in reporting planner', () =
     const streams = [mixedAccount, domesticDiv];
 
     const normalUnits = deriveReportingUnits(streams, false);
+
     expect(normalUnits[0]!.states.length).toBe(4);
     expect(normalUnits[1]!.states.length).toBe(2);
     expect(hasOptionalUnit(normalUnits)).toBe(true);
 
     const minTaxUnits = deriveReportingUnits(streams, true);
+
     expect(minTaxUnits[0]!.states.length).toBe(1);
     expect(minTaxUnits[1]!.states.length).toBe(1);
     expect(hasOptionalUnit(minTaxUnits)).toBe(false);
@@ -891,10 +921,12 @@ describe('high-income minimum tax (措法41条の19) in reporting planner', () =
     const patchedAccount = minTaxUnits[0]!.states[0]!.apply(
       mixedAccount,
     ) as WithholdingAccountIncomeStream;
+
     expect(patchedAccount.reportsCapitalGains).toBe(true);
     expect(patchedAccount.reportsDividends).toBe(true);
 
     const patchedDividend = minTaxUnits[1]!.states[0]!.apply(domesticDiv) as DividendsIncomeStream;
+
     expect(patchedDividend.isReported).toBe(true);
   });
 
@@ -904,9 +936,12 @@ describe('high-income minimum tax (措法41条の19) in reporting planner', () =
     const units = deriveReportingUnits(inputs.incomeStreams, true);
 
     const plans = [...generatePlans(inputs.incomeStreams, units)];
+
     // Since there are no dividends, only 1 plan (reported, separate taxation) is generated
     expect(plans).toHaveLength(1);
+
     const stream = plans[0]!.streams[1] as WithholdingAccountIncomeStream;
+
     expect(stream.reportsCapitalGains).toBe(true);
   });
 
@@ -928,6 +963,7 @@ describe('high-income minimum tax (措法41条の19) in reporting planner', () =
 
     const evalWithheld = evaluatePlan(inputs, planWithheld);
     const evalReported = evaluatePlan(inputs, planReported);
+
     // calculateTaxes forces reporting internally under 措法41条の19, so figures match
     expect(evalWithheld.figures.kept).toBe(evalReported.figures.kept);
     expect(evalWithheld.figures.incomeTax).toBe(evalReported.figures.incomeTax);
@@ -960,6 +996,7 @@ describe('high-income minimum tax (措法41条の19) in reporting planner', () =
 
     const currentPlanInstance = currentPlan(inputs);
     const currentEvaluated = evaluatePlan(inputs, currentPlanInstance);
+
     expect(currentEvaluated.figures.kept).toBeGreaterThan(0);
     // Real estate gets the full 650,000 blue-filer deduction: 3,000,000 - 650,000 = 2,350,000
     expect(currentEvaluated.figures.totalIncome).toBe(2_350_000);
@@ -976,6 +1013,7 @@ describe('high-income minimum tax (措法41条の19) in reporting planner', () =
       election: 'aggregate',
     };
     const reportedAgg = evaluatePlan(inputs, planReportedAggregate);
+
     // 2,350,000 net real estate + 300,000 dividends + 1,000,000 capital gains = 3,650,000 total income
     expect(reportedAgg.figures.totalIncome).toBe(3_650_000);
 
@@ -984,6 +1022,7 @@ describe('high-income minimum tax (措法41条の19) in reporting planner', () =
       plan: currentPlanInstance,
       evaluated: currentEvaluated,
     });
+
     expect(bestPlan.evaluated.figures.kept).toBeGreaterThan(0);
   });
 

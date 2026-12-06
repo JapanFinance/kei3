@@ -109,6 +109,7 @@ describe('calculateNetPublicPensionIncome', () => {
       // The reduced table applies above (超) ¥10,000,000, so exactly ¥10,000,000 keeps the base:
       // 4,000,000 × 75% − 275,000 = 2,725,000, same as with no other income
       const atThreshold = calculateNetPublicPensionIncome(4_000_000, UNDER_65, 10_000_000, YEAR);
+
       expect(atThreshold).toBe(calculateNetPublicPensionIncome(4_000_000, UNDER_65, 0, YEAR));
       expect(atThreshold).toBe(2_725_000);
     });

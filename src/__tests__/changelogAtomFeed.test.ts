@@ -310,9 +310,11 @@ describe('generateChangelogAtomFeed', () => {
     expect(doc.documentElement.namespaceURI).toBe('http://www.w3.org/2005/Atom');
 
     const entryElements = [...doc.querySelectorAll('entry')];
+
     expect(entryElements).toHaveLength(parsed.entries.length);
 
     const entryIds = entryElements.map(entry => entry.querySelector('id')?.textContent);
+
     expect(entryIds.every(Boolean)).toBe(true);
     expect(new Set(entryIds).size).toBe(parsed.entries.length);
     expect(doc.querySelector('feed > updated')?.textContent).toBe(`${parsed.latestDate}T00:00:00Z`);

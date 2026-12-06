@@ -333,7 +333,7 @@ export function parseInlineMarkdown(text: string): InlineMarkdownToken[] {
   let lastIndex = 0;
 
   for (const match of text.matchAll(tokenRegex)) {
-    const index = match.index ?? 0;
+    const { index } = match;
     if (index > lastIndex) {
       tokens.push({ type: 'text', value: text.slice(lastIndex, index) });
     }

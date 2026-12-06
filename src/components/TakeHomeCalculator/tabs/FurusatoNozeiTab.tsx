@@ -469,7 +469,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
     if (!onFurusatoPlanChange) return;
     if (newValue === limit) {
       if (!isCustomDonation) return;
-      const { donationAmount: _removed, ...rest } = furusatoPlan ?? {};
+      const { donationAmount: _removed, ...rest } = furusatoPlan;
       onFurusatoPlanChange(rest);
       return;
     }

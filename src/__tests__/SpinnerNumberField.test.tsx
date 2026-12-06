@@ -12,6 +12,7 @@ describe('SpinnerNumberField', () => {
     render(<SpinnerNumberField value={123456} onChange={mockOnChange} label="Test Amount" />);
 
     const input = screen.getByLabelText('Test Amount');
+
     expect(input).toBeInTheDocument();
 
     // The input should display the formatted value with commas and yen symbol
@@ -73,10 +74,12 @@ describe('SpinnerNumberField', () => {
 
     // Test arrow up - should increment by step
     fireEvent.keyDown(input, { key: 'ArrowUp' });
+
     expect(mockOnChange).toHaveBeenCalledWith(110000);
 
     // Test arrow down - should decrement by step
     fireEvent.keyDown(input, { key: 'ArrowDown' });
+
     expect(mockOnChange).toHaveBeenCalledWith(90000);
   });
 
@@ -97,6 +100,7 @@ describe('SpinnerNumberField', () => {
 
     // Test shift+arrow up - should increment by shiftStep
     fireEvent.keyDown(input, { key: 'ArrowUp', shiftKey: true });
+
     expect(mockOnChange).toHaveBeenCalledWith(200000);
   });
 
@@ -116,6 +120,7 @@ describe('SpinnerNumberField', () => {
 
     // Test arrow down near min - should cap at 0 (not go negative)
     fireEvent.keyDown(input, { key: 'ArrowDown' });
+
     expect(mockOnChange).toHaveBeenCalledWith(0);
   });
 
@@ -131,10 +136,12 @@ describe('SpinnerNumberField', () => {
 
     // Test up button click
     fireEvent.click(upButton);
+
     expect(mockOnChange).toHaveBeenCalledWith(105000);
 
     // Test down button click
     fireEvent.click(downButton);
+
     expect(mockOnChange).toHaveBeenCalledWith(95000);
   });
 

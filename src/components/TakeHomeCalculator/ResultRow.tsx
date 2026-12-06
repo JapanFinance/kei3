@@ -89,6 +89,8 @@ export const ResultRow: React.FC<ResultRowProps> = ({
   };
 
   switch (type) {
+    case 'default':
+      break;
     case 'header':
       labelSpecificSx = {
         fontWeight: 500,

@@ -17,6 +17,7 @@ describe('a rate lookup returns one object per rate period', () => {
   it('gives the months of a health insurance rate period the same rates object', () => {
     // Kyokai Kenpo Kanagawa 2026: January to April, then May to December.
     const may = getRegionalRatesForMonth('KyokaiKenpo', 'Kanagawa', 2026, 4);
+
     expect(may).toBeDefined();
     expect(getRegionalRatesForMonth('KyokaiKenpo', 'Kanagawa', 2026, 11)).toBe(may);
     expect(getRegionalRatesForMonth('KyokaiKenpo', 'Kanagawa', 2026, 3)).not.toBe(may);
@@ -25,6 +26,7 @@ describe('a rate lookup returns one object per rate period', () => {
   it('gives the months of an employment insurance rate period the same rate object', () => {
     // FY2026 runs from April 2026, so April and December share a rate and January does not.
     const april = getEmploymentInsuranceRate(2026, 3);
+
     expect(getEmploymentInsuranceRate(2026, 11)).toBe(april);
     expect(getEmploymentInsuranceRate(2026, 0)).not.toBe(april);
   });

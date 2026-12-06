@@ -107,6 +107,7 @@ describe('NHI cap indicators in SocialInsuranceTab', () => {
     // The cap indicator is a sibling within the same labelSuffix Box
     const row = childSupportText.closest('[class*="MuiBox-root"]')!.parentElement!;
     const capIcon = row.querySelector('[data-testid="VerticalAlignTopIcon"]');
+
     expect(capIcon).not.toBeNull();
   });
 
@@ -129,6 +130,7 @@ describe('NHI cap indicators in SocialInsuranceTab', () => {
       const el = screen.getByText(label);
       const row = el.closest('[class*="MuiBox-root"]')!.parentElement!;
       const capIcon = row.querySelector('[data-testid="VerticalAlignTopIcon"]');
+
       expect(capIcon).toBeNull();
     }
   });

@@ -37,19 +37,24 @@ describe('DependentForm public pension income', () => {
     // Income table, Public Pension row: the gross input and the derived net in the Net column.
     // 1,580,000 − 1,100,000 (65+ minimum deduction) = 480,000
     const pensionRow = screen.getByRole('row', { name: /Public Pension/ });
+
     expect(within(pensionRow).getByRole('textbox')).toHaveValue('¥1,580,000');
+
     const pensionCells = within(pensionRow).getAllByRole('cell');
+
     expect(pensionCells[2]!).toHaveTextContent(/^¥480,000$/);
 
     // The pension net flows through to the Total (合計所得金額) row's Net column (label spans 2 columns)
     const totalRow = screen.getByRole('row', { name: /Total \(合計所得金額\)/ });
     const totalCells = within(totalRow).getAllByRole('cell');
+
     expect(totalCells[1]!).toHaveTextContent(/^¥480,000$/);
 
     // Eligible-deductions preview: the 同居老親等 amounts in the income-tax and
     // residence-tax columns of the 扶養控除 row
     const deductionRow = screen.getByRole('row', { name: /Dependent Deduction \(扶養控除\)/ });
     const deductionCells = within(deductionRow).getAllByRole('cell');
+
     expect(deductionCells[1]!).toHaveTextContent(/^¥580,000$/);
     expect(deductionCells[2]!).toHaveTextContent(/^¥450,000$/);
   });
@@ -68,6 +73,7 @@ describe('DependentForm public pension income', () => {
 
     await user.click(screen.getByRole('combobox', { name: /Age/ }));
     const listbox = screen.getByRole('listbox');
+
     expect(within(listbox).getByRole('option', { name: '19' })).toBeInTheDocument();
     expect(within(listbox).getByRole('option', { name: '20 - 22' })).toBeInTheDocument();
     expect(within(listbox).getByRole('option', { name: '23 - 39' })).toBeInTheDocument();
@@ -100,16 +106,19 @@ describe('DependentForm National Pension payment controls', () => {
     // Select age 19 -> still hidden
     await user.click(screen.getByRole('combobox', { name: /Age/ }));
     await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: '19' }));
+
     expect(screen.queryByText(/Paid by taxpayer/)).not.toBeInTheDocument();
 
     // Select age 20 - 22 -> shown
     await user.click(screen.getByRole('combobox', { name: /Age/ }));
     await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: '20 - 22' }));
+
     expect(screen.getByText(/Paid by taxpayer/)).toBeInTheDocument();
 
     // Select age 60 - 64 -> hidden again
     await user.click(screen.getByRole('combobox', { name: /Age/ }));
     await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: '60 - 64' }));
+
     expect(screen.queryByText(/Paid by taxpayer/)).not.toBeInTheDocument();
   });
 
@@ -136,20 +145,24 @@ describe('DependentForm National Pension payment controls', () => {
     // Even with both Claim as tax dependent and Same registered address unchecked,
     // the National Pension toggle is visible and interactive
     const paidSwitch = screen.getByRole('switch', { name: /Paid by taxpayer/ });
+
     expect(paidSwitch).not.toBeChecked();
     expect(screen.getByText(/no effect on taxes or social insurance/)).toBeInTheDocument();
 
     await user.click(paidSwitch);
+
     expect(paidSwitch).toBeChecked();
     expect(screen.queryByText(/no effect on taxes or social insurance/)).not.toBeInTheDocument();
 
     // Full-year 2026 statutory amount (3 * 17,510 + 9 * 17,920 = 213,810) is displayed disabled
     const amountField = screen.getByLabelText(/Annual Contribution/);
+
     expect(amountField).toBeDisabled();
     expect(amountField).toHaveValue('¥213,810');
 
     // Submit in full-year mode -> nationalPensionCustomAmount is undefined
     await user.click(screen.getByRole('button', { name: /Update Dependent/ }));
+
     expect(onSave).toHaveBeenLastCalledWith(
       expect.objectContaining({
         id: 'student-1',
@@ -164,11 +177,14 @@ describe('DependentForm National Pension payment controls', () => {
     // Toggle Custom mode on and enter partial-year amount (6 months * 17,920 = 107,520)
     await user.click(screen.getByRole('switch', { name: 'Custom' }));
     const customInput = screen.getByLabelText('Annual Contribution');
+
     expect(customInput).not.toBeDisabled();
+
     await user.clear(customInput);
     await user.type(customInput, '107520');
 
     await user.click(screen.getByRole('button', { name: /Update Dependent/ }));
+
     expect(onSave).toHaveBeenLastCalledWith(
       expect.objectContaining({
         id: 'student-1',
@@ -193,6 +209,7 @@ describe('SpouseSection & DependentsModal National Pension integration', () => {
         isTaxpayerNHI={false}
       />,
     );
+
     expect(screen.getByRole('switch', { name: /Paid by taxpayer/ })).toBeInTheDocument();
 
     rerender(
@@ -207,6 +224,7 @@ describe('SpouseSection & DependentsModal National Pension integration', () => {
         isTaxpayerNHI={false}
       />,
     );
+
     expect(screen.queryByRole('switch', { name: /Paid by taxpayer/ })).not.toBeInTheDocument();
 
     rerender(
@@ -221,6 +239,7 @@ describe('SpouseSection & DependentsModal National Pension integration', () => {
         isTaxpayerNHI={false}
       />,
     );
+
     expect(screen.queryByRole('switch', { name: /Paid by taxpayer/ })).not.toBeInTheDocument();
   });
 
@@ -386,22 +405,28 @@ describe('SpouseSection & DependentsModal National Pension integration', () => {
 
     // Toggle Custom off -> displays statutory full-year amount disabled
     await user.click(customSwitch);
+
     expect(screen.getByLabelText(/Annual Contribution/)).toBeDisabled();
     expect(screen.getByLabelText(/Annual Contribution/)).toHaveValue('¥213,810');
 
     // Toggle Custom back on -> restores ¥120,000
     await user.click(customSwitch);
+
     expect(screen.getByLabelText('Annual Contribution')).toHaveValue('¥120,000');
 
     // Toggle Paid by taxpayer off and back on -> retains ¥120,000 custom mode
     const paidSwitch = screen.getByRole('switch', { name: /Paid by taxpayer/ });
     await user.click(paidSwitch);
+
     expect(screen.queryByLabelText(/Annual Contribution/)).not.toBeInTheDocument();
+
     await user.click(paidSwitch);
+
     expect(screen.getByRole('switch', { name: 'Custom' })).toBeChecked();
     expect(screen.getByLabelText('Annual Contribution')).toHaveValue('¥120,000');
 
     await user.click(screen.getByRole('button', { name: /Update Dependent/ }));
+
     expect(onSave).toHaveBeenLastCalledWith(
       expect.objectContaining({
         taxpayerPaysNationalPension: true,
@@ -475,6 +500,7 @@ describe('SpouseSection & DependentsModal National Pension integration', () => {
     // Summary reflects only Spouse personal deductions (380,000 / 330,000)
     const totalRow = within(summarySection).getByRole('row', { name: /^Total/ });
     const totalCells = within(totalRow).getAllByRole('cell');
+
     expect(totalCells[1]!).toHaveTextContent('¥380,000');
     expect(totalCells[2]!).toHaveTextContent('¥330,000');
 
