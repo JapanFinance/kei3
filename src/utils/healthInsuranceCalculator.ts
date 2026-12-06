@@ -463,9 +463,9 @@ export function calculateEmployeesHealthInsuranceBonusBreakdown(
   // Determine whether we're using time-series lookup or static rates
   const useTimeSeries = typeof providerOrRates === 'string';
   const providerId = useTimeSeries ? providerOrRates : undefined;
-  const region = useTimeSeries ? (regionOrLTC as string) : undefined;
+  const region = useTimeSeries && typeof regionOrLTC === 'string' ? regionOrLTC : undefined;
   const staticRates = useTimeSeries ? undefined : providerOrRates;
-  const includeLTC = useTimeSeries ? isSubjectToLongTermCarePremium! : (regionOrLTC as boolean);
+  const includeLTC = useTimeSeries ? Boolean(isSubjectToLongTermCarePremium) : Boolean(regionOrLTC);
 
   // Sort bonuses by month to apply cumulative cap correctly
   const sortedBonuses = bonuses.toSorted((a, b) => a.month - b.month);
@@ -635,7 +635,7 @@ export function calculateNationalHealthInsurancePremiumWithBreakdown(
   year: number,
   region?: string,
 ): NationalHealthInsuranceBreakdown {
-  const regionKey = region as string;
+  const regionKey = region ?? '';
 
   // Look up rates for the two fiscal years that overlap this calendar year:
   // - January (month 0) resolves to the previous fiscal year's rates

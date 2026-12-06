@@ -95,16 +95,19 @@ const withholdingAccountState = (
   reportsDividend: boolean,
 ): ReportingUnitState => ({
   reportsDividend,
-  apply: stream => ({
-    ...(stream as WithholdingAccountIncomeStream),
-    reportsCapitalGains,
-    reportsDividends,
-  }),
+  apply: stream =>
+    stream.type === 'withholdingAccount'
+      ? {
+          ...stream,
+          reportsCapitalGains,
+          reportsDividends,
+        }
+      : stream,
 });
 
 const dividendsState = (isReported: boolean, reportsDividend: boolean): ReportingUnitState => ({
   reportsDividend,
-  apply: stream => ({ ...(stream as DividendsIncomeStream), isReported }),
+  apply: stream => (stream.type === 'dividends' ? { ...stream, isReported } : stream),
 });
 
 /**
@@ -557,8 +560,10 @@ const unitName = (streams: readonly IncomeStream[], streamIndex: number): string
   if (stream.type === 'withholdingAccount') {
     return `Account ${position} (sales ${formatJPY(stream.capitalGains)}, dividends ${formatJPY(stream.dividends)})`;
   }
-  // 'dividends' — the only other stream type deriveReportingUnits gives a unit to.
-  return `Dividends ${position} (${formatJPY((stream as DividendsIncomeStream).amount)})`;
+  if (stream.type === 'dividends') {
+    return `Dividends ${position} (${formatJPY(stream.amount)})`;
+  }
+  throw new Error(`Unexpected reporting unit stream type: ${stream.type}`);
 };
 
 /** What the entry is set to under a plan, as an instruction. */
@@ -572,7 +577,10 @@ const unitTarget = (stream: IncomeStream): string => {
           ? 'report the dividends only'
           : 'leave both to withholding';
   }
-  return (stream as DividendsIncomeStream).isReported ? 'report' : 'leave to withholding';
+  if (stream.type === 'dividends') {
+    return stream.isReported ? 'report' : 'leave to withholding';
+  }
+  throw new Error(`Unexpected reporting unit stream type: ${stream.type}`);
 };
 
 /**

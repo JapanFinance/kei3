@@ -36,6 +36,8 @@ const whenBrowserIdle = () =>
     }
   });
 
+const noop = () => {};
+
 function createDeferredLoader<T>(
   waitForGate: (requested: Promise<void>) => Promise<void>,
   importModule: () => Promise<T>,
@@ -44,12 +46,12 @@ function createDeferredLoader<T>(
   let modulePromise: Promise<T> | undefined;
   const listeners = new Set<() => void>();
 
-  let resolveSettled = () => {};
+  let resolveSettled: () => void = noop;
   const settled = new Promise<void>(resolve => {
     resolveSettled = resolve;
   });
 
-  let resolveRequested = () => {};
+  let resolveRequested: () => void = noop;
   const requested = new Promise<void>(resolve => {
     resolveRequested = resolve;
   });
