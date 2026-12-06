@@ -36,7 +36,6 @@
     "react/react-in-jsx-scope": "off",
     "typescript/consistent-return": "off",
     "typescript/no-unsafe-type-assertion": "off",
-    "unicorn/consistent-function-scoping": "off",
     "unicorn/prefer-set-has": "off"
   },
   "overrides": [
@@ -44,6 +43,7 @@
       "files": ["src/__tests__/**/*.{ts,tsx}"],
       "plugins": ["typescript", "oxc", "unicorn", "react", "jsx-a11y", "import", "vitest"],
       "rules": {
+        "unicorn/consistent-function-scoping": "off",
         "vitest/padding-around-expect-groups": "error",
         "vitest/require-mock-type-parameters": "off"
       }

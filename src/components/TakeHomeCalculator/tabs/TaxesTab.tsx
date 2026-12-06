@@ -197,28 +197,27 @@ const formatReduction = (amount: number): string => formatJPY(amount > 0 ? -amou
  * to the taxed amount when a loss in one account exceeds its dividends while another account has
  * dividends.
  */
+const accountLabel = (account: WithholdingOnlyInvestmentIncome['accounts'][number]) =>
+  `Account ${account.position} (${[
+    account.capitalGains !== 0 && `sales ${formatJPY(account.capitalGains)}`,
+    account.dividends !== 0 && `dividends ${formatJPY(account.dividends)}`,
+    account.foreignTax && `foreign tax ${formatJPY(account.foreignTax)}`,
+  ]
+    .filter(Boolean)
+    .join(', ')})`;
+
 const withheldBaseRows = (
   base: WithholdingOnlyInvestmentIncome,
-): [label: string, amount: number][] => {
-  const accountLabel = (account: WithholdingOnlyInvestmentIncome['accounts'][number]) =>
-    `Account ${account.position} (${[
-      account.capitalGains !== 0 && `sales ${formatJPY(account.capitalGains)}`,
-      account.dividends !== 0 && `dividends ${formatJPY(account.dividends)}`,
-      account.foreignTax && `foreign tax ${formatJPY(account.foreignTax)}`,
-    ]
-      .filter(Boolean)
-      .join(', ')})`;
-  return [
-    ...base.accounts.map((account): [string, number] => [accountLabel(account), account.base]),
-    ...(base.dividends !== 0
-      ? [['Dividends (other accounts)', base.dividends] as [string, number]]
-      : []),
-    ...(base.dividendsForeignTax
-      ? [['Less foreign tax on those dividends', -base.dividendsForeignTax] as [string, number]]
-      : []),
-    ...(base.interest !== 0 ? [['Interest paid in Japan', base.interest] as [string, number]] : []),
-  ];
-};
+): [label: string, amount: number][] => [
+  ...base.accounts.map((account): [string, number] => [accountLabel(account), account.base]),
+  ...(base.dividends !== 0
+    ? [['Dividends (other accounts)', base.dividends] as [string, number]]
+    : []),
+  ...(base.dividendsForeignTax
+    ? [['Less foreign tax on those dividends', -base.dividendsForeignTax] as [string, number]]
+    : []),
+  ...(base.interest !== 0 ? [['Interest paid in Japan', base.interest] as [string, number]] : []),
+];
 
 /**
  * Tooltip for the two rows of tax withheld on investment income left to withholding: what the

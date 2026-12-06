@@ -335,6 +335,8 @@ const ComparisonDetailRow: React.FC<ComparisonDetailRowProps> = ({
   );
 };
 
+const netBenefitLabelColor = (warning: boolean) => (warning ? 'warning.dark' : 'success.dark');
+
 const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
   results,
   furusatoNozei,
@@ -783,7 +785,6 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
     : taxReturnNetBenefit < 0;
   const netBenefitBg = (warning: boolean) =>
     alpha(warning ? theme.palette.warning.main : theme.palette.success.main, 0.07);
-  const netBenefitLabelColor = (warning: boolean) => (warning ? 'warning.dark' : 'success.dark');
   const netBenefitLabel = tempIncome.isEstimated ? 'Net Estimated Benefit' : 'Net Benefit';
 
   return (

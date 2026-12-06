@@ -24,6 +24,20 @@ interface PensionPremiumTooltipProps {
   standardMonthlyRemuneration: number;
 }
 
+const getIncomeRange = (row: StandardMonthlyRemunerationBracket) =>
+  `${formatJPY(row.minIncomeInclusive)} - ${row.maxIncomeExclusive === Infinity ? '∞' : formatJPY(row.maxIncomeExclusive)}`;
+
+const getCurrentRowSummary = (row: StandardMonthlyRemunerationBracket) => {
+  const isCapped = row.maxIncomeExclusive === Infinity;
+  const baseSummary = `Grade: ${row.grade} (SMR: ${formatJPY(row.smrAmount)})`;
+
+  if (isCapped) {
+    return `${baseSummary} (Maximum Cap)`;
+  }
+
+  return baseSummary;
+};
+
 const PensionPremiumTooltip: React.FC<PensionPremiumTooltipProps> = ({
   inputs,
   monthlyRemuneration,
@@ -37,10 +51,6 @@ const PensionPremiumTooltip: React.FC<PensionPremiumTooltipProps> = ({
   const currentRow =
     EMPLOYEES_PENSION_BRACKETS.find(bracket => bracket.smrAmount === standardMonthlyRemuneration) ||
     null;
-
-  const getIncomeRange = (row: StandardMonthlyRemunerationBracket) => {
-    return `${formatJPY(row.minIncomeInclusive)} - ${row.maxIncomeExclusive === Infinity ? '∞' : formatJPY(row.maxIncomeExclusive)}`;
-  };
 
   const columns = [
     {
@@ -58,17 +68,6 @@ const PensionPremiumTooltip: React.FC<PensionPremiumTooltipProps> = ({
       getValue: (row: StandardMonthlyRemunerationBracket) => row.smrAmount,
     },
   ];
-
-  const getCurrentRowSummary = (row: StandardMonthlyRemunerationBracket) => {
-    const isCapped = row.maxIncomeExclusive === Infinity;
-    const baseSummary = `Grade: ${row.grade} (SMR: ${formatJPY(row.smrAmount)})`;
-
-    if (isCapped) {
-      return `${baseSummary} (Maximum Cap)`;
-    }
-
-    return baseSummary;
-  };
 
   const employeeRate = EMPLOYEES_PENSION_RATE.dividedBy(2);
   const totalPremium = calculateEmployeesPensionPremium(standardMonthlyRemuneration);
