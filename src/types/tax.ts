@@ -295,6 +295,29 @@ export interface InterestIncomeStream extends BaseIncomeStream {
 }
 
 /**
+ * Temporary income (一時所得, Income Tax Act Art. 34): non-recurring, non-compensatory income
+ * such as life insurance maturity/surrender lump sums, prizes, sweepstakes, or horse-racing
+ * payouts. Multiple temporary income entries in the same calendar year are pooled before the
+ * shared ¥500,000 annual special deduction (特別控除, Art. 34(3)), allowing internal offsetting
+ * (内部通算) between gains and losses from payouts in the same year, and ½ of any positive net
+ * balance enters 総所得金額 (Art. 22(2)(ii)).
+ *
+ * Direct expenses ({@link directExpenses}) cannot be claimed when {@link grossReceipts} is ¥0
+ * (e.g. an expired term policy with no payout cannot offset other temporary income).
+ *
+ * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1490.htm
+ * @see https://www.nta.go.jp/law/shitsugi/shotoku/02/04.htm — 一時所得内の内部通算の可否
+ */
+export interface TemporaryIncomeStream {
+  id: string;
+  type: 'temporary';
+  /** Gross receipts (総収入金額) in yen; must be ≥ 0. */
+  grossReceipts: number;
+  /** Direct expenses incurred to obtain the income (収入を得るために支出した金額) in yen; must be ≥ 0. */
+  directExpenses: number;
+}
+
+/**
  * Discriminated union of all supported income streams.
  *
  * To add a new stream type, define its interface and add it here. The compiler
@@ -315,6 +338,7 @@ export type IncomeStream =
   | BusinessIncomeStream
   | RealEstateIncomeStream
   | MiscellaneousIncomeStream
+  | TemporaryIncomeStream
   | PublicPensionIncomeStream
   | CommutingAllowanceIncomeStream
   | StockCompensationIncomeStream
@@ -944,13 +968,6 @@ export interface TakeHomeInputs {
    * donation.
    */
   furusatoDonation?: number | undefined;
-  /**
-   * Gross temporary income (一時所得の総収入金額, net of any direct expenses) in yen, before the
-   * ¥500,000 annual special deduction (特別控除, 所得税法第34条第3項) and ½ inclusion in 総所得金額
-   * (所得税法第22条第2項第2号). Currently engine-only (not exposed in the form UI) and used to
-   * compute the exact tax impact of Furusato Nozei return gifts. Absent or ≤ 0 means none.
-   */
-  temporaryIncome?: number | undefined;
   /** How household NHI premiums are attributed to the taxpayer */
   nhiPaymentAttribution?: NHIPaymentAttribution | undefined;
   /** Region used for household NHI when taxpayer is on non-NHI provider */
@@ -986,18 +1003,42 @@ export interface RealEstateResults {
   disallowedForeignDepreciationLoss?: number | undefined;
 }
 
+/**
+ * Temporary income (一時所得) breakdown for user-entered entries, before Furusato Nozei
+ * return-gift simulation.
+ */
+export interface TemporaryIncomeResults {
+  /** Pooled gross receipts (総収入金額) across all temporary income entries (yen). */
+  grossReceipts: number;
+  /** Pooled direct expenses (収入を得るために支出した金額) across all entries (yen). */
+  directExpenses: number;
+  /** Pooled gain or loss before the ¥500,000 special deduction (`grossReceipts - directExpenses`; may be negative). */
+  gainBeforeDeduction: number;
+  /** Annual special deduction applied (`min(max(0, gainBeforeDeduction), ¥500,000)`). */
+  specialDeduction: number;
+  /** Net temporary income after the special deduction (`一時所得の金額`: `max(0, gainBeforeDeduction - ¥500,000)`). */
+  netIncome: number;
+  /** Statutory ½ inclusion before any ordinary operating loss offset (`floor(netIncome / 2)`). */
+  halfNetIncome: number;
+  /** Ordinary operating loss absorbed against netIncome before halving (所令198条). Absent when 0. */
+  lossOffsetBeforeHalving?: number | undefined;
+  /** Final amount included in aggregate net income (`総所得金額`): `floor(max(0, netIncome - lossOffsetBeforeHalving) / 2)`. */
+  taxableAmount: number;
+}
+
 export interface TakeHomeResults {
   /**
    * The income received over the year before taxes and social insurance: net of the real costs
    * of earning it and gross of every deduction that is not a cash outflow. Salary, bonus and
-   * stock compensation gross; public pension gross, before the 公的年金等控除; business and
-   * miscellaneous income after 必要経費 but before the 青色申告特別控除; and investment income
-   * as entered, whether reported under 申告分離課税 or 総合課税 or settled by withholding under
-   * 申告不要 (so a 譲渡損失 reduces it), gross of any foreign tax. A commuting allowance is
-   * excluded as a cost reimbursement. {@link takeHomeIncome} is this amount minus social insurance
-   * and every tax on it, assessed through the return, withheld at source or paid abroad — see
-   * {@link investmentIncome} for the tax withheld at source and {@link foreignTaxPaid} for the
-   * foreign tax.
+   * stock compensation gross; public pension gross, before the 公的年金等控除; business,
+   * miscellaneous, and real estate income after 必要経費 but before the 青色申告特別控除;
+   * temporary income as receipts minus direct expenses, before the ¥500,000 special deduction
+   * and ½ inclusion; and investment income as entered, whether reported under 申告分離課税 or
+   * 総合課税 or settled by withholding under 申告不要 (so a 譲渡損失 reduces it), gross of any
+   * foreign tax. A commuting allowance is excluded as a cost reimbursement. {@link takeHomeIncome}
+   * is this amount minus social insurance and every tax on it, assessed through the return,
+   * withheld at source or paid abroad — see {@link investmentIncome} for the tax withheld at
+   * source and {@link foreignTaxPaid} for the foreign tax.
    *
    * The same definition is used by the 国民生活基礎調査 figure behind the chart's median and
    * percentile bands, which the survey's 用語の説明 (2025 edition, item 13「所得の種類」,
@@ -1060,6 +1101,11 @@ export interface TakeHomeResults {
    * ({@link businessBlueFilerDeduction}). 0 when there is no business or miscellaneous income.
    */
   netBusinessAndMiscIncome: number;
+  /**
+   * Temporary income (一時所得) breakdown across user-entered entries.
+   * Absent when there are no temporary income streams.
+   */
+  temporaryIncome?: TemporaryIncomeResults | undefined;
   /** Gross public pension income (公的年金等の収入金額). Absent when there is none. */
   grossPublicPensionIncome?: number | undefined;
   /**
@@ -1361,6 +1407,7 @@ export interface FurusatoTemporaryIncomeEffect {
  * (Local Tax Act Suppl. Art. 7(1); Income Tax Act Arts. 120, 121, 73; Local Tax Act Art. 45-2).
  */
 export type OneStopIneligibilityReason =
+  | 'temporaryIncome'
   | 'taxableTemporaryIncome'
   | 'employmentIncomeOverThreshold'
   | 'publicPensionOverThreshold'
@@ -1456,6 +1503,11 @@ export interface FurusatoNozeiPlan {
 export interface FurusatoTemporaryIncome {
   /** True when gift economic benefit was auto-estimated via MIC averages; false when user-entered. */
   isEstimated: boolean;
+  /**
+   * User-entered temporary income before the ¥500,000 special deduction (may be negative when
+   * direct expenses exceed receipts). Omitted when 0.
+   */
+  priorTemporaryIncome?: number | undefined;
   /** Procurement value of return gifts (26.5% of donation when estimated; equals economicBenefit when custom). */
   giftsValue: number;
   /** Shipping/delivery cost of return gifts (5.7% of donation when estimated; 0 when custom). */

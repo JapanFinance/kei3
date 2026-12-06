@@ -10,6 +10,10 @@ import {
 import { calculateIncomeAdjustmentDeductionAmount } from '../data/netEmploymentIncome';
 import { calculateNetPublicPensionIncome } from '../data/publicPensionDeduction';
 import type { Rate } from '../data/rate';
+import {
+  TEMPORARY_INCOME_INCLUSION_DIVISOR,
+  TEMPORARY_INCOME_SPECIAL_DEDUCTION,
+} from '../data/temporaryIncome';
 import type { Dependent } from '../types/dependents';
 import {
   CUSTOM_PROVIDER_ID,
@@ -344,8 +348,13 @@ interface IncomeBreakdown {
   businessBlueFilerDeduction: number;
   realEstateDisallowedLandDebtInterest: number;
   disallowedForeignDepreciationLoss: number;
+  hasTemporaryIncomeStream: boolean;
+  temporaryGrossReceipts: number;
+  temporaryDirectExpenses: number;
+  /** Pooled temporary income gain or loss (`grossReceipts - directExpenses`) before the ¥500k special deduction. */
+  temporaryIncomeGain: number;
   /**
-   * Annual income excluding investment income (employment + business/misc + public pension).
+   * Annual income excluding investment income (employment + business/misc + real estate + temporary + public pension).
    * Investment income is gathered separately in {@link withheldBase}, {@link separateBase},
    * {@link aggregateDividends} and {@link aggregateInterest}; all of it joins this in
    * TakeHomeResults.annualIncome.
@@ -604,6 +613,10 @@ const calculateIncomeBreakdown = (
   let creditableForeignTax = 0;
   let processedBusinessStream: BusinessIncomeStream | undefined;
   const realEstateStreams: RealEstateIncomeStream[] = [];
+  let hasTemporaryIncomeStream = false;
+  let temporaryGrossReceipts = 0;
+  let temporaryDirectExpenses = 0;
+  let temporaryIncomeGain = 0;
 
   // 措法8条の4② makes the 申告分離課税/総合課税 election one for every reported dividend of the
   // year, whichever entry it came from — a plain dividend or a withholding account's.
@@ -658,6 +671,12 @@ const calculateIncomeBreakdown = (
       }
       case 'miscellaneous':
         miscIncome += income.amount;
+        break;
+      case 'temporary':
+        hasTemporaryIncomeStream = true;
+        temporaryGrossReceipts += income.grossReceipts;
+        temporaryDirectExpenses += income.directExpenses;
+        temporaryIncomeGain += income.grossReceipts - income.directExpenses;
         break;
       case 'publicPension': {
         grossPublicPensionIncome += income.amount;
@@ -846,6 +865,7 @@ const calculateIncomeBreakdown = (
     grossEmploymentIncome +
     netBusinessAndMiscIncomeBeforeBlueFilerDeduction +
     netRealEstateIncomeBeforeBlueFilerDeduction +
+    temporaryIncomeGain +
     grossPublicPensionIncome;
   const reportedSeparateBase = calculateReportedSeparateInvestmentIncomeTaxationBase({
     capitalGains: reportedCapitalGains,
@@ -867,6 +887,10 @@ const calculateIncomeBreakdown = (
     businessBlueFilerDeduction,
     realEstateDisallowedLandDebtInterest,
     disallowedForeignDepreciationLoss,
+    hasTemporaryIncomeStream,
+    temporaryGrossReceipts,
+    temporaryDirectExpenses,
+    temporaryIncomeGain,
     nonInvestmentAnnualIncome,
     commutingAllowance,
     stockCompensationIncome,
@@ -934,7 +958,7 @@ const composeTaxpayerNetIncomeComponents = (
   ageRange: TaxpayerAgeRange,
   dependents: Dependent[],
   personalCircumstances: PersonalCircumstancesInput,
-  temporaryIncome: number = 0,
+  furusatoGiftTemporaryIncome: number = 0,
 ): NetIncomeComponents => {
   const {
     grossEmploymentIncome,
@@ -957,7 +981,7 @@ const composeTaxpayerNetIncomeComponents = (
     aggregateDividendIncome: breakdown.aggregateDividends,
     aggregateInterestIncome: breakdown.aggregateInterest,
     separateNetIncome: breakdown.separateBase.netIncome,
-    grossTemporaryIncome: Math.max(0, temporaryIncome || 0),
+    grossTemporaryIncome: breakdown.temporaryIncomeGain + furusatoGiftTemporaryIncome,
     year,
   });
 };
@@ -1007,6 +1031,8 @@ interface CalculateTaxesOptions {
   skipFurusatoSimulation?: boolean;
   /** Optional custom Furusato Nozei donation/gift plan to evaluate instead of the default at-limit scenario. */
   furusatoPlan?: FurusatoNozeiPlan | undefined;
+  /** Internal probe value for Furusato return-gift temporary income economic benefit (added to user-entered temporary income). */
+  furusatoGiftTemporaryIncome?: number | undefined;
 }
 
 const calculateTaxesCore = (
@@ -1078,6 +1104,9 @@ const calculateTaxesCore = (
     netPublicPensionIncome,
     aggregateNetIncome,
     separateNetIncome,
+    netTemporaryIncome,
+    temporaryIncomeLossOffsetBeforeHalving,
+    taxableTemporaryIncome,
     totalNetIncome: netIncome,
   } = composeTaxpayerNetIncomeComponents(
     incomeBreakdown,
@@ -1085,7 +1114,7 @@ const calculateTaxesCore = (
     inputs.ageRange,
     inputs.dependents,
     inputs.personalCircumstances,
-    inputs.temporaryIncome,
+    options.furusatoGiftTemporaryIncome,
   );
 
   let healthInsurance = 0;
@@ -1607,7 +1636,7 @@ const calculateTaxesCore = (
         residenceTax.totalResidenceTax - withFurusato.residenceTax.totalResidenceTax,
       );
 
-      const existingTemporaryIncome = Math.max(0, inputs.temporaryIncome || 0);
+      const existingTemporaryIncome = incomeBreakdown.temporaryIncomeGain;
       const giftTempIncome = calculateFurusatoTemporaryIncome(
         activeDonationAmount,
         existingTemporaryIncome,
@@ -1619,9 +1648,11 @@ const calculateTaxesCore = (
           {
             ...inputs,
             furusatoDonation: activeDonationAmount,
-            temporaryIncome: existingTemporaryIncome + giftTempIncome.economicBenefit,
           },
-          { skipFurusatoSimulation: true },
+          {
+            skipFurusatoSimulation: true,
+            furusatoGiftTemporaryIncome: giftTempIncome.economicBenefit,
+          },
         );
         const nationalIncomeTaxDelta =
           withFurusatoAndTempIncome.nationalIncomeTax - withFurusato.nationalIncomeTax;
@@ -1640,6 +1671,7 @@ const calculateTaxesCore = (
       }
 
       const ineligibleReasons = evaluateOneStopIneligibilityReasons(inputs, {
+        taxableTemporaryIncome: Math.floor(netTemporaryIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR),
         giftTemporaryIncome: giftTempIncome,
         hasEmploymentIncome,
         grossEmploymentIncome,
@@ -1738,6 +1770,23 @@ const calculateTaxesCore = (
     incomeAdjustmentDeduction,
     ...(pensionIncomeAdjustmentDeduction > 0 && { pensionIncomeAdjustmentDeduction }),
     netBusinessAndMiscIncome,
+    ...(incomeBreakdown.hasTemporaryIncomeStream && {
+      temporaryIncome: {
+        grossReceipts: incomeBreakdown.temporaryGrossReceipts,
+        directExpenses: incomeBreakdown.temporaryDirectExpenses,
+        gainBeforeDeduction: incomeBreakdown.temporaryIncomeGain,
+        specialDeduction: Math.min(
+          Math.max(0, incomeBreakdown.temporaryIncomeGain),
+          TEMPORARY_INCOME_SPECIAL_DEDUCTION,
+        ),
+        netIncome: netTemporaryIncome,
+        halfNetIncome: Math.floor(netTemporaryIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR),
+        ...(temporaryIncomeLossOffsetBeforeHalving > 0 && {
+          lossOffsetBeforeHalving: temporaryIncomeLossOffsetBeforeHalving,
+        }),
+        taxableAmount: taxableTemporaryIncome,
+      },
+    }),
     ...(inputs.incomeStreams.some(s => s.type === 'realEstate') && {
       realEstate: {
         netIncome: netRealEstateIncome,

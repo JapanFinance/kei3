@@ -22,14 +22,16 @@ const AnnualIncomeTooltip: React.FC = () => (
   >
     <Typography variant="body2" sx={{ mb: 1 }}>
       The income received over the year before taxes and social insurance: gross salary, bonus and
-      stock compensation, gross public pension income, business and miscellaneous income less
-      necessary expenses, and investment income as entered, whether reported on a tax return or
-      settled by the tax withheld at source.
+      stock compensation, gross public pension income, business, real estate, and miscellaneous
+      income less necessary expenses, temporary income (receipts less direct expenses), and
+      investment income as entered, whether reported on a tax return or settled by the tax withheld
+      at source.
     </Typography>
     <Typography variant="body2">
       Deductions that reduce net income without reducing the amount received are not subtracted: the
-      employment income deduction, the public pension deduction, and the blue-filer special
-      deduction. A commuting allowance is not counted, as it reimburses a cost.
+      employment income deduction, the public pension deduction, the blue-filer special deduction,
+      and the temporary income special deduction and ½ inclusion. A commuting allowance is not
+      counted, as it reimburses a cost.
     </Typography>
   </DetailedTooltip>
 );

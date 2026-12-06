@@ -43,8 +43,8 @@ export const INCOME_CATEGORIES: readonly IncomeCategory[] = [
   },
   {
     key: 'miscellaneous',
-    heading: 'Miscellaneous Income (雑所得)',
-    addLabel: 'Add Miscellaneous Income',
+    heading: 'Miscellaneous & Temporary Income (雑所得・一時所得)',
+    addLabel: 'Add Miscellaneous / Temporary Income',
     chipColor: 'warning',
   },
   {
@@ -137,10 +137,20 @@ export const INCOME_STREAM_CATALOG: Record<IncomeStreamType, IncomeStreamTypeInf
   },
   miscellaneous: {
     label: 'Miscellaneous',
+    labelDetail: '雑所得',
     category: 'miscellaneous',
     chipLabel: 'MISCELLANEOUS',
     amountLabel: 'Annual Income After Expenses',
     amountHelperText: 'Income minus necessary expenses (収入金額 − 必要経費)',
+  },
+  temporary: {
+    label: 'Temporary',
+    labelDetail: '一時所得',
+    category: 'miscellaneous',
+    chipLabel: 'TEMPORARY',
+    amountLabel: 'Gross Receipts (総収入金額)',
+    amountHelperText:
+      'Total payout or economic value received (e.g. lump-sum insurance maturity or cancellation payout, prizes, sweepstakes).',
   },
   publicPension: {
     label: 'Public Pension',

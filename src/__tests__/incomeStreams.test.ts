@@ -228,6 +228,15 @@ describe('dependentTestAnnualIncome', () => {
     ).toBe(600_000);
   });
 
+  it('excludes temporary income from dependent testing', () => {
+    expect(
+      dependentTestAnnualIncome([
+        { id: 's1', type: 'salary', amount: 1_000_000, frequency: 'annual' },
+        { id: 't1', type: 'temporary', grossReceipts: 2_000_000, directExpenses: 500_000 },
+      ]),
+    ).toBe(1_000_000);
+  });
+
   it('equals the annual income when there is no commuting allowance', () => {
     expect(
       dependentTestAnnualIncome([
@@ -270,6 +279,14 @@ describe('isEarnedIncomeStream', () => {
     ).toBe(false);
     expect(
       isEarnedIncomeStream({
+        id: 't1',
+        type: 'temporary',
+        grossReceipts: 1_000_000,
+        directExpenses: 0,
+      }),
+    ).toBe(false);
+    expect(
+      isEarnedIncomeStream({
         id: 'd1',
         type: 'dividends',
         shareType: 'listed',
@@ -293,6 +310,17 @@ describe('annualIncomeStreamAmount', () => {
         frequency: '3-months',
       }),
     ).toBe(120_000);
+  });
+
+  it('computes net receipts minus direct expenses for temporary income', () => {
+    expect(
+      annualIncomeStreamAmount({
+        id: 't1',
+        type: 'temporary',
+        grossReceipts: 2_000_000,
+        directExpenses: 800_000,
+      }),
+    ).toBe(1_200_000);
   });
 
   it('takes every other type at its entered amount', () => {
@@ -771,6 +799,56 @@ describe('validateIncomeStream', () => {
           foreignTax: 0,
         }),
       ).toBe('Interest cannot be negative.');
+    });
+  });
+
+  describe('temporary', () => {
+    it('accepts valid temporary income with or without direct expenses', () => {
+      expect(
+        validateIncomeStream({
+          id: 't1',
+          type: 'temporary',
+          grossReceipts: 0,
+          directExpenses: 0,
+        }),
+      ).toBeUndefined();
+      expect(
+        validateIncomeStream({
+          id: 't2',
+          type: 'temporary',
+          grossReceipts: 1_000_000,
+          directExpenses: 2_000_000,
+        }),
+      ).toBeUndefined();
+    });
+
+    it('rejects negative receipts, negative expenses, and expenses with ¥0 receipts', () => {
+      expect(
+        validateIncomeStream({
+          id: 't1',
+          type: 'temporary',
+          grossReceipts: -1,
+          directExpenses: 0,
+        }),
+      ).toBe('Gross receipts cannot be negative.');
+      expect(
+        validateIncomeStream({
+          id: 't2',
+          type: 'temporary',
+          grossReceipts: 100_000,
+          directExpenses: -1,
+        }),
+      ).toBe('Direct expenses cannot be negative.');
+      expect(
+        validateIncomeStream({
+          id: 't3',
+          type: 'temporary',
+          grossReceipts: 0,
+          directExpenses: 100_000,
+        }),
+      ).toBe(
+        'Direct expenses cannot be deducted when gross receipts are ¥0 (an expired policy or event with no payout cannot offset other temporary income).',
+      );
     });
   });
 });

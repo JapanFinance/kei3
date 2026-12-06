@@ -597,7 +597,10 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
           <>
             <Typography variant="body2">
               The {tempIncome.isEstimated ? 'estimated ' : ''}out-of-pocket cost is higher than the
-              expected ≈2,000 yen because the return gifts{' '}
+              expected ≈2,000 yen because{' '}
+              {(tempIncome.priorTemporaryIncome ?? 0) > 0
+                ? 'total temporary income (一時所得, including the return gifts)'
+                : 'the return gifts'}{' '}
               {tempIncome.isEstimated ? 'are estimated to create' : 'create'} taxable temporary
               income (一時所得) exceeding the ¥500,000 annual special deduction, adding{' '}
               {formattedTempIncomeCost} in {tempIncomeCostLabel} (on top of the{' '}
@@ -1293,6 +1296,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
                   temporaryIncome={tempIncome}
                   hasCost={hasPositiveTemporaryIncomeCost}
                   isCustomDonation={isCustomDonation}
+                  hasSocialInsuranceEffect={tempIncomeSocialInsurance !== 0}
                 />
               }
               oneStopDisabled={!isOneStopEligible}

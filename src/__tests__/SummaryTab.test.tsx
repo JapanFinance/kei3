@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
 
 import SummaryTab from '../components/TakeHomeCalculator/tabs/SummaryTab';
@@ -29,6 +30,20 @@ describe('SummaryTab annual income header', () => {
 
     expect(screen.getByText('Annual Income')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About annual income' })).toBeInTheDocument();
+  });
+
+  it('describes temporary income and its statutory exclusions in the Annual Income tooltip', async () => {
+    const user = userEvent.setup();
+    render(<SummaryTab results={baseResults} />);
+
+    await user.hover(screen.getByRole('button', { name: 'About annual income' }));
+
+    expect(
+      await screen.findByText(/temporary income \(receipts less direct expenses\)/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/temporary income special deduction and ½ inclusion/i),
+    ).toBeInTheDocument();
   });
 });
 

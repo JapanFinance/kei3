@@ -12,6 +12,7 @@ import NetEmploymentIncomeTooltip from './NetEmploymentIncomeTooltip';
 import NetPublicPensionIncomeTooltip from './NetPublicPensionIncomeTooltip';
 import NetRealEstateIncomeTooltip from './NetRealEstateIncomeTooltip';
 import NetSeparateInvestmentIncomeTooltip from './NetSeparateInvestmentIncomeTooltip';
+import NetTemporaryIncomeTooltip from './NetTemporaryIncomeTooltip';
 
 interface IncomeOverviewRowsProps {
   results: TakeHomeResults;
@@ -50,6 +51,7 @@ const IncomeOverviewRows: React.FC<IncomeOverviewRowsProps> = ({ results, inputs
     (businessIncome !== undefined && businessIncome < 0) ||
     (hasBusinessStream && hasMiscStream);
   const hasPublicPensionIncome = (results.grossPublicPensionIncome ?? 0) > 0;
+  const hasTemporaryIncome = results.temporaryIncome !== undefined;
   const aggregate = results.investmentIncome?.reported?.aggregate;
   // 配当所得 and the 利子所得 paid outside Japan are both inside 総所得金額 and taxed in the
   // brackets, so they share one row rather than adding a second one.
@@ -58,6 +60,7 @@ const IncomeOverviewRows: React.FC<IncomeOverviewRowsProps> = ({ results, inputs
     hasEmploymentIncome,
     hasBusinessOrMiscIncome,
     hasRealEstateIncome,
+    hasTemporaryIncome,
     hasPublicPensionIncome,
     aggregate !== undefined,
     separate !== undefined,
@@ -129,6 +132,19 @@ const IncomeOverviewRows: React.FC<IncomeOverviewRowsProps> = ({ results, inputs
             </span>
           }
           value={formatJPY(results.realEstate.netIncome)}
+          type="default"
+        />
+      )}
+
+      {results.temporaryIncome && (
+        <ResultRow
+          label={
+            <span>
+              Taxable Temporary Income
+              <NetTemporaryIncomeTooltip temporaryIncome={results.temporaryIncome} />
+            </span>
+          }
+          value={formatJPY(results.temporaryIncome.taxableAmount)}
           type="default"
         />
       )}

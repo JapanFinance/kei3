@@ -470,6 +470,29 @@ describe('Dependent Coverage UI Behavior', () => {
     expect(optionTexts).not.toContain('None (dependent of insured employee)');
   });
 
+  it('should still include dependent coverage when temporary income pushes total annual income over the threshold', async () => {
+    const user = userEvent.setup();
+    const inputs: TakeHomeFormState = {
+      ...baseInputs,
+      incomeMode: 'advanced',
+      annualIncome: 4_000_000,
+      incomeStreams: [
+        { id: 's1', type: 'salary', amount: 1_000_000, frequency: 'annual' },
+        { id: 't1', type: 'temporary', grossReceipts: 3_000_000, directExpenses: 0 },
+      ],
+    };
+
+    render(<TakeHomeInputForm inputs={inputs} dispatch={mockDispatch} />);
+
+    await user.click(screen.getByRole('combobox', { name: /health insurance provider/i }));
+
+    expect(
+      within(screen.getByRole('listbox')).getByRole('option', {
+        name: 'None (dependent of insured employee)',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("should NOT include dependent coverage when a year's capital gains carry the 年間収入 over, but should for a losing year", async () => {
     const user = userEvent.setup();
     const withGains = (amount: number): TakeHomeFormState => ({

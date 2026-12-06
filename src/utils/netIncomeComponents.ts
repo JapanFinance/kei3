@@ -81,6 +81,12 @@ export interface NetIncomeComponents {
   aggregateNetIncome: number;
   /** The 申告分離課税 amounts, which 合計所得金額 includes and 総所得金額 does not. */
   separateNetIncome: SeparateNetIncome;
+  /** Net temporary income after the ¥500,000 annual special deduction (`一時所得の金額`, ≥ 0). */
+  netTemporaryIncome: number;
+  /** Ordinary aggregate operating loss absorbed against net temporary income before halving (所令198条). */
+  temporaryIncomeLossOffsetBeforeHalving: number;
+  /** Final temporary income added to aggregate net income after pre-halving loss offset and ½ inclusion. */
+  taxableTemporaryIncome: number;
   /** 合計所得金額 (所法2条1項30号): {@link aggregateNetIncome} floored at zero plus {@link separateNetIncome}. */
   totalNetIncome: number;
 }
@@ -136,6 +142,12 @@ export interface NetIncomeComposition {
   year: number;
 }
 
+interface CombinedTemporaryIncomeResult {
+  aggregateNetIncome: number;
+  lossOffsetBeforeHalving: number;
+  taxableTemporaryIncome: number;
+}
+
 /**
  * Combines ordinary aggregate income (経常所得等) with net temporary income (一時所得の金額,
  * after the ¥500,000 special deduction), applying statutory loss-netting order before ½ inclusion
@@ -145,19 +157,41 @@ export interface NetIncomeComposition {
 const combineOrdinaryAndTemporaryIncome = (
   ordinaryAggregateIncome: number,
   netTemporaryIncome: number,
-): number => {
+): CombinedTemporaryIncomeResult => {
   if (netTemporaryIncome <= 0) {
-    return ordinaryAggregateIncome;
+    return {
+      aggregateNetIncome: ordinaryAggregateIncome,
+      lossOffsetBeforeHalving: 0,
+      taxableTemporaryIncome: 0,
+    };
   }
   if (ordinaryAggregateIncome >= 0) {
-    return (
-      ordinaryAggregateIncome + Math.floor(netTemporaryIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR)
+    const taxableTemporaryIncome = Math.floor(
+      netTemporaryIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR,
     );
+    return {
+      aggregateNetIncome: ordinaryAggregateIncome + taxableTemporaryIncome,
+      lossOffsetBeforeHalving: 0,
+      taxableTemporaryIncome,
+    };
   }
+  const lossOffsetBeforeHalving = Math.min(netTemporaryIncome, -ordinaryAggregateIncome);
   const remainingTemporaryIncome = netTemporaryIncome + ordinaryAggregateIncome;
-  return remainingTemporaryIncome > 0
-    ? Math.floor(remainingTemporaryIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR)
-    : remainingTemporaryIncome;
+  if (remainingTemporaryIncome > 0) {
+    const taxableTemporaryIncome = Math.floor(
+      remainingTemporaryIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR,
+    );
+    return {
+      aggregateNetIncome: taxableTemporaryIncome,
+      lossOffsetBeforeHalving,
+      taxableTemporaryIncome,
+    };
+  }
+  return {
+    aggregateNetIncome: remainingTemporaryIncome,
+    lossOffsetBeforeHalving,
+    taxableTemporaryIncome: 0,
+  };
 };
 
 /**
@@ -204,7 +238,7 @@ export const composeNetIncomeComponents = ({
 
   // Aggregate net income without public pension income (and before the pension income adjustment
   // deduction, which requires public pension income to apply).
-  const nonPensionAggregateNetIncome = combineOrdinaryAndTemporaryIncome(
+  const { aggregateNetIncome: nonPensionAggregateNetIncome } = combineOrdinaryAndTemporaryIncome(
     netEmploymentIncomeBeforePensionAdjustment + otherAggregateIncome,
     netTemporaryIncome,
   );
@@ -232,7 +266,11 @@ export const composeNetIncomeComponents = ({
 
   // 総所得金額 (所法22条②一・二): net sum of all 総合課税 categories after 損益通算 (所法69条①)
   // and ½ inclusion of net temporary income. Negative when operating losses exceed positive income.
-  const aggregateNetIncome = combineOrdinaryAndTemporaryIncome(
+  const {
+    aggregateNetIncome,
+    lossOffsetBeforeHalving: temporaryIncomeLossOffsetBeforeHalving,
+    taxableTemporaryIncome,
+  } = combineOrdinaryAndTemporaryIncome(
     netEmploymentIncome + netPublicPensionIncome + otherAggregateIncome,
     netTemporaryIncome,
   );
@@ -249,6 +287,9 @@ export const composeNetIncomeComponents = ({
     aggregateInterestIncome,
     aggregateNetIncome,
     separateNetIncome,
+    netTemporaryIncome,
+    temporaryIncomeLossOffsetBeforeHalving,
+    taxableTemporaryIncome,
     totalNetIncome,
   };
 };

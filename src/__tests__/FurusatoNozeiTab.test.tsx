@@ -610,6 +610,116 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
       screen.getByText(/adding ≈ ¥13,800 in additional tax and social insurance/),
     ).toBeInTheDocument();
   });
+
+  it('shows prior temporary income reconciliation and social insurance fiscal-year lag note in tooltip', () => {
+    const results: TakeHomeResults = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 150_000,
+        incomeTaxReduction: 20_000,
+        residenceTaxReduction: 128_000,
+        giftTemporaryIncome: {
+          isEstimated: true,
+          priorTemporaryIncome: 490_000,
+          giftsValue: 39_750,
+          shippingCost: 8_550,
+          economicBenefit: 48_300,
+          specialDeduction: 500_000,
+          remainingDeductionAllowance: 0,
+          netTemporaryIncome: 38_300,
+          taxableTemporaryIncome: 19_150,
+        },
+        temporaryIncomeEffect: {
+          nationalIncomeTax: 1_900,
+          residenceTax: 1_900,
+          socialInsurance: 3_000,
+          total: 6_800,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    expect(
+      screen.getByText(/total temporary income \(一時所得, including the return gifts\)/),
+    ).toBeInTheDocument();
+
+    const tooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+    expect(within(tooltip).getByText('Other temporary income:')).toBeInTheDocument();
+    expect(within(tooltip).getByText('¥490,000')).toBeInTheDocument();
+    expect(
+      within(tooltip).getByText(
+        /Shares the ¥500,000 special deduction with entered temporary income/,
+      ),
+    ).toBeInTheDocument();
+    expect(within(tooltip).getByText(/assessed in the following year/)).toBeInTheDocument();
+  });
+
+  it('shows exhausted special deduction concisely when prior temporary income is at least ¥500,000', () => {
+    const results: TakeHomeResults = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 74_000,
+        incomeTaxReduction: 7_000,
+        residenceTaxReduction: 65_000,
+        giftTemporaryIncome: {
+          isEstimated: true,
+          priorTemporaryIncome: 500_000,
+          giftsValue: 19_610,
+          shippingCost: 4_218,
+          economicBenefit: 23_828,
+          specialDeduction: 500_000,
+          remainingDeductionAllowance: 0,
+          netTemporaryIncome: 23_828,
+          taxableTemporaryIncome: 11_914,
+        },
+        temporaryIncomeEffect: {
+          nationalIncomeTax: 1_200,
+          residenceTax: 1_200,
+          total: 2_400,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    const tooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+    expect(within(tooltip).getByText('Remaining special deduction:')).toBeInTheDocument();
+    expect(within(tooltip).getByText('¥0')).toBeInTheDocument();
+    expect(
+      within(tooltip).getByText(/already used by entered temporary income/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows negative prior temporary income internally offsetting high return gifts with no warning', () => {
+    const results: TakeHomeResults = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 2_200_000,
+        incomeTaxReduction: 1_009_900,
+        residenceTaxReduction: 1_188_100,
+        giftTemporaryIncome: {
+          isEstimated: true,
+          priorTemporaryIncome: -300_000,
+          giftsValue: 583_000,
+          shippingCost: 125_400,
+          economicBenefit: 708_400,
+          specialDeduction: 500_000,
+          remainingDeductionAllowance: 91_600,
+          netTemporaryIncome: 0,
+          taxableTemporaryIncome: 0,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    expect(screen.queryByLabelText('Taxable temporary income warning')).not.toBeInTheDocument();
+
+    const tooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+    expect(within(tooltip).getByText('Other temporary income:')).toBeInTheDocument();
+    expect(within(tooltip).getByText('-¥300,000')).toBeInTheDocument();
+    expect(within(tooltip).getByText('Net temporary income:')).toBeInTheDocument();
+    expect(within(tooltip).getByText('¥0')).toBeInTheDocument();
+    expect(within(tooltip).queryByText('Taxable temporary income (½):')).not.toBeInTheDocument();
+  });
 });
 
 describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
@@ -772,6 +882,31 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     const oneStopTooltip = screen.getAllByLabelText('One-Stop Exception system info')[0]!;
     expect(within(oneStopTooltip).getByText(/Detected filing triggers:/)).toBeInTheDocument();
     expect(within(oneStopTooltip).getByText(/medical expenses deduction/)).toBeInTheDocument();
+  });
+
+  it('lists taxable temporary income in the One-Stop tooltip when ineligible due to user-entered temporary income', () => {
+    const results = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 98_000,
+        incomeTaxReduction: 9_800,
+        residenceTaxDonationBasicDeduction: 9_600,
+        residenceTaxSpecialDeduction: 66_800,
+        residenceTaxReduction: 76_400,
+        oneStop: {
+          eligible: false,
+          ineligibleReasons: ['temporaryIncome'],
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} />);
+
+    const oneStopTooltip = screen.getAllByLabelText('One-Stop Exception system info')[0]!;
+    expect(within(oneStopTooltip).getByText(/Detected filing triggers:/)).toBeInTheDocument();
+    expect(within(oneStopTooltip).getByText(/taxable temporary income\./)).toBeInTheDocument();
+    expect(
+      within(oneStopTooltip).queryByText(/from Furusato Nozei return gifts/),
+    ).not.toBeInTheDocument();
   });
 
   it('shows One-Stop exhaustion warning when Home Loan spillover also limits One-Stop credit', () => {

@@ -1133,7 +1133,10 @@ describe('calculateFurusatoNozeiLimit', () => {
       ).economicBenefit;
       const oneYenNetTempIncome = calculateTaxes({
         ...baseSalaryInputs(5_000_000),
-        temporaryIncome: 500_001 - giftBenefit,
+        incomeStreams: [
+          ...baseSalaryInputs(5_000_000).incomeStreams,
+          { id: 't1', type: 'temporary', grossReceipts: 500_001 - giftBenefit, directExpenses: 0 },
+        ],
       });
       expect(oneYenNetTempIncome.furusatoNozei.oneStop?.eligible).toBe(true);
     });

@@ -94,15 +94,19 @@ interface FurusatoTemporaryIncomeTooltipProps {
   temporaryIncome: FurusatoTemporaryIncome;
   hasCost: boolean;
   isCustomDonation?: boolean;
+  hasSocialInsuranceEffect?: boolean;
 }
 
 export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeTooltipProps> = ({
   temporaryIncome,
   hasCost,
   isCustomDonation = false,
+  hasSocialInsuranceEffect = false,
 }) => {
   const giftsPct = FURUSATO_AVERAGE_GIFT_COST_RATE.toPercent(1);
   const shippingPct = FURUSATO_AVERAGE_SHIPPING_COST_RATE.toPercent(1);
+  const prior = temporaryIncome.priorTemporaryIncome ?? 0;
+  const hasPriorTempIncome = prior !== 0;
   const hasNetTempIncome = temporaryIncome.netTemporaryIncome > 0;
   const approxPrefix = temporaryIncome.isEstimated ? '≈ ' : '';
 
@@ -117,15 +121,10 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
     >
       <Box>
         <Typography variant="body2" sx={{ mb: 1 }}>
-          Return gifts (返礼品) received from municipalities are classified as{' '}
-          <strong>Temporary Income (一時所得)</strong> in the calendar year delivered. The Furusato
-          Nozei donation itself is not deductible as an expense against temporary income because it
-          is claimed separately as a donation deduction/credit.
-        </Typography>
-        <Typography variant="body2" sx={{ mb: 1 }}>
-          When taxable temporary income arises (total temporary income exceeding the ¥500,000 annual
-          special deduction), filing a tax return is required, so the One-Stop Exception
-          (ワンストップ特例制度) does not apply to that year's donations.
+          Return gifts (返礼品) are <strong>Temporary Income (一時所得)</strong> in the delivery
+          year; donations are not deductible expenses against them. When total temporary income
+          exceeds the ¥500,000 annual special deduction, a tax return is required and the One-Stop
+          Exception (ワンストップ特例制度) cannot be used.
         </Typography>
         <Box sx={{ pt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
@@ -139,13 +138,25 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
                 <>
                   <tr>
                     <td style={{ padding: '2px 0' }}>Value of gifts received ({giftsPct}):</td>
-                    <td style={{ padding: '2px 0', textAlign: 'right' }}>
+                    <td
+                      style={{
+                        padding: '2px 0 2px 12px',
+                        textAlign: 'right',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
                       ≈ {formatJPY(temporaryIncome.giftsValue)}
                     </td>
                   </tr>
                   <tr>
                     <td style={{ padding: '2px 0' }}>Estimated shipping ({shippingPct}):</td>
-                    <td style={{ padding: '2px 0', textAlign: 'right' }}>
+                    <td
+                      style={{
+                        padding: '2px 0 2px 12px',
+                        textAlign: 'right',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
                       ≈ {formatJPY(temporaryIncome.shippingCost)}
                     </td>
                   </tr>
@@ -153,7 +164,14 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
                     <td style={{ padding: '4px 0', fontWeight: 600 }}>
                       Estimated economic benefit:
                     </td>
-                    <td style={{ padding: '4px 0', textAlign: 'right', fontWeight: 600 }}>
+                    <td
+                      style={{
+                        padding: '4px 0 4px 12px',
+                        textAlign: 'right',
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
                       ≈ {formatJPY(temporaryIncome.economicBenefit)}
                     </td>
                   </Box>
@@ -161,20 +179,71 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
               ) : (
                 <tr>
                   <td style={{ padding: '4px 0', fontWeight: 600 }}>Entered economic benefit:</td>
-                  <td style={{ padding: '4px 0', textAlign: 'right', fontWeight: 600 }}>
+                  <td
+                    style={{
+                      padding: '4px 0 4px 12px',
+                      textAlign: 'right',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
                     {formatJPY(temporaryIncome.economicBenefit)}
                   </td>
                 </tr>
               )}
-              <tr>
-                <td style={{ padding: '2px 0' }}>Annual special deduction (特別控除):</td>
-                <td style={{ padding: '2px 0', textAlign: 'right' }}>
-                  {formatJPY(-temporaryIncome.specialDeduction)}
-                </td>
-              </tr>
+              {prior >= temporaryIncome.specialDeduction ? (
+                <tr>
+                  <td style={{ padding: '2px 0' }}>Remaining special deduction:</td>
+                  <td
+                    style={{
+                      padding: '2px 0 2px 12px',
+                      textAlign: 'right',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatJPY(0)}
+                  </td>
+                </tr>
+              ) : (
+                <>
+                  {prior !== 0 && (
+                    <tr>
+                      <td style={{ padding: '2px 0' }}>Other temporary income:</td>
+                      <td
+                        style={{
+                          padding: '2px 0 2px 12px',
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {formatJPY(prior)}
+                      </td>
+                    </tr>
+                  )}
+                  <tr>
+                    <td style={{ padding: '2px 0' }}>Annual special deduction (特別控除):</td>
+                    <td
+                      style={{
+                        padding: '2px 0 2px 12px',
+                        textAlign: 'right',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {formatJPY(-temporaryIncome.specialDeduction)}
+                    </td>
+                  </tr>
+                </>
+              )}
               <Box component="tr" sx={{ borderTop: '1px solid', borderColor: 'divider' }}>
                 <td style={{ padding: '4px 0', fontWeight: 600 }}>Net temporary income:</td>
-                <td style={{ padding: '4px 0', textAlign: 'right', fontWeight: 600 }}>
+                <td
+                  style={{
+                    padding: '4px 0 4px 12px',
+                    textAlign: 'right',
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   {hasNetTempIncome
                     ? `${approxPrefix}${formatJPY(temporaryIncome.netTemporaryIncome)}`
                     : formatJPY(0)}
@@ -188,9 +257,10 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
                   <Box
                     component="td"
                     sx={{
-                      padding: '2px 0',
+                      padding: '2px 0 2px 12px',
                       textAlign: 'right',
                       fontWeight: 600,
+                      whiteSpace: 'nowrap',
                       ...(hasCost && { color: 'warning.main' }),
                     }}
                   >
@@ -203,11 +273,27 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
           </table>
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
             {hasNetTempIncome
-              ? temporaryIncome.isEstimated
-                ? `Half (½) of positive net temporary income is added to aggregate net income (総所得金額). Calculated assuming ${isCustomDonation ? 'the entered donation amount' : 'donations at the limit'}, no other temporary income, and delivery within the same tax year.`
-                : 'Half (½) of positive net temporary income is added to aggregate net income (総所得金額). Calculated from the entered return-gift economic benefit assuming no other temporary income.'
-              : `The ¥500,000 special deduction (特別控除) is shared across all temporary income in the calendar year. Half (½) of any excess is added to aggregate net income (総所得金額).`}
+              ? prior >= temporaryIncome.specialDeduction
+                ? '½ of positive net temporary income is added to aggregate net income (総所得金額). The ¥500,000 special deduction is already used by entered temporary income.'
+                : hasPriorTempIncome
+                  ? '½ of positive net temporary income is added to aggregate net income (総所得金額). Shares the ¥500,000 special deduction with entered temporary income.'
+                  : temporaryIncome.isEstimated
+                    ? `½ of positive net temporary income is added to aggregate net income (総所得金額); assumes ${isCustomDonation ? 'the entered donation' : 'limit donations'}, no other temporary income, and same-year delivery.`
+                    : '½ of positive net temporary income is added to aggregate net income (総所得金額), assuming no other temporary income.'
+              : hasPriorTempIncome
+                ? 'Shares the ¥500,000 special deduction with entered temporary income; ½ of any excess is added to aggregate net income (総所得金額).'
+                : 'The ¥500,000 special deduction (特別控除) applies across all temporary income; ½ of any excess is added to aggregate net income (総所得金額).'}
           </Typography>
+          {hasSocialInsuranceEffect && (
+            <Typography
+              variant="caption"
+              sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}
+            >
+              Raises total net income (合計所得金額), which can increase income-based social
+              insurance premiums (assessed in the following year) and offset taxes via the social
+              insurance deduction.
+            </Typography>
+          )}
         </Box>
         <SourceLinks sources={TEMPORARY_INCOME_SOURCES} />
       </Box>
