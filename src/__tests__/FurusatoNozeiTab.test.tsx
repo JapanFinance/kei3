@@ -104,6 +104,7 @@ describe('FurusatoNozeiTab Cost Breakdown Layout', () => {
     expect(screen.getByText('¥2,100')).toBeInTheDocument();
 
     const residenceToggle = screen.getByRole('button', { name: /Residence Tax Reduction/ });
+
     expect(residenceToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Municipal tax credit')).not.toBeInTheDocument();
     expect(screen.queryByText('Prefectural tax credit')).not.toBeInTheDocument();
@@ -111,7 +112,9 @@ describe('FurusatoNozeiTab Cost Breakdown Layout', () => {
     fireEvent.click(residenceToggle);
 
     expect(residenceToggle).toHaveAttribute('aria-expanded', 'true');
+
     const details = document.getElementById(residenceToggle.getAttribute('aria-controls')!)!;
+
     expect(within(details).getByText('Municipal tax credit')).toBeInTheDocument();
     expect(within(details).getByText('-¥40,380')).toBeInTheDocument();
     expect(within(details).getByText('Prefectural tax credit')).toBeInTheDocument();
@@ -148,7 +151,9 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     expect(screen.getByText('High Out-of-Pocket Cost')).toBeInTheDocument();
+
     const warningTooltip = screen.getByLabelText('High out-of-pocket cost warning');
+
     expect(warningTooltip).toBeInTheDocument();
     expect(within(warningTooltip).getByTestId('WarningIcon')).toHaveClass(
       'MuiSvgIcon-colorWarning',
@@ -322,7 +327,9 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
     // ¥81,200 donation cost + ¥22,400 temporary income effect = ¥103,600
     expect(screen.getByText('≈ ¥103,600')).toBeInTheDocument();
     expect(screen.getByText('≈ -¥103,600')).toBeInTheDocument();
+
     const warningTooltip = screen.getByLabelText('High out-of-pocket cost warning');
+
     expect(within(warningTooltip).getByText(/changes income tax brackets/)).toBeInTheDocument();
     expect(
       within(warningTooltip).getByText(/One-Stop system.*cannot be used/s),
@@ -362,6 +369,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const warningTooltip = screen.getByLabelText('High out-of-pocket cost warning');
+
     expect(
       within(warningTooltip).getByText(/One-Stop system.*cannot be used/s),
     ).toBeInTheDocument();
@@ -393,6 +401,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const warningTooltip = screen.getByLabelText('High out-of-pocket cost warning');
+
     expect(
       within(warningTooltip).getByText(/Home Loan Tax Credit already reduces/),
     ).toBeInTheDocument();
@@ -459,12 +468,15 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     expect(
       screen.queryByRole('button', { name: /Gift Temporary Income Effect/ }),
     ).not.toBeInTheDocument();
+
     const giftRow = screen.getByText('Gift Temporary Income Effect').closest('tr')!;
+
     expect(within(giftRow).getAllByText('¥0')).toHaveLength(2);
     expect(screen.queryByLabelText('Taxable temporary income warning')).not.toBeInTheDocument();
     expect(screen.queryByText('Income tax & surtax')).not.toBeInTheDocument();
 
     const tooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+
     expect(within(tooltip).getByText('Estimated Temporary Income')).toBeInTheDocument();
     expect(within(tooltip).getByText('Value of gifts received (26.5%):')).toBeInTheDocument();
     expect(within(tooltip).getByText('≈ ¥15,900')).toBeInTheDocument();
@@ -495,7 +507,9 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     expect(
       screen.queryByRole('button', { name: /Gift Temporary Income Effect/ }),
     ).not.toBeInTheDocument();
+
     const giftRow = screen.getByText('Gift Temporary Income Effect').closest('tr')!;
+
     expect(within(giftRow).getByText('¥0')).toBeInTheDocument();
     expect(screen.queryByText('≈ ¥0')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Taxable temporary income warning')).not.toBeInTheDocument();
@@ -520,6 +534,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     const toggleButton = screen.getByRole('button', {
       name: /Gift Temporary Income Effect/,
     });
+
     expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Income tax & surtax')).not.toBeInTheDocument();
     expect(screen.queryByText('Social insurance')).not.toBeInTheDocument();
@@ -538,9 +553,11 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
 
     // Clicking expands strictly to additive components
     fireEvent.click(toggleButton);
+
     expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
 
     const details = document.getElementById(toggleButton.getAttribute('aria-controls')!)!;
+
     expect(within(details).getByText('Income tax & surtax')).toBeInTheDocument();
     expect(within(details).getByText('¥47,800')).toBeInTheDocument();
     expect(within(details).getByText('Residence tax')).toBeInTheDocument();
@@ -551,6 +568,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
 
     // Tooltip shows gift derivation table without a duplicate tax breakdown table
     const tooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+
     expect(within(tooltip).getByText('Estimated Temporary Income')).toBeInTheDocument();
     expect(within(tooltip).getByText('≈ ¥583,000')).toBeInTheDocument();
     expect(within(tooltip).getByText('≈ ¥125,400')).toBeInTheDocument();
@@ -600,6 +618,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     fireEvent.click(toggleButton);
 
     const details = document.getElementById(toggleButton.getAttribute('aria-controls')!)!;
+
     expect(within(details).getByText('Income tax & surtax')).toBeInTheDocument();
     expect(within(details).getByText('-¥2,800')).toBeInTheDocument();
     expect(within(details).getByText('Residence tax')).toBeInTheDocument();
@@ -644,6 +663,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     ).toBeInTheDocument();
 
     const tooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+
     expect(within(tooltip).getByText('Other temporary income:')).toBeInTheDocument();
     expect(within(tooltip).getByText('¥490,000')).toBeInTheDocument();
     expect(
@@ -682,6 +702,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const tooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+
     expect(within(tooltip).getByText('Remaining special deduction:')).toBeInTheDocument();
     expect(within(tooltip).getByText('¥0')).toBeInTheDocument();
     expect(
@@ -716,6 +737,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     expect(screen.queryByLabelText('Taxable temporary income warning')).not.toBeInTheDocument();
 
     const tooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+
     expect(within(tooltip).getByText('Other temporary income:')).toBeInTheDocument();
     expect(within(tooltip).getByText('-¥300,000')).toBeInTheDocument();
     expect(within(tooltip).getByText('Net temporary income:')).toBeInTheDocument();
@@ -755,32 +777,44 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     expect(screen.getByRole('columnheader', { name: /Tax Return/ })).toBeInTheDocument();
 
     const outOfPocketRows = screen.getAllByRole('rowheader', { name: 'Out-of-Pocket Cost' });
+
     expect(outOfPocketRows).toHaveLength(2);
+
     const costBreakdownOutOfPocketRow = outOfPocketRows[0]!.closest('tr')!;
+
     expect(within(costBreakdownOutOfPocketRow).getByText('¥2,000')).toBeInTheDocument();
     expect(within(costBreakdownOutOfPocketRow).getByText('¥11,800')).toBeInTheDocument();
+
     const effectiveReturnOutOfPocketRow = outOfPocketRows[1]!.closest('tr')!;
+
     expect(within(effectiveReturnOutOfPocketRow).getByText('-¥2,000')).toBeInTheDocument();
     expect(within(effectiveReturnOutOfPocketRow).getByText('-¥11,800')).toBeInTheDocument();
 
     const netBenefitRow = screen
       .getByRole('rowheader', { name: 'Net Estimated Benefit' })
       .closest('tr')!;
+
     // Gifts = round(98,000 * 0.265) = 25,970 -> One-Stop net = 23,970; Tax Return net = 14,170
     expect(within(netBenefitRow).getByText('≈ ¥23,970')).toBeInTheDocument();
     expect(within(netBenefitRow).getByText('≈ ¥14,170')).toBeInTheDocument();
 
     const residenceOverviewTooltip = screen.getByTitle('Residence Tax Reduction');
+
     expect(
       within(residenceOverviewTooltip).getByText(/Declaration Special Credit \(申告特例控除\)/),
     ).toBeInTheDocument();
     expect(within(residenceOverviewTooltip).getByText('(One-Stop only)')).toBeInTheDocument();
 
     const residenceToggle = screen.getByRole('button', { name: /Residence Tax Reduction/ });
+
     expect(residenceToggle).not.toHaveAttribute('aria-controls');
+
     fireEvent.click(residenceToggle);
+
     expect(residenceToggle).toHaveAttribute('aria-controls');
+
     const details = document.getElementById(residenceToggle.getAttribute('aria-controls')!)!;
+
     expect(within(details).getByText('-¥57,602')).toBeInTheDocument();
     expect(within(details).getByText('-¥45,840')).toBeInTheDocument();
   });
@@ -799,11 +833,13 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     const table = screen
       .getByRole('columnheader', { name: /^One-Stop(?! Ratio)/ })
       .closest('table')!;
+
     expect(oneStopBtn).toHaveAttribute('aria-pressed', 'true');
     expect(taxReturnBtn).toHaveAttribute('aria-pressed', 'false');
     expect(table).toHaveAttribute('data-mobile-method', 'oneStop');
 
     fireEvent.click(taxReturnBtn);
+
     expect(taxReturnBtn).toHaveAttribute('aria-pressed', 'true');
     expect(oneStopBtn).toHaveAttribute('aria-pressed', 'false');
     expect(table).toHaveAttribute('data-mobile-method', 'taxReturn');
@@ -836,6 +872,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
       name: /Tax Return.*Cost: ¥2,000/,
       hidden: true,
     });
+
     expect(taxReturnBtn).toHaveAttribute('aria-pressed', 'true');
     expect(oneStopBtn).toHaveAttribute('aria-pressed', 'false');
     expect(
@@ -861,6 +898,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const oneStopHeader = screen.getByRole('columnheader', { name: /^One-Stop(?! Ratio)/ });
+
     expect(oneStopHeader).toBeInTheDocument();
     expect(within(oneStopHeader).getByText('Unavailable')).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: /Tax Return/ })).toBeInTheDocument();
@@ -875,6 +913,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
       name: /Tax Return.*Cost: ¥11,800/,
       hidden: true,
     });
+
     expect(oneStopBtn).toBeDisabled();
     expect(taxReturnBtn).toHaveAttribute('aria-pressed', 'true');
     expect(
@@ -882,6 +921,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     ).toHaveAttribute('data-mobile-method', 'taxReturn');
 
     const oneStopTooltip = screen.getAllByLabelText('One-Stop Exception system info')[0]!;
+
     expect(within(oneStopTooltip).getByText(/Detected filing triggers:/)).toBeInTheDocument();
     expect(within(oneStopTooltip).getByText(/medical expenses deduction/)).toBeInTheDocument();
   });
@@ -904,6 +944,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const oneStopTooltip = screen.getAllByLabelText('One-Stop Exception system info')[0]!;
+
     expect(within(oneStopTooltip).getByText(/Detected filing triggers:/)).toBeInTheDocument();
     expect(within(oneStopTooltip).getByText(/taxable temporary income\./)).toBeInTheDocument();
     expect(
@@ -961,6 +1002,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const taxReturnTooltip = screen.getByLabelText('High out-of-pocket cost warning');
+
     expect(within(taxReturnTooltip).getByText(/changes income tax brackets/)).toBeInTheDocument();
     expect(
       within(taxReturnTooltip).getByText(
@@ -984,6 +1026,7 @@ describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
       name: 'Prefectural tax credit',
     });
     const defaultTheme = createTheme();
+
     expect(getComputedStyle(municipalLabel).color).toBe(defaultTheme.palette.text.secondary);
     expect(getComputedStyle(prefecturalLabel).color).toBe(defaultTheme.palette.text.secondary);
   });
@@ -1023,6 +1066,7 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+
     expect(within(calcTooltip).getByText('¥3,150,000')).toBeInTheDocument();
     expect(within(calcTooltip).getByText('-¥50,000')).toBeInTheDocument();
     expect(within(calcTooltip).getByText('Basic deduction adjustment')).toBeInTheDocument();
@@ -1031,7 +1075,9 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     expect(within(calcTooltip).getByText('¥2,910,000')).toBeInTheDocument();
 
     expect(within(calcTooltip).getByText('(申告特例控除割合)')).toBeInTheDocument();
+
     const highlightedRow = within(calcTooltip).getByText('1.95M–3.3M').closest('tr')!;
+
     expect(highlightedRow).toHaveAttribute('aria-current', 'true');
 
     expect(
@@ -1083,12 +1129,15 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+
     expect(within(calcTooltip).queryByText(/Basic deduction adjustment/)).not.toBeInTheDocument();
     expect(within(calcTooltip).queryByText('(申告特例控除割合)')).not.toBeInTheDocument();
     expect(
       within(calcTooltip).queryByText(/Declaration Special Credit \(申告特例控除\)/),
     ).not.toBeInTheDocument();
+
     const highlightedRow = within(calcTooltip).getByText('3.3M–6.95M').closest('tr')!;
+
     expect(highlightedRow).toHaveAttribute('aria-current', 'true');
   });
 
@@ -1117,8 +1166,10 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+
     expect(within(calcTooltip).getByText(/statutory separate-taxation rate/i)).toBeInTheDocument();
     expect(within(calcTooltip).getAllByText(/74\.685%/).length).toBeGreaterThanOrEqual(1);
+
     const rows = within(calcTooltip).getAllByRole('row');
     for (const row of rows) {
       expect(row).not.toHaveAttribute('aria-current', 'true');
@@ -1158,6 +1209,7 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+
     expect(within(calcTooltip).getByText('Deductible Donation')).toBeInTheDocument();
     expect(within(calcTooltip).getByText(/max\(¥1,000 − ¥2,000, ¥0\)/)).toBeInTheDocument();
     expect(within(calcTooltip).getByText(/10% × ¥0/)).toBeInTheDocument();
@@ -1194,6 +1246,7 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     render(<FurusatoNozeiTab results={results} />);
 
     const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+
     expect(within(calcTooltip).getByText(/¥56,000 × 84\.895% = ¥47,542/)).toBeInTheDocument();
     expect(within(calcTooltip).getByText(/min\(¥47,542, ¥47,620\)/)).toBeInTheDocument();
     expect(
@@ -1229,6 +1282,7 @@ describe('FurusatoResidenceTaxCalculationTooltip', () => {
     render(<FurusatoNozeiTab results={results} furusatoPlan={{ donationAmount: 2_000_000 }} />);
 
     const calcTooltip = screen.getByLabelText('Residence tax credit calculation breakdown');
+
     expect(
       within(calcTooltip).getByText(
         /Eligible donation: min\(¥2,000,000, ¥1,068,000\) = ¥1,068,000/,
@@ -1273,10 +1327,12 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
     );
 
     const donationInput = screen.getByLabelText('Annual Donation Total');
+
     expect(donationInput).toHaveValue('¥58,000');
     expect(screen.getByRole('button', { name: 'Reset to limit' })).toBeDisabled();
 
     fireEvent.change(donationInput, { target: { value: '¥30,000' } });
+
     expect(onPlanChange).toHaveBeenCalledWith({ donationAmount: 30_000 });
 
     const underLimitFurusato = makeFurusatoNozeiDetails({
@@ -1301,15 +1357,19 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
     expect(screen.getByText('Cost Breakdown')).toBeInTheDocument();
     expect(screen.getByText('¥28,000 below limit')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reset to limit' })).toBeEnabled();
+
     const residenceOverviewTooltip = screen.getByTitle('Residence Tax Reduction');
+
     expect(
       within(residenceOverviewTooltip).getByText(/調整控除: ¥1,500 municipal, ¥1,000 prefectural/),
     ).toBeInTheDocument();
 
     fireEvent.change(donationInput, { target: { value: '¥58,000' } });
+
     expect(onPlanChange).toHaveBeenLastCalledWith({});
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset to limit' }));
+
     expect(onPlanChange).toHaveBeenLastCalledWith({});
   });
 
@@ -1356,7 +1416,9 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
     );
 
     expect(screen.getByText('¥42,000 over limit')).toBeInTheDocument();
+
     const taxReturnWarning = screen.getByLabelText('High out-of-pocket cost warning');
+
     expect(
       within(taxReturnWarning).getByText(/exceeds the calculated limit \(¥58,000\) by ¥42,000/),
     ).toBeInTheDocument();
@@ -1365,6 +1427,7 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
     ).toBeInTheDocument();
 
     const oneStopWarning = screen.getByLabelText('High One-Stop out-of-pocket cost warning');
+
     expect(
       within(oneStopWarning).getByText(
         /Under One-Stop, both the Special Deduction \(特例控除\) and the Declaration Special Credit \(申告特例控除\) are capped/,
@@ -1392,10 +1455,12 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
 
     expect(screen.getByText(/Return gifts: Estimated/)).toBeInTheDocument();
     expect(screen.getByTitle('Return Gift Valuation')).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
 
     const giftInput = screen.getByRole('textbox', { name: 'Value of Gifts Received This Year' });
     fireEvent.change(giftInput, { target: { value: '¥450,000' } });
+
     expect(onPlanChange).toHaveBeenCalledWith({ giftEconomicBenefit: 450_000 });
 
     const customGiftFurusato = makeFurusatoNozeiDetails({
@@ -1426,16 +1491,20 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
     expect(
       screen.queryByRole('rowheader', { name: 'Net Estimated Benefit' }),
     ).not.toBeInTheDocument();
+
     const netBenefitRow = screen.getByRole('rowheader', { name: 'Net Benefit' }).closest('tr')!;
+
     expect(within(netBenefitRow).getByText('¥447,900')).toBeInTheDocument();
     expect(within(netBenefitRow).queryByText(/≈/)).not.toBeInTheDocument();
 
     const tempTooltip = screen.getByTitle('Temporary Income from Furusato Nozei');
+
     expect(within(tempTooltip).getByText('Temporary Income Calculation')).toBeInTheDocument();
     expect(within(tempTooltip).getByText('Entered economic benefit:')).toBeInTheDocument();
     expect(within(tempTooltip).queryByText(/Estimated shipping/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Use estimate \(≈ ¥676,522\)/ }));
+
     expect(onPlanChange).toHaveBeenLastCalledWith({});
   });
 });

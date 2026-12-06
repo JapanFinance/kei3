@@ -81,6 +81,7 @@ describe('TemporaryIncomeStreamForm', () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /add/i }));
+
     expect(mockOnSave).not.toHaveBeenCalled();
   });
 
@@ -118,6 +119,7 @@ describe('TemporaryIncomeStreamForm', () => {
     render(<TemporaryIncomeStreamForm onSave={mockOnSave} onCancel={mockOnCancel} />);
 
     await user.click(screen.getByRole('button', { name: /cancel/i }));
+
     expect(mockOnCancel).toHaveBeenCalledTimes(1);
     expect(mockOnSave).not.toHaveBeenCalled();
   });

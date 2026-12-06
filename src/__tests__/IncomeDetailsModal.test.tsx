@@ -110,10 +110,13 @@ describe('IncomeDetailsModal - Business & Real Estate Income', () => {
 
     // Verify Blue-Filer Deduction control appears at category level
     expect(screen.getByLabelText('blue-filer deduction info')).toBeInTheDocument();
+
     const btn650k = screen.getByRole('button', { name: '¥650k' });
+
     expect(btn650k).toBeInTheDocument();
 
     await user.click(btn650k);
+
     expect(handleBlueFilerChange).toHaveBeenCalledWith(650000);
   });
 
@@ -140,6 +143,7 @@ describe('IncomeDetailsModal - Business & Real Estate Income', () => {
     // The add button should still be present because Real Estate has not been added
     await user.click(screen.getByRole('button', { name: /add business \/ real estate income/i }));
     const menu = screen.getByRole('menu');
+
     expect(within(menu).getByRole('menuitem', { name: /business/i })).toHaveAttribute(
       'aria-disabled',
       'true',
@@ -167,9 +171,12 @@ describe('IncomeDetailsModal - Business & Real Estate Income', () => {
     );
 
     const addButton = screen.getByRole('button', { name: /add business \/ real estate income/i });
+
     expect(addButton).toBeInTheDocument();
+
     await user.click(addButton);
     const menu = screen.getByRole('menu');
+
     expect(within(menu).getByRole('menuitem', { name: /business/i })).toHaveAttribute(
       'aria-disabled',
       'true',
@@ -500,6 +507,7 @@ describe('IncomeDetailsModal - Commuting Allowance', () => {
     await waitFor(() => {
       expect(screen.getByText(/exceed ¥150,000\/month/i)).toBeInTheDocument();
     });
+
     expect(handleStreamsChange).not.toHaveBeenCalled();
   });
 
@@ -526,6 +534,7 @@ describe('IncomeDetailsModal - Commuting Allowance', () => {
     // The Commuting Allowance entry of the employment-income type menu is disabled
     await user.click(screen.getByRole('button', { name: /add employment income/i }));
     const option = screen.getByRole('menuitem', { name: /commuting allowance/i });
+
     expect(option).toHaveAttribute('aria-disabled', 'true');
     expect(option).toHaveTextContent(/Already added/);
   });
@@ -555,6 +564,7 @@ describe('IncomeDetailsModal - Stock Compensation', () => {
 
     await user.click(screen.getByRole('button', { name: /add employment income/i }));
     const stockOption = screen.getByRole('menuitem', { name: /stock-based compensation/i });
+
     expect(stockOption).not.toHaveAttribute('aria-disabled', 'true');
 
     await user.click(stockOption);
@@ -770,6 +780,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
 
     await user.click(screen.getByRole('button', { name: /add investment income/i }));
     const menu = screen.getByRole('menu');
+
     expect(
       within(menu)
         .getAllByRole('menuitem')
@@ -782,6 +793,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
     ]);
 
     await user.click(within(menu).getByRole('menuitem', { name: /^dividends/i }));
+
     expect(screen.getByRole('heading', { name: 'Add Dividends' })).toBeInTheDocument();
 
     const amountInput = screen.getByRole('textbox', { name: /gross dividends/i });
@@ -918,6 +930,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
         onStreamsChange={() => {}}
       />,
     );
+
     expect(screen.getByText('¥300,000')).toBeInTheDocument();
     // Each figure is its own unbreakable span, so a narrow card breaks at the separator.
     expect(screen.getByText('Sales -¥500,000')).toBeInTheDocument();
@@ -943,6 +956,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
         onStreamsChange={() => {}}
       />,
     );
+
     expect(screen.getByText('Reported')).toBeInTheDocument();
 
     rerender(
@@ -964,6 +978,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
         onStreamsChange={() => {}}
       />,
     );
+
     expect(screen.getByText('Sales reported')).toBeInTheDocument();
 
     rerender(
@@ -985,6 +1000,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
         onStreamsChange={() => {}}
       />,
     );
+
     expect(screen.getByText('Dividends reported')).toBeInTheDocument();
   });
 
@@ -1051,14 +1067,18 @@ describe('IncomeDetailsModal - Investment Income', () => {
 
     // Clicking edit on the withholding account opens the form with forced reporting under minimum tax
     const editButtons = screen.getAllByRole('button', { name: /edit income/i });
+
     // Edit button for withholding account (second stream)
     expect(editButtons[1]).toBeDefined();
+
     await user.click(editButtons[1]!);
 
     expect(
       screen.getByRole('heading', { name: 'Edit Withholding Designated Account' }),
     ).toBeInTheDocument();
+
     const salesGroup = within(screen.getByRole('group', { name: 'Sales' }));
+
     expect(salesGroup.getByRole('button', { name: 'Withheld only' })).toBeDisabled();
     expect(salesGroup.getByRole('button', { name: 'Reported' })).toHaveAttribute(
       'aria-pressed',
@@ -1281,6 +1301,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
         onReportedDividendsTaxationChange={onReportedDividendsTaxationChange}
       />,
     );
+
     // With no reported dividend there is nothing the election applies to.
     expect(screen.queryByRole('group', { name: 'Reported dividends taxation' })).toBeNull();
 
@@ -1294,6 +1315,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
       />,
     );
     const group = screen.getByRole('group', { name: 'Reported dividends taxation' });
+
     expect(within(group).getByRole('button', { name: 'Separate' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -1304,6 +1326,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
     ).toBeInTheDocument();
 
     await user.click(within(group).getByRole('button', { name: 'Aggregate' }));
+
     expect(onReportedDividendsTaxationChange).toHaveBeenCalledWith('aggregate');
 
     // Without a way to change it the election is not offered, and the entries still say which
@@ -1317,6 +1340,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
         reportedDividendsTaxation="aggregate"
       />,
     );
+
     expect(screen.queryByRole('group', { name: 'Reported dividends taxation' })).toBeNull();
     expect(screen.getByText('Reported')).toBeInTheDocument();
     expect(screen.getByText('Withheld only')).toBeInTheDocument();
@@ -1361,7 +1385,9 @@ describe('IncomeDetailsModal - Investment Income', () => {
     );
 
     const toggle = screen.getByRole('button', { name: /optimize reporting options/i });
+
     expect(screen.queryByText('Current')).not.toBeInTheDocument();
+
     await user.click(toggle);
 
     // The engine tests' three elections, now rows instead of columns: 申告不要 (withheld only)
@@ -1382,6 +1408,7 @@ describe('IncomeDetailsModal - Investment Income', () => {
         onStreamsChange={() => {}}
       />,
     );
+
     expect(
       screen.queryByRole('button', { name: /optimize reporting options/i }),
     ).not.toBeInTheDocument();
@@ -1596,6 +1623,7 @@ describe('IncomeDetailsModal - Foreign tax', () => {
         onStreamsChange={() => {}}
       />,
     );
+
     expect(screen.queryByText(/Foreign dividends/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Foreign tax/)).not.toBeInTheDocument();
   });
@@ -1663,6 +1691,7 @@ describe('IncomeDetailsModal - Adding from each section', () => {
     ]) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
     }
+
     expect(screen.queryByText(/Subtotal:/)).not.toBeInTheDocument();
   });
 
@@ -1672,6 +1701,7 @@ describe('IncomeDetailsModal - Adding from each section', () => {
     await user.click(screen.getByRole('button', { name: /add employment income/i }));
 
     const menu = screen.getByRole('menu');
+
     expect(
       within(menu)
         .getAllByRole('menuitem')
@@ -1679,6 +1709,7 @@ describe('IncomeDetailsModal - Adding from each section', () => {
     ).toEqual(['Salary', 'Bonus', 'Commuting Allowance', 'Stock-Based Compensation']);
 
     await user.click(within(menu).getByRole('menuitem', { name: /bonus/i }));
+
     expect(screen.getByRole('heading', { name: 'Add Bonus' })).toBeInTheDocument();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
@@ -1723,6 +1754,7 @@ describe('IncomeDetailsModal - Adding from each section', () => {
       screen.getByRole('button', { name: /add miscellaneous \/ temporary income/i }),
     );
     const menu = screen.getByRole('menu');
+
     expect(
       within(menu)
         .getAllByRole('menuitem')
@@ -1730,6 +1762,7 @@ describe('IncomeDetailsModal - Adding from each section', () => {
     ).toEqual(['Miscellaneous雑所得', 'Temporary一時所得']);
 
     await user.click(within(menu).getByRole('menuitem', { name: /temporary/i }));
+
     expect(screen.getByRole('heading', { name: 'Add Temporary' })).toBeInTheDocument();
   });
 
@@ -1838,6 +1871,7 @@ describe('IncomeDetailsModal - Adding from each section', () => {
         onStreamsChange={vi.fn()}
       />,
     );
+
     expect(screen.getByRole('button', { name: /add public pension/i })).toBeInTheDocument();
   });
 });

@@ -37,6 +37,7 @@ describe('NegativeTakeHomeTooltip', () => {
       healthInsuranceProvider: DEPENDENT_COVERAGE_ID,
     });
     const { container } = render(<NegativeTakeHomeTooltip results={results} />);
+
     expect(container).toBeEmptyDOMElement();
   });
 

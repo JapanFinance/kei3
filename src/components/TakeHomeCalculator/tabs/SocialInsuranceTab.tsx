@@ -17,8 +17,7 @@ import {
   CUSTOM_PROVIDER_ID,
   LATTER_STAGE_ELDERLY_ID,
 } from '../../../types/healthInsurance';
-import type { TakeHomeResults, TakeHomeInputs } from '../../../types/tax';
-import type { BonusIncomeStream } from '../../../types/tax';
+import type { BonusIncomeStream, TakeHomeInputs, TakeHomeResults } from '../../../types/tax';
 import {
   isLongTermCareCategory2Insured,
   isSubjectToEmployeesPension,
@@ -32,7 +31,7 @@ import {
   findPensionBracket,
 } from '../../../utils/pensionCalculator';
 import { totalSocialInsurancePaid } from '../../../utils/taxCalculations';
-import CapIndicator from '../../ui/CapIndicator';
+import { CapIndicator } from '../../ui/CapIndicator';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import SourceLinks from '../../ui/SourceLinks';
 import { DetailedTooltip, SimpleTooltip } from '../../ui/Tooltips';

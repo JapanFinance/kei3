@@ -200,6 +200,7 @@ describe('SummaryTab with zero or negative annual income from capital losses', (
 
   it('renders the negative take-home explanation tooltip only when take-home is negative', () => {
     const { rerender } = render(<SummaryTab results={baseResults} />);
+
     expect(
       screen.queryByRole('button', { name: 'Negative take-home pay explanation' }),
     ).not.toBeInTheDocument();
@@ -213,6 +214,7 @@ describe('SummaryTab with zero or negative annual income from capital losses', (
         }}
       />,
     );
+
     expect(
       screen.getByRole('button', { name: 'Negative take-home pay explanation' }),
     ).toBeInTheDocument();

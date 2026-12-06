@@ -108,6 +108,7 @@ describe('TakeHomeInputForm Tests', () => {
 
       // Should have employee providers + NHI + Custom
       const optionsInSelect = within(listbox).getAllByRole('option');
+
       expect(optionsInSelect).toHaveLength(Object.keys(PROVIDER_DEFINITIONS).length + 2);
     });
 
@@ -145,6 +146,7 @@ describe('TakeHomeInputForm Tests', () => {
 
       // Dropdown should NOT be disabled since there are multiple options
       const providerSelect = screen.getByRole('combobox', { name: /health insurance provider/i });
+
       expect(providerSelect).not.toHaveAttribute('aria-disabled', 'true');
 
       // Click to open dropdown
@@ -170,6 +172,7 @@ describe('TakeHomeInputForm Tests', () => {
 
       // Dropdown should be disabled since there's only one option
       const providerSelect = screen.getByRole('combobox', { name: /health insurance provider/i });
+
       expect(providerSelect).toHaveAttribute('aria-disabled', 'true');
 
       // Should show helper text about only option available
@@ -218,6 +221,7 @@ describe('TakeHomeInputForm Tests', () => {
 
       // Initially should have multiple providers (enabled dropdown)
       const providerSelect = screen.getByRole('combobox', { name: /health insurance provider/i });
+
       expect(providerSelect).not.toBeDisabled();
 
       // Find and click the Advanced toggle
@@ -260,6 +264,7 @@ describe('TakeHomeInputForm Tests', () => {
       // After clicking, there's exactly one listbox - the one for our select
       const listbox = screen.getByRole('listbox');
       const optionsInSelect = within(listbox).getAllByRole('option');
+
       expect(optionsInSelect).toHaveLength(Object.keys(PROVIDER_DEFINITIONS).length + 2);
 
       // Each provider from PROVIDER_DEFINITIONS should be present within the listbox
@@ -277,6 +282,7 @@ describe('TakeHomeInputForm Tests', () => {
       render(<TakeHomeInputForm inputs={nonEmploymentInputs} dispatch={mockDispatch} />);
 
       const providerSelect = screen.getByRole('combobox', { name: /health insurance provider/i });
+
       expect(providerSelect).toHaveTextContent(
         getProviderDisplayName(NATIONAL_HEALTH_INSURANCE_ID),
       );
@@ -312,6 +318,7 @@ describe('TakeHomeInputForm Tests', () => {
 
       // Should have tooltip for the Age input
       const ageRangeLabel = screen.getByText('Age');
+
       expect(ageRangeLabel).toBeInTheDocument();
     });
   });
@@ -518,16 +525,19 @@ describe('Dependent Coverage UI Behavior', () => {
       <TakeHomeInputForm inputs={withGains(100_000)} dispatch={mockDispatch} />,
     );
     await user.click(screen.getByRole('combobox', { name: /health insurance provider/i }));
+
     expect(
       within(screen.getByRole('listbox'))
         .getAllByRole('option')
         .map(option => option.textContent),
     ).not.toContain('None (dependent of insured employee)');
+
     await user.keyboard('{Escape}');
     unmount();
 
     render(<TakeHomeInputForm inputs={withGains(-500_000)} dispatch={mockDispatch} />);
     await user.click(screen.getByRole('combobox', { name: /health insurance provider/i }));
+
     expect(
       within(screen.getByRole('listbox')).getByRole('option', {
         name: 'None (dependent of insured employee)',
@@ -578,6 +588,7 @@ describe('Dependent Coverage UI Behavior', () => {
       // Check if custom rate fields are visible
       // There are two "Rate (%)" fields
       const rateInputs = screen.getAllByLabelText('Rate (%)');
+
       expect(rateInputs).toHaveLength(2);
 
       // Verify context labels exist
@@ -697,6 +708,7 @@ describe('Age Selection', () => {
     render(<TakeHomeInputForm inputs={baseInputs} dispatch={mockDispatch} />);
 
     const ageSelect = screen.getByRole('combobox', { name: 'Age' });
+
     expect(ageSelect).toHaveTextContent('20-39');
 
     await user.click(ageSelect);
@@ -726,6 +738,7 @@ describe('Age Selection', () => {
         dispatch={mockDispatch}
       />,
     );
+
     expect(screen.queryByRole('switch', { name: 'Estimate' })).not.toBeInTheDocument();
 
     rerender(
@@ -734,6 +747,7 @@ describe('Age Selection', () => {
         dispatch={mockDispatch}
       />,
     );
+
     expect(screen.getByText('Age 65+ Long-term Care Insurance')).toBeInTheDocument();
     // The estimate switch defaults on, so the amount field stays in place but read-only.
     expect(screen.getByRole('switch', { name: 'Estimate' })).toBeChecked();
@@ -749,6 +763,7 @@ describe('Age Selection', () => {
         dispatch={mockDispatch}
       />,
     );
+
     expect(screen.getByRole('switch', { name: 'Estimate' })).toBeInTheDocument();
   });
 
@@ -768,6 +783,7 @@ describe('Age Selection', () => {
     // The estimate displaces the stored manual amount while the switch is on, rather than the
     // two fighting over one field.
     const field = screen.getByLabelText('Annual Premium (estimate)');
+
     expect(field).toHaveValue('¥98,500');
     expect(field).toBeDisabled();
   });
@@ -801,9 +817,11 @@ describe('Age Selection', () => {
     expect(screen.getByLabelText('Annual Premium')).toHaveValue('¥200,000');
 
     await user.click(screen.getByRole('switch', { name: 'Estimate' }));
+
     expect(screen.getByLabelText('Annual Premium (estimate)')).toHaveValue('¥98,500');
 
     await user.click(screen.getByRole('switch', { name: 'Estimate' }));
+
     expect(screen.getByLabelText('Annual Premium')).toHaveValue('¥200,000');
   });
 
@@ -822,6 +840,7 @@ describe('Age Selection', () => {
     );
 
     const field = screen.getByLabelText('Annual Premium');
+
     expect(field).toHaveValue('¥5,000');
     expect(field).not.toBeDisabled();
   });
@@ -856,7 +875,9 @@ describe('Age Selection', () => {
     );
 
     const estimateSwitch = screen.getByRole('switch', { name: 'Estimate' });
+
     expect(estimateSwitch).not.toBeChecked();
+
     await user.click(estimateSwitch);
 
     expect(mockDispatch).toHaveBeenCalledWith({
@@ -1058,6 +1079,7 @@ describe('Commuting Allowance Integration', () => {
     // The lone salary stream totals ¥5,000,000. Re-queried after each render since the
     // row is rebuilt when the streams change.
     const totalIncomeRow = () => screen.getByText('Total Annual Income').parentElement!;
+
     expect(within(totalIncomeRow()).getByText('¥5,000,000')).toBeInTheDocument();
 
     // 1. Open Income Details Modal
@@ -1188,6 +1210,7 @@ describe('Regression: Health Insurance Provider Auto-Correction', () => {
 
     // 1. Verify initial state (Kyokai Kenpo selected)
     const providerSelect = screen.getByRole('combobox', { name: /health insurance provider/i });
+
     expect(providerSelect).toHaveTextContent('Kyokai Kenpo');
 
     // 2. Open Income Details Modal
@@ -1197,13 +1220,16 @@ describe('Regression: Health Insurance Provider Auto-Correction', () => {
     // Look for the "SALARY" chip/text to find the right card
     const salaryChip = await screen.findByText('SALARY');
     const salaryCard = salaryChip.closest('.MuiCard-root');
+
     expect(salaryCard).toBeInTheDocument();
+
     if (!salaryCard) throw new Error('Salary card not found');
 
     // Find the delete button within this card using the accessible name
     const deleteButton = within(salaryCard as HTMLElement).getByRole('button', {
       name: /delete income/i,
     });
+
     expect(deleteButton).toBeInTheDocument();
 
     await user.click(deleteButton);
@@ -1384,6 +1410,7 @@ describe('Manual Social Insurance Entry', () => {
 
     await user.click(screen.getByRole('button', { name: /manage/i }));
     await screen.findByTestId('dependents-modal');
+
     expect(mockDependentsModal).toHaveBeenLastCalledWith(
       expect.objectContaining({ manualSocialInsuranceEntry: true }),
     );

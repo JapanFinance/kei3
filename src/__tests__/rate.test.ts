@@ -72,6 +72,7 @@ describe('Rate', () => {
 
     it('returns the single rate when called with one argument', () => {
       const r = percent1(15);
+
       expect(Rate.sum(r).equals(r)).toBe(true);
     });
 
@@ -109,6 +110,7 @@ describe('Rate', () => {
     it('throws in development when subtraction would result in negative units', () => {
       const r1 = percent0(5);
       const r2 = percent0(10);
+
       expect(() => r1.minus(r2)).toThrow('Rate subtraction resulted in negative units');
     });
   });
@@ -134,6 +136,7 @@ describe('Rate', () => {
 
     it('throws in development for negative scalar multipliers', () => {
       const r = percent0(10);
+
       expect(() => r.times(-1)).toThrow('Multiplier must be a non-negative whole number');
     });
   });

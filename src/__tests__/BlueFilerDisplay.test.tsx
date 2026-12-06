@@ -35,6 +35,7 @@ const mockResults: TakeHomeResults = {
   nationalIncomeTax: 100_000,
   residenceTax: {
     totalResidenceTax: 200_000,
+    taxableIncome: 2_000_000,
     city: { cityIncomeTax: 100_000, cityPerCapitaTax: 0 },
     prefecture: { prefectureIncomeTax: 100_000, prefecturePerCapitaTax: 0 },
   } as unknown as ResidenceTaxDetails,
@@ -92,6 +93,7 @@ describe('Blue-Filer Deduction Display', () => {
     // Should display "Net Business / Misc Income"
     // Since mock renders tooltip content inline, it might appear twice.
     const elements = screen.getAllByText(/Net Business.*Misc Income/);
+
     expect(elements.length).toBeGreaterThan(0);
     expect(elements[0]).toBeInTheDocument();
 
@@ -102,6 +104,7 @@ describe('Blue-Filer Deduction Display', () => {
     // However, it IS present inside the tooltip because of our mock.
     // We verify it exists but is contained within the tooltip.
     const deductionText = screen.getByText(/Blue-Filer Deduction/);
+
     expect(deductionText).toBeInTheDocument();
     expect(screen.getAllByTestId('detail-info-tooltip')[0]).toContainElement(deductionText);
 
@@ -145,10 +148,12 @@ describe('Blue-Filer Deduction Display', () => {
     // Should show Net Business / Misc Income row (consistent with TaxesTab)
     // Note: It appears in the main row and inside the tooltip (rendered by mock)
     const netBusinessElements = screen.getAllByText(/Net Business.*Misc Income/);
+
     expect(netBusinessElements.length).toBeGreaterThan(0);
     expect(netBusinessElements[0]).toBeInTheDocument();
 
     const netIncomeValues = screen.getAllByText('¥4,350,000'); // 5M - 650k
+
     expect(netIncomeValues.length).toBeGreaterThan(0);
 
     // Should NOT show standalone deduction row (it's in the tooltip now)
@@ -160,8 +165,11 @@ describe('Blue-Filer Deduction Display', () => {
     // Base = 5,000,000 - 650,000 - 430,000 = 3,920,000
     // Note: NHI Calculation Base appears in both the result row and tooltip content
     const calcBaseLabels = screen.getAllByText('NHI Calculation Base');
+
     expect(calcBaseLabels.length).toBeGreaterThan(0);
+
     const calcBaseValues = screen.getAllByText('¥3,920,000');
+
     expect(calcBaseValues.length).toBeGreaterThan(0);
   });
 
@@ -221,6 +229,7 @@ describe('Blue-Filer Deduction Display', () => {
         element?.tagName.toLowerCase() === 'span' && content.includes('Net Business / Misc Income')
       );
     });
+
     expect(rowLabel).toBeInTheDocument();
 
     // Verify the tooltip is NOT present within that area

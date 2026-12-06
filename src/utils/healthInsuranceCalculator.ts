@@ -20,20 +20,18 @@ import {
   type NHIPremiumReductionThresholds,
 } from '../data/nationalHealthInsurance/nhiPremiumReduction';
 import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDeduction';
-import type {
-  ProviderRegion,
-  NationalHealthInsuranceRegionParams,
-  LatterStageElderlyRegionParams,
-  NonLatterStageProviderId,
-  NHIPremiumReductionRatio,
-} from '../types/healthInsurance';
 import {
   DEFAULT_PROVIDER_REGION,
   NATIONAL_HEALTH_INSURANCE_ID,
   DEPENDENT_COVERAGE_ID,
   CUSTOM_PROVIDER_ID,
+  type LatterStageElderlyRegionParams,
+  type NationalHealthInsuranceRegionParams,
   type NHIHouseholdComposition,
   type NHIHouseholdSummary,
+  type NHIPremiumReductionRatio,
+  type NonLatterStageProviderId,
+  type ProviderRegion,
 } from '../types/healthInsurance';
 import type { BonusIncomeStream, CustomEmployeesHealthInsuranceRates } from '../types/tax';
 
@@ -465,12 +463,12 @@ export function calculateEmployeesHealthInsuranceBonusBreakdown(
   // Determine whether we're using time-series lookup or static rates
   const useTimeSeries = typeof providerOrRates === 'string';
   const providerId = useTimeSeries ? providerOrRates : undefined;
-  const region = useTimeSeries ? (regionOrLTC as string) : undefined;
+  const region = useTimeSeries && typeof regionOrLTC === 'string' ? regionOrLTC : undefined;
   const staticRates = useTimeSeries ? undefined : providerOrRates;
-  const includeLTC = useTimeSeries ? isSubjectToLongTermCarePremium! : (regionOrLTC as boolean);
+  const includeLTC = useTimeSeries ? Boolean(isSubjectToLongTermCarePremium) : Boolean(regionOrLTC);
 
   // Sort bonuses by month to apply cumulative cap correctly
-  const sortedBonuses = [...bonuses].sort((a, b) => a.month - b.month);
+  const sortedBonuses = bonuses.toSorted((a, b) => a.month - b.month);
 
   const breakdown: EmployeesHealthInsuranceBonusBreakdownItem[] = [];
   let cumulativeStandardBonus = 0;
@@ -637,7 +635,7 @@ export function calculateNationalHealthInsurancePremiumWithBreakdown(
   year: number,
   region?: string,
 ): NationalHealthInsuranceBreakdown {
-  const regionKey = region as string;
+  const regionKey = region ?? '';
 
   // Look up rates for the two fiscal years that overlap this calendar year:
   // - January (month 0) resolves to the previous fiscal year's rates

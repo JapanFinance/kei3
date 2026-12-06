@@ -242,6 +242,31 @@ const getQuintileBand = (income: number, boundaries: readonly number[]): { label
   return QUINTILE_BAND_STYLES[index === -1 ? QUINTILE_BAND_STYLES.length - 1 : index]!;
 };
 
+// Function to calculate auto-centered range based on income
+const calculateAutoCenteredRange = (income: number): ChartRange => {
+  // Round down to the nearest million
+  const roundedDownIncome = Math.floor(income / 1000000) * 1000000;
+
+  // Set range to be from that number plus or minus 5 million yen
+  let min = roundedDownIncome - 5000000;
+  let max = roundedDownIncome + 5000000;
+
+  // Ensure range is never less than 0 or more than 100 million
+  min = Math.max(0, min);
+  max = Math.min(MAX_CHART_INCOME, max);
+
+  // If max would be less than min after the constraint, adjust accordingly
+  if (max - min < 10_000_000) {
+    if (min === 0) {
+      max = 10_000_000;
+    } else if (max === MAX_CHART_INCOME) {
+      min = 90_000_000;
+    }
+  }
+
+  return { min, max };
+};
+
 const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
   currentIncome,
   incomeYear,
@@ -322,31 +347,6 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
   // moves the display toward the true value. Published boundaries show exact.
   const formatQuintileBoundary = (value: number): string =>
     quintilesAreEstimated ? `~${formatJPY(Math.floor(value / 10_000) * 10_000)}` : formatJPY(value);
-
-  // Function to calculate auto-centered range based on income
-  const calculateAutoCenteredRange = (income: number): ChartRange => {
-    // Round down to the nearest million
-    const roundedDownIncome = Math.floor(income / 1000000) * 1000000;
-
-    // Set range to be from that number plus or minus 5 million yen
-    let min = roundedDownIncome - 5000000;
-    let max = roundedDownIncome + 5000000;
-
-    // Ensure range is never less than 0 or more than 100 million
-    min = Math.max(0, min);
-    max = Math.min(MAX_CHART_INCOME, max);
-
-    // If max would be less than min after the constraint, adjust accordingly
-    if (max - min < 10_000_000) {
-      if (min === 0) {
-        max = 10_000_000;
-      } else if (max === MAX_CHART_INCOME) {
-        min = 90_000_000;
-      }
-    }
-
-    return { min, max };
-  };
 
   // Calculate chart range - use manual range if set, otherwise auto-calculate
   const chartRange = useMemo(() => {
@@ -575,7 +575,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
       marks.push(...MINOR_MARKS);
     }
     // Sort marks by value to ensure consistent rendering
-    return marks.sort((a, b) => a.value - b.value);
+    return marks.toSorted((a, b) => a.value - b.value);
   }, [showMinorMarks]);
 
   // Determine if legend items should be visible
@@ -763,9 +763,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
                   name="income-comparison-basis"
                   variant="standard"
                   value={comparisonBasis}
-                  onChange={event =>
-                    setSelectedComparisonBasis(event.target.value as IncomeComparisonBasis)
-                  }
+                  onChange={event => setSelectedComparisonBasis(event.target.value)}
                   inputProps={{ 'aria-label': 'Income comparison basis' }}
                   sx={{
                     verticalAlign: 'baseline',
@@ -837,7 +835,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
                   name="household-type"
                   variant="standard"
                   value={householdType}
-                  onChange={event => setHouseholdType(event.target.value as HouseholdType)}
+                  onChange={event => setHouseholdType(event.target.value)}
                   renderValue={value => lowercaseFirst(HOUSEHOLD_INCOME_DISTRIBUTIONS[value].label)}
                   inputProps={{ 'aria-label': 'Comparison household type' }}
                   sx={{

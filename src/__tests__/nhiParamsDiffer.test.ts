@@ -75,12 +75,14 @@ describe('nhiParamsDiffer', () => {
 
   it('treats a missing field as 0', () => {
     const { childSupportHouseholdFlat: _, ...withoutFlat } = BASE;
+
     expect(nhiParamsDiffer(withoutFlat, { ...BASE, childSupportHouseholdFlat: 0 })).toBe(false);
     expect(nhiParamsDiffer(withoutFlat, BASE)).toBe(true);
   });
 
   it('compares only the given fields', () => {
     const changed = { ...BASE, supportHouseholdFlat: 9000 };
+
     expect(nhiParamsDiffer(BASE, changed, ['medicalRate', 'medicalHouseholdFlat'])).toBe(false);
     expect(nhiParamsDiffer(BASE, changed, ['supportRate', 'supportHouseholdFlat'])).toBe(true);
   });
@@ -94,6 +96,7 @@ describe('NHI fiscal-year blending when only a household flat changes', () => {
       2026,
       'Test-FlatOnly',
     );
+
     // (5,000,000 − 430,000) × 8% + 30,000 per capita = 395,600
     // FY2025: 395,600 + 20,000 = 415,600; FY2026: 395,600 + 30,000 = 425,600
     // 415,600 × 3/10 + 425,600 × 7/10 = 422,600

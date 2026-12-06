@@ -18,7 +18,9 @@ describe('getHomeLoanTaxCreditCohort', () => {
     expect(getHomeLoanTaxCreditCohort(2022)?.moveInYearFrom).toBe(2022);
     expect(getHomeLoanTaxCreditCohort(2024)?.moveInYearFrom).toBe(2022);
     expect(getHomeLoanTaxCreditCohort(2026)?.moveInYearFrom).toBe(2022);
+
     const band = getHomeLoanTaxCreditCohort(2024)!;
+
     expect(band.incomeLimit).toBe(20_000_000);
     expect(band.spillover).toEqual({ flatCap: 97_500, taxableIncomeRate: percent(5) });
   });
@@ -28,7 +30,9 @@ describe('getHomeLoanTaxCreditCohort', () => {
     // purchase (e.g. a pre-owned home bought from a private individual) → 5% / ¥97,500.
     expect(getHomeLoanTaxCreditCohort(2014)?.moveInYearFrom).toBe(2014);
     expect(getHomeLoanTaxCreditCohort(2021)?.moveInYearFrom).toBe(2014);
+
     const band = getHomeLoanTaxCreditCohort(2018)!;
+
     expect(band.incomeLimit).toBe(30_000_000);
     expect(band.spillover).toEqual({ flatCap: 136_500, taxableIncomeRate: percent(7) });
     expect(band.spilloverNonTokuteiShutoku).toEqual({
@@ -62,6 +66,7 @@ describe('applyHomeLoanTaxCredit', () => {
       5_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.availableCredit).toBe(200_000);
     expect(result.appliedToIncomeTax).toBe(200_000);
     expect(result.appliedToResidenceTax).toBe(0);
@@ -79,6 +84,7 @@ describe('applyHomeLoanTaxCredit', () => {
       3_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.appliedToIncomeTax).toBe(202_500);
     expect(result.appliedToResidenceTax).toBe(97_500); // capped at the flat cap
     expect(result.unusedCredit).toBe(50_000); // 350,000 - 202,500 - 97,500
@@ -95,6 +101,7 @@ describe('applyHomeLoanTaxCredit', () => {
       1_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.appliedToIncomeTax).toBe(50_000);
     expect(result.appliedToResidenceTax).toBe(50_000); // capped at 5% × 1,000,000
     expect(result.unusedCredit).toBe(100_000); // 200,000 - 50,000 - 50,000
@@ -110,6 +117,7 @@ describe('applyHomeLoanTaxCredit', () => {
       3_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.appliedToIncomeTax).toBe(202_500);
     expect(result.appliedToResidenceTax).toBe(136_500); // capped at the ¥136,500 flat cap
     expect(result.unusedCredit).toBe(61_000); // 400,000 - 202,500 - 136,500
@@ -125,6 +133,7 @@ describe('applyHomeLoanTaxCredit', () => {
       1_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.appliedToIncomeTax).toBe(50_000);
     expect(result.appliedToResidenceTax).toBe(70_000); // capped at 7% × 1,000,000
     expect(result.unusedCredit).toBe(80_000); // 200,000 - 50,000 - 70,000
@@ -146,6 +155,7 @@ describe('applyHomeLoanTaxCredit', () => {
       3_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.appliedToIncomeTax).toBe(202_500);
     expect(result.appliedToResidenceTax).toBe(97_500); // non-特定取得 flat cap, not ¥136,500
     expect(result.unusedCredit).toBe(100_000); // 400,000 - 202,500 - 97,500
@@ -162,6 +172,7 @@ describe('applyHomeLoanTaxCredit', () => {
       1_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.appliedToResidenceTax).toBe(50_000); // 5% × 1,000,000
     expect(result.residenceTaxSpilloverCap).toEqual({
       applied: 50_000,
@@ -187,6 +198,7 @@ describe('applyHomeLoanTaxCredit', () => {
       3_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(explicit.appliedToResidenceTax).toBe(136_500);
     expect(defaulted.appliedToResidenceTax).toBe(136_500);
   });
@@ -206,6 +218,7 @@ describe('applyHomeLoanTaxCredit', () => {
       3_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(tokutei.appliedToResidenceTax).toBe(97_500);
     expect(nonTokutei.appliedToResidenceTax).toBe(97_500); // flag has no effect here
   });
@@ -221,6 +234,7 @@ describe('applyHomeLoanTaxCredit', () => {
       1_000_000,
       0,
     );
+
     expect(result.appliedToIncomeTax).toBe(50_000);
     expect(result.appliedToResidenceTax).toBe(0);
     expect(result.unusedCredit).toBe(150_000); // 200,000 - 50,000, none absorbed by residence tax
@@ -243,6 +257,7 @@ describe('applyHomeLoanTaxCredit', () => {
       1_000_000,
       12_000,
     );
+
     expect(result.appliedToResidenceTax).toBe(12_000);
     expect(result.unusedCredit).toBe(138_000); // 200,000 - 50,000 - 12,000
     expect(result.residenceTaxSpilloverCap?.applied).toBe(12_000);
@@ -258,6 +273,7 @@ describe('applyHomeLoanTaxCredit', () => {
       1_000_000,
       80_000,
     );
+
     expect(result.appliedToResidenceTax).toBe(50_000);
     expect(result.residenceTaxSpilloverCap?.applied).toBe(50_000);
   });
@@ -270,6 +286,7 @@ describe('applyHomeLoanTaxCredit', () => {
       18_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.availableCredit).toBe(0);
     expect(result.appliedToIncomeTax).toBe(0);
     expect(result.warnings[0]).toContain('eligibility limit');
@@ -283,6 +300,7 @@ describe('applyHomeLoanTaxCredit', () => {
       18_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.appliedToIncomeTax).toBe(200_000);
   });
 
@@ -294,6 +312,7 @@ describe('applyHomeLoanTaxCredit', () => {
       22_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.appliedToIncomeTax).toBe(100_000);
   });
 
@@ -305,6 +324,7 @@ describe('applyHomeLoanTaxCredit', () => {
       5_000_000,
       AMPLE_RESIDENCE_INCOME_BASED,
     );
+
     expect(result.availableCredit).toBe(0);
     expect(result.warnings[0]).toContain('No home loan tax credit rules');
   });
@@ -318,6 +338,7 @@ describe('applyHomeLoanTaxCredit', () => {
         5_000_000,
         AMPLE_RESIDENCE_INCOME_BASED,
       );
+
       expect(result.availableCredit).toBe(0);
       expect(result.appliedToIncomeTax).toBe(0);
       expect(result.appliedToResidenceTax).toBe(0);

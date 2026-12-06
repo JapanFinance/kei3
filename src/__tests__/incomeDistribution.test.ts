@@ -22,14 +22,15 @@ const ALL_TYPES = Object.values(HOUSEHOLD_INCOME_DISTRIBUTIONS);
 
 describe('household income distributions', () => {
   it('covers every household type in the selector order exactly once', () => {
-    expect([...HOUSEHOLD_TYPE_ORDER].sort()).toEqual(
-      Object.keys(HOUSEHOLD_INCOME_DISTRIBUTIONS).sort(),
+    expect(HOUSEHOLD_TYPE_ORDER.toSorted()).toEqual(
+      Object.keys(HOUSEHOLD_INCOME_DISTRIBUTIONS).toSorted(),
     );
     expect(HOUSEHOLD_TYPE_ORDER[0]).toBe(DEFAULT_HOUSEHOLD_TYPE);
   });
 
   it.each(ALL_TYPES)('$labelJa percentages sum to ~100', ({ ranges }) => {
     const sum = ranges.reduce((total, range) => total + range.percent, 0);
+
     // MHLW rounds each bracket to one decimal, so the published rows land near but not on 100.
     expect(sum).toBeGreaterThanOrEqual(99.5);
     expect(sum).toBeLessThanOrEqual(100.5);
@@ -42,9 +43,11 @@ describe('household income distributions', () => {
       // finest published data; the other types only exist against 第０２１表's 25 brackets.
       expect(ranges).toHaveLength(id === 'all' ? 31 : 25);
       expect(ranges[0]!.min_inclusive).toBe(0);
+
       for (let i = 1; i < ranges.length; i++) {
         expect(ranges[i]!.min_inclusive).toBe(ranges[i - 1]!.max_exclusive);
       }
+
       expect(ranges[ranges.length - 1]!.min_inclusive).toBe(20_000_000);
       expect(ranges[ranges.length - 1]!.max_exclusive).toBe(Infinity);
       expect(ranges.every(range => range.percent >= 0)).toBe(true);
@@ -61,6 +64,7 @@ describe('household income distributions', () => {
     // six types), because the survey computes them from ungrouped responses while the brackets
     // spread each bucket evenly; 5万 covers that bias with little room beyond it.
     const interpolated = estimateIncomeAtPercentile(50, ranges);
+
     expect(Math.abs(interpolated - median)).toBeLessThanOrEqual(50_000);
   });
 
@@ -106,7 +110,9 @@ describe('estimateIncomePercentile', () => {
       let previous = -1;
       for (let income = 0; income <= 25_000_000; income += 250_000) {
         const { percentile } = estimateIncomePercentile(income, typeRanges);
+
         expect(percentile).toBeGreaterThanOrEqual(previous);
+
         previous = percentile;
       }
     },
@@ -115,6 +121,7 @@ describe('estimateIncomePercentile', () => {
   it('interpolates within a bracket rather than stepping', () => {
     const low = estimateIncomePercentile(5_100_000, ranges).percentile;
     const high = estimateIncomePercentile(5_400_000, ranges).percentile;
+
     expect(high).toBeGreaterThan(low);
     expect(estimateIncomePercentile(5_000_000, ranges).isTopBracket).toBe(false);
   });
@@ -124,10 +131,12 @@ describe('estimateIncomePercentile', () => {
   // instead of implying ¥20M and ¥100M sit at meaningfully different points.
   it.each(ALL_TYPES)('$labelJa flags the open-ended top bracket', ({ ranges: typeRanges }) => {
     const belowFloor = estimateIncomePercentile(19_999_999, typeRanges);
+
     expect(belowFloor.isTopBracket).toBe(false);
 
     const atFloor = estimateIncomePercentile(20_000_000, typeRanges);
     const wellAbove = estimateIncomePercentile(100_000_000, typeRanges);
+
     expect(atFloor.isTopBracket).toBe(true);
     expect(wellAbove.isTopBracket).toBe(true);
     expect(wellAbove.percentile).toBe(atFloor.percentile);
@@ -137,6 +146,7 @@ describe('estimateIncomePercentile', () => {
 
   it('reports the 全世帯 top bracket as the published 2000万円以上 share', () => {
     const estimate = estimateIncomePercentile(30_000_000, ranges);
+
     expect(estimate.topBracketPercent).toBe(1.6);
     // The bound is the finite brackets' sum: 98.4, not 第０２１表's 100.1 - 1.6 = 98.5, because
     // 図９'s finer 15〜20M rows sum to 2.5 where 第０２１表 prints 2.6 (rounding between the two
@@ -167,6 +177,7 @@ describe('estimateIncomePercentile', () => {
 describe('estimateIncomeAtPercentile', () => {
   it('reports zero at or below the 0th percentile', () => {
     const { ranges } = HOUSEHOLD_INCOME_DISTRIBUTIONS.all;
+
     expect(estimateIncomeAtPercentile(0, ranges)).toBe(0);
     expect(estimateIncomeAtPercentile(-1, ranges)).toBe(0);
   });
@@ -179,6 +190,7 @@ describe('estimateIncomeAtPercentile', () => {
     for (const percentile of [10, 20, 40, 50, 60, 80, 90]) {
       const income = estimateIncomeAtPercentile(percentile, typeRanges);
       const roundTrip = estimateIncomePercentile(income, typeRanges).percentile;
+
       expect(roundTrip).toBeCloseTo(percentile, 6);
     }
   });
@@ -187,6 +199,7 @@ describe('estimateIncomeAtPercentile', () => {
     const [q20, q40, q60, q80] = [20, 40, 60, 80].map(p =>
       estimateIncomeAtPercentile(p, typeRanges),
     );
+
     expect(q20).toBeGreaterThan(0);
     expect(q40).toBeGreaterThan(q20!);
     expect(q60).toBeGreaterThan(q40!);
@@ -202,6 +215,7 @@ describe('estimateIncomeAtPercentile', () => {
     const { ranges } = HOUSEHOLD_INCOME_DISTRIBUTIONS.all;
     for (const [percentile, published] of Object.entries(QUINTILE_DATA)) {
       const estimated = estimateIncomeAtPercentile(Number(percentile), ranges);
+
       expect(Math.abs(estimated - published)).toBeLessThanOrEqual(50_000);
     }
   });
@@ -210,7 +224,9 @@ describe('estimateIncomeAtPercentile', () => {
     let previous = 0;
     for (let percentile = 1; percentile <= 99; percentile++) {
       const income = estimateIncomeAtPercentile(percentile, typeRanges);
+
       expect(income).toBeGreaterThanOrEqual(previous);
+
       previous = income;
     }
   });

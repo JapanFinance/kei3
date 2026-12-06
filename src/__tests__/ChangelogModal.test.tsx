@@ -78,18 +78,24 @@ describe('ChangelogModal', () => {
     render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
 
     const earlierEntry = entries[2];
+
     expect(earlierEntry).toBeDefined();
+
     const detailsEl = document.getElementById(`changelog-entry-${earlierEntry!.date}`);
+
     expect(detailsEl).not.toBeNull();
     expect(detailsEl).not.toHaveAttribute('open');
 
     const summary = detailsEl!.querySelector('summary');
+
     expect(summary).not.toBeNull();
+
     await user.click(summary!);
 
     expect(detailsEl).toHaveAttribute('open');
 
     const toggleAllBtn = screen.getByRole('button', { name: 'Expand all' });
+
     expect(toggleAllBtn).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(toggleAllBtn);
@@ -98,11 +104,13 @@ describe('ChangelogModal', () => {
       'aria-expanded',
       'true',
     );
+
     for (const entry of entries.slice(2)) {
       expect(document.getElementById(`changelog-entry-${entry.date}`)).toHaveAttribute('open');
     }
 
     await user.click(screen.getByRole('button', { name: 'Collapse all' }));
+
     expect(screen.getByRole('button', { name: 'Expand all' })).toHaveAttribute(
       'aria-expanded',
       'false',
@@ -120,6 +128,7 @@ describe('ChangelogModal', () => {
     );
 
     const detailsEl = document.getElementById(`changelog-entry-${deepLinkedDate}`);
+
     expect(detailsEl).toHaveAttribute('open');
   });
 
@@ -152,6 +161,7 @@ describe('ChangelogModal', () => {
     render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
 
     const pdfLink = screen.getByRole('link', { name: /FY2025 Furusato Nozei status survey/i });
+
     expect(pdfLink).toHaveAttribute('target', '_blank');
     expect(pdfLink).toHaveAttribute('rel', 'noopener noreferrer');
     expect(pdfLink).toHaveTextContent('(PDF)');
@@ -179,9 +189,11 @@ describe('ChangelogModal', () => {
 
     const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
       ?.parentElement;
+
     expect(dialogTitle).not.toBeNull();
 
     const desktopFeedLink = within(dialogTitle!).getByRole('link', { name: 'Atom feed' });
+
     expect(desktopFeedLink).toHaveAttribute('href', CHANGELOG_FEED_PATH);
     expect(desktopFeedLink).toHaveAttribute('type', 'application/atom+xml');
     expect(desktopFeedLink).toHaveAttribute('target', '_blank');
@@ -191,6 +203,7 @@ describe('ChangelogModal', () => {
     rerender(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} />);
 
     const mobileFeedLink = within(dialogTitle!).getByRole('link', { name: 'Copy Atom feed URL' });
+
     expect(mobileFeedLink).toHaveAttribute('href', CHANGELOG_FEED_PATH);
     expect(mobileFeedLink).toHaveAttribute('type', 'application/atom+xml');
     expect(mobileFeedLink).toHaveAttribute('target', '_blank');
@@ -209,6 +222,7 @@ describe('ChangelogModal', () => {
 
     const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
       ?.parentElement;
+
     expect(dialogTitle).not.toBeNull();
 
     const feedLink = within(dialogTitle!).getByRole('link', { name: 'Atom feed' });
@@ -235,6 +249,7 @@ describe('ChangelogModal', () => {
 
     const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
       ?.parentElement;
+
     expect(dialogTitle).not.toBeNull();
 
     await user.click(within(dialogTitle!).getByRole('link', { name: 'Copy Atom feed URL' }));
@@ -258,6 +273,7 @@ describe('ChangelogModal', () => {
 
     const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
       ?.parentElement;
+
     expect(dialogTitle).not.toBeNull();
 
     const feedLink = within(dialogTitle!).getByRole('link', { name: 'Atom feed' });
@@ -281,6 +297,7 @@ describe('ChangelogModal', () => {
 
     const dialogTitle = screen.getByRole('heading', { name: "What's New" }).parentElement
       ?.parentElement;
+
     expect(dialogTitle).not.toBeNull();
 
     await user.click(within(dialogTitle!).getByRole('link', { name: 'Atom feed' }));
@@ -299,11 +316,13 @@ describe('ChangelogModal', () => {
     render(<ChangelogModal open onClose={vi.fn()} onViewed={vi.fn()} targetDate="2026-11-27" />);
 
     const entryEl = document.getElementById('changelog-entry-2026-11-27');
+
     expect(entryEl).not.toBeNull();
     expect(entryEl!.querySelectorAll('ul')).toHaveLength(0);
     expect(within(entryEl!).getByText(/Impact on the Furusato Nozei limit/i)).toBeInTheDocument();
 
     const table = within(entryEl!).getByRole('table');
+
     expect(within(table).getByRole('columnheader', { name: 'Salary range' })).toBeVisible();
     expect(within(table).getByRole('cell', { name: '¥4.4M–¥5.25M' })).toBeVisible();
     expect(within(table).getByRole('cell', { name: '¥327,000 → ¥277,000 at ¥13M' })).toBeVisible();
@@ -332,6 +351,7 @@ describe('ChangelogModal', () => {
     const { container } = render(<EntryBody entry={parsed.entries[0]!} hideSingleCategoryBadge />);
 
     const lists = container.querySelectorAll('ul');
+
     expect(lists).toHaveLength(3);
     expect(screen.getByText('Parent item')).toBeInTheDocument();
     expect(screen.getByText('Child item')).toBeInTheDocument();

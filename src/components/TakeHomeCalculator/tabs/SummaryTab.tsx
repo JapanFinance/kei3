@@ -78,7 +78,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ results }) => {
       {/* Social Insurance Section */}
       <Box
         sx={{
-          bgcolor: theme => alpha(theme.palette.primary.main, 0.03),
+          bgcolor: t => alpha(t.palette.primary.main, 0.03),
           borderRadius: 2,
           px: 1,
           py: 1,
@@ -161,7 +161,7 @@ const SummaryTab: React.FC<SummaryTabProps> = ({ results }) => {
       {/* Taxes Section */}
       <Box
         sx={{
-          bgcolor: theme => alpha(theme.palette.warning.main, 0.03),
+          bgcolor: t => alpha(t.palette.warning.main, 0.03),
           borderRadius: 2,
           px: 1,
           py: 1,

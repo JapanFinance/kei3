@@ -80,13 +80,17 @@ describe.each(tabs)('%s temporary income rows', (_name, Tab) => {
     render(<Tab results={results} inputs={inputs} />);
 
     const rowLabel = screen.getByText('Taxable Temporary Income');
+
     expect(rowLabel).toBeInTheDocument();
+
     const row = rowLabel.closest('div')!.parentElement!;
+
     expect(within(row).getByText('¥500,000')).toBeInTheDocument();
 
     const tooltip = screen
       .getAllByTestId('detail-info-tooltip-content')
       .find(el => el.dataset.title === 'Temporary Income');
+
     expect(tooltip).toBeDefined();
     expect(within(tooltip!).getByText('¥5,000,000')).toBeInTheDocument();
     expect(within(tooltip!).getByText('-¥3,500,000')).toBeInTheDocument();
@@ -120,9 +124,11 @@ describe.each(tabs)('%s temporary income rows', (_name, Tab) => {
     render(<Tab results={results} inputs={inputs} />);
 
     expect(screen.getByText('Taxable Temporary Income')).toBeInTheDocument();
+
     const tooltip = screen
       .getAllByTestId('detail-info-tooltip-content')
       .find(el => el.dataset.title === 'Temporary Income');
+
     expect(tooltip).toBeDefined();
     expect(within(tooltip!).getByText('Ordinary Loss Offset (損益通算):')).toBeInTheDocument();
     expect(within(tooltip!).getByText('-¥400,000')).toBeInTheDocument();

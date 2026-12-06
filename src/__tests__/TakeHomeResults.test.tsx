@@ -63,6 +63,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
     );
 
     const titleEl = screen.getByTitle('High out-of-pocket cost');
+
     expect(titleEl).toBeInTheDocument();
     expect(titleEl.parentElement).toHaveClass('MuiSvgIcon-colorWarning');
   });
@@ -104,6 +105,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
     );
 
     const titleEl = screen.getByTitle('Estimated taxable temporary income');
+
     expect(titleEl).toBeInTheDocument();
     expect(titleEl.parentElement).toHaveClass('MuiSvgIcon-colorWarning');
   });
@@ -131,6 +133,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
     const titleEl = screen.getByTitle(
       'High out-of-pocket cost and estimated taxable temporary income',
     );
+
     expect(titleEl).toBeInTheDocument();
     expect(titleEl.parentElement).toHaveClass('MuiSvgIcon-colorWarning');
   });
@@ -159,6 +162,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
     );
 
     const titleEl = screen.getByTitle('High out-of-pocket cost when filing a tax return');
+
     expect(titleEl).toBeInTheDocument();
     expect(titleEl.parentElement).toHaveClass('MuiSvgIcon-colorWarning');
   });
@@ -187,6 +191,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
     );
 
     const titleEl = screen.getByTitle('High out-of-pocket cost');
+
     expect(titleEl).toBeInTheDocument();
     expect(titleEl.parentElement).toHaveClass('MuiSvgIcon-colorWarning');
   });
@@ -215,6 +220,7 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
     );
 
     const titleEl = screen.getByTitle('High out-of-pocket cost when using One-Stop');
+
     expect(titleEl).toBeInTheDocument();
     expect(titleEl.parentElement).toHaveClass('MuiSvgIcon-colorWarning');
   });
@@ -229,12 +235,14 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
     );
 
     const baselineTakeHomeText = formatJPY(results.takeHomeIncome);
+
     expect(screen.getByText(baselineTakeHomeText)).toBeInTheDocument();
     expect(screen.queryByTitle('High out-of-pocket cost')).not.toBeInTheDocument();
 
     // Switch to Furusato Nozei tab and enter an over-limit donation
     fireEvent.click(screen.getByRole('tab', { name: /Furusato/ }));
     const donationInput = screen.getByLabelText('Annual Donation Total');
+
     expect(donationInput).toHaveValue(formatJPY(results.furusatoNozei.limit));
 
     fireEvent.change(donationInput, { target: { value: '¥100,000' } });
@@ -244,13 +252,17 @@ describe('TakeHomeResults Furusato tab warning icon', () => {
 
     // Switch back to Summary tab: take-home pay is unaffected and warning icon stays visible
     fireEvent.click(screen.getByRole('tab', { name: 'Summary' }));
+
     expect(screen.getByText(baselineTakeHomeText)).toBeInTheDocument();
     expect(screen.getByTitle('High out-of-pocket cost')).toBeInTheDocument();
 
     // Switch back to Furusato Nozei tab: entered donation persisted; resetting clears warning
     fireEvent.click(screen.getByRole('tab', { name: /Furusato/ }));
+
     expect(screen.getByLabelText('Annual Donation Total')).toHaveValue('¥100,000');
+
     fireEvent.click(screen.getByRole('button', { name: 'Reset to limit' }));
+
     expect(screen.queryByTitle('High out-of-pocket cost')).not.toBeInTheDocument();
   });
 });

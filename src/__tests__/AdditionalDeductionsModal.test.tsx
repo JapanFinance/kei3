@@ -69,10 +69,12 @@ const CASE_A_WITH_RETURN: ForeignTaxCreditResult = {
 describe('Foreign Tax Credit card', () => {
   it('starts empty and reports the tax paid with a return', () => {
     const { onForeignTaxCreditChange } = renderModal(undefined);
+
     expect(screen.getByLabelText(FOREIGN_TAX_LABEL)).toHaveValue('¥0');
     expect(screen.queryByLabelText(/Foreign-Source Income/)).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(FOREIGN_TAX_LABEL), { target: { value: '¥20,000' } });
+
     expect(onForeignTaxCreditChange).toHaveBeenLastCalledWith({ foreignTaxOnTaxReturn: 20_000 });
   });
 
@@ -80,6 +82,7 @@ describe('Foreign Tax Credit card', () => {
     const { onForeignTaxCreditChange } = renderModal({ foreignTaxOnTaxReturn: 20_000 });
 
     fireEvent.change(screen.getByLabelText(FOREIGN_TAX_LABEL), { target: { value: '' } });
+
     expect(onForeignTaxCreditChange).toHaveBeenLastCalledWith(undefined);
   });
 

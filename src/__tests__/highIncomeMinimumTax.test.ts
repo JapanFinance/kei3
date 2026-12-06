@@ -47,6 +47,7 @@ describe('High Income Minimum Tax Parameters (getHighIncomeMinimumTaxParams)', (
 
   it('returns 2025 statutory parameters (¥330M deduction, 22.5% rate) for 2025 and 2026', () => {
     const params2025 = getHighIncomeMinimumTaxParams(2025);
+
     expect(params2025).toBeDefined();
     expect(params2025?.effectiveYear).toBe(2025);
     expect(params2025?.threshold).toBe(330_000_000);
@@ -54,11 +55,13 @@ describe('High Income Minimum Tax Parameters (getHighIncomeMinimumTaxParams)', (
     expect(params2025?.rate.toPercent(1)).toBe('22.5%');
 
     const params2026 = getHighIncomeMinimumTaxParams(2026);
+
     expect(params2026).toEqual(params2025);
   });
 
   it('returns 2027 statutory parameters (¥165M deduction, 30.0% rate) for 2027 and onward', () => {
     const params2027 = getHighIncomeMinimumTaxParams(2027);
+
     expect(params2027).toBeDefined();
     expect(params2027?.effectiveYear).toBe(2027);
     expect(params2027?.threshold).toBe(165_000_000);
@@ -66,6 +69,7 @@ describe('High Income Minimum Tax Parameters (getHighIncomeMinimumTaxParams)', (
     expect(params2027?.rate.toPercent(1)).toBe('30.0%');
 
     const params2028 = getHighIncomeMinimumTaxParams(2028);
+
     expect(params2028).toEqual(params2027);
   });
 
@@ -115,6 +119,7 @@ describe('calculateHighIncomeMinimumTax (Statutory Formula)', () => {
     const taxOnExcess = taxableExcess * 0.225; // 38.25M
     const baseIncomeTaxAll = 210_000_000;
     const baselineTax = baseIncomeTaxAll + RECONSTRUCTION_SURTAX_RATE.taxOn(baseIncomeTaxAll);
+
     expect(taxOnExcess).toBeLessThan(baselineTax);
 
     expect(calculateHighIncomeMinimumTax(baselineIncome, 2026, baseIncomeTaxAll)).toBeUndefined();
@@ -370,6 +375,7 @@ describe('calculateTaxes End-to-End Integration with High Income Minimum Tax', (
     });
 
     const results = calculateTaxes(inputs);
+
     expect(results.highIncomeMinimumTax).toBeUndefined();
   });
 
@@ -391,6 +397,7 @@ describe('calculateTaxes End-to-End Integration with High Income Minimum Tax', (
     });
 
     const results = calculateTaxes(inputs);
+
     expect(results.highIncomeMinimumTax).toBeUndefined();
   });
 
@@ -414,6 +421,7 @@ describe('calculateTaxes End-to-End Integration with High Income Minimum Tax', (
     });
 
     const results = calculateTaxes(inputs);
+
     expect(results.highIncomeMinimumTax).toBeDefined();
     expect(results.highIncomeMinimumTax?.threshold).toBe(165_000_000);
     expect(results.highIncomeMinimumTax?.rate.equals(percentTo(1)(30))).toBe(true);
@@ -451,6 +459,7 @@ describe('calculateTaxes End-to-End Integration with High Income Minimum Tax', (
     });
 
     const results = calculateTaxes(inputs);
+
     // Baseline income is only ¥300,000,000 (<= ¥330,000,000 threshold), so minimum tax does not apply
     expect(results.highIncomeMinimumTax).toBeUndefined();
   });
@@ -538,6 +547,7 @@ describe('calculateTaxes End-to-End Integration with High Income Minimum Tax', (
     });
 
     const results = calculateTaxes(inputs);
+
     expect(results.highIncomeMinimumTax).toBeDefined();
     expect(results.highIncomeMinimumTax?.baselineIncome).toBe(1_109_350_000);
     expect(results.realEstate?.blueFilerDeduction).toBe(650_000);

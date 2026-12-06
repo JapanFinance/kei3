@@ -86,6 +86,7 @@ const EXPECTED: Record<TaxpayerAgeRange, PredicateExpectations> = {
 describe('TaxpayerAgeRange predicates', () => {
   it.each(TAXPAYER_AGE_RANGES)('matches the expected rule set at %s', ageRange => {
     const { ltc2, ltc1, nationalPension, employeesPension, latterStage } = EXPECTED[ageRange];
+
     expect(isLongTermCareCategory2Insured(ageRange)).toBe(ltc2);
     expect(isLongTermCareCategory1Insured(ageRange)).toBe(ltc1);
     expect(isSubjectToNationalPension(ageRange)).toBe(nationalPension);
@@ -108,7 +109,9 @@ describe('TaxpayerAgeRange predicates', () => {
 
   it('defaults to 20-39 and labels every range', () => {
     expect(DEFAULT_TAXPAYER_AGE_RANGE).toBe('age20to39');
-    expect(Object.keys(TAXPAYER_AGE_RANGE_LABELS).sort()).toEqual([...TAXPAYER_AGE_RANGES].sort());
+    expect(Object.keys(TAXPAYER_AGE_RANGE_LABELS).toSorted()).toEqual(
+      TAXPAYER_AGE_RANGES.toSorted(),
+    );
     expect(TAXPAYER_AGE_RANGE_LABELS[DEFAULT_TAXPAYER_AGE_RANGE]).toBe('20-39');
   });
 });

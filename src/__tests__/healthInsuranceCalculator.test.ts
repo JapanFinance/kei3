@@ -331,6 +331,7 @@ describe('NHI low-income premium reduction (均等割額の軽減)', () => {
         YEAR_2026,
         'Tokyo',
       );
+
       expect(result.reductionRatios).toEqual({ prevFY: 0.7, currFY: 0.7 });
       expect(result.total).toBe(19_854);
     });
@@ -342,6 +343,7 @@ describe('NHI low-income premium reduction (均等割額の軽減)', () => {
         YEAR_2026,
         'Tokyo',
       );
+
       expect(result.reductionRatios).toEqual({ prevFY: 0.5, currFY: 0.5 });
       expect(result.total).toBe(33_091);
     });
@@ -353,6 +355,7 @@ describe('NHI low-income premium reduction (均等割額の軽減)', () => {
         YEAR_2026,
         'Tokyo',
       );
+
       expect(result.reductionRatios).toEqual({ prevFY: 0.5, currFY: 0.5 });
       expect(result.total).toBe(65_196);
     });
@@ -366,6 +369,7 @@ describe('NHI low-income premium reduction (均等割額の軽減)', () => {
         YEAR_2026,
         'Tokyo',
       );
+
       expect(result.reductionRatios).toEqual({ prevFY: 0.2, currFY: 0.5 });
       expect(result.total).toBe(71_491);
     });
@@ -377,6 +381,7 @@ describe('NHI low-income premium reduction (均等割額の軽減)', () => {
         YEAR_2026,
         'Tokyo',
       );
+
       expect(result.reductionRatios).toEqual({ prevFY: 0.2, currFY: 0.2 });
       expect(result.total).toBe(85_576);
     });
@@ -388,6 +393,7 @@ describe('NHI low-income premium reduction (均等割額の軽減)', () => {
         YEAR_2026,
         'Tokyo',
       );
+
       expect(result.reductionRatios).toEqual({ prevFY: 0.2, currFY: 0.2 });
       expect(result.total).toBe(111_890);
     });
@@ -401,6 +407,7 @@ describe('NHI low-income premium reduction (均等割額の軽減)', () => {
         YEAR_2026,
         'Tokyo',
       );
+
       expect(result.reductionRatios).toEqual({ prevFY: 0, currFY: 0.2 });
       expect(result.total).toBe(116_789);
     });
@@ -412,6 +419,7 @@ describe('NHI low-income premium reduction (均等割額の軽減)', () => {
         YEAR_2026,
         'Tokyo',
       );
+
       expect(result.reductionRatios).toEqual({ prevFY: 0, currFY: 0 });
       expect(result.total).toBe(126_179);
     });
@@ -657,6 +665,7 @@ describe('calculateHealthInsuranceBreakdown with bonuses', () => {
       undefined,
       bonuses,
     );
+
     expect(result.bonusPortion).toBe(49_550);
 
     // Total should include monthly premium (243,780 from previous test) + bonus (49,550)
@@ -678,6 +687,7 @@ describe('calculateHealthInsuranceBreakdown with bonuses', () => {
       undefined,
       bonuses,
     );
+
     expect(result.bonusPortion).toBe(283_921);
   });
 
@@ -699,6 +709,7 @@ describe('calculateHealthInsuranceBreakdown with bonuses', () => {
       undefined,
       bonuses,
     );
+
     expect(result.bonusPortion).toBe(148_650);
   });
 
@@ -721,6 +732,7 @@ describe('calculateHealthInsuranceBreakdown with bonuses', () => {
       undefined,
       bonuses,
     );
+
     expect(result.bonusPortion).toBe(283_921);
   });
 
@@ -742,6 +754,7 @@ describe('calculateHealthInsuranceBreakdown with bonuses', () => {
       undefined,
       bonuses,
     );
+
     expect(result.bonusPortion).toBe(14_865);
   });
 
@@ -760,6 +773,7 @@ describe('calculateHealthInsuranceBreakdown with bonuses', () => {
       undefined,
       bonuses,
     );
+
     expect(result.bonusPortion).toBe(57_500);
   });
 });
@@ -863,6 +877,7 @@ describe('FY2026 time-series rate support', () => {
       undefined,
       marchBonus,
     );
+
     expect(marchResult.bonusPortion).toBe(24_775);
 
     // Bonus in May (month 4) → FY2026 with contribution rate: 0.05040
@@ -877,6 +892,7 @@ describe('FY2026 time-series rate support', () => {
       undefined,
       mayBonus,
     );
+
     expect(mayResult.bonusPortion).toBe(25_200);
   });
 
@@ -920,6 +936,7 @@ describe('NHI split-year blending (3/10 prev FY + 7/10 curr FY)', () => {
       2025,
       'Tokyo-Chiyoda',
     );
+
     expect(breakdown.total).toBe(
       breakdown.medicalPortion +
         breakdown.elderlySupportPortion +
@@ -1007,7 +1024,9 @@ describe('NHI portions and the capped flags', () => {
     expect(calculateNationalHealthInsurancePortion(base, nakano2025, 'childSupport')).toBe(
       undefined,
     );
+
     const portion = calculateNationalHealthInsurancePortion(base, nakano2026, 'childSupport')!;
+
     expect(portion.rate).toBe(nakano2026.childSupportRate);
     expect(portion.cap).toBe(nakano2026.childSupportCap);
     expect(portion.uncapped).toBe(portion.incomeBased + portion.perCapita + portion.householdFlat);
@@ -1027,6 +1046,7 @@ describe('NHI portions and the capped flags', () => {
 
   it('marks a fiscal year portion capped from the first yen at its 賦課限度額', () => {
     const base = premiumCalculationBase(8_377_000);
+
     expect(calculateNationalHealthInsurancePortion(base, prevFY, 'medical')!.isCapped).toBe(true);
     expect(calculateNationalHealthInsurancePortion(base, currFY, 'medical')!.isCapped).toBe(false);
   });
@@ -1038,6 +1058,7 @@ describe('NHI portions and the capped flags', () => {
       2026,
       region,
     );
+
     expect(prevOnly.medicalPortion).toBeLessThan(667_000);
     expect(prevOnly.medicalCapped).toBe(false);
 
@@ -1047,6 +1068,7 @@ describe('NHI portions and the capped flags', () => {
       2026,
       region,
     );
+
     expect(both.medicalPortion).toBe(667_000);
     expect(both.medicalCapped).toBe(true);
     expect(both.elderlySupportCapped).toBe(false);
@@ -1060,6 +1082,7 @@ describe('NHI portions and the capped flags', () => {
       2026,
       'Tokyo-Nakano',
     );
+
     expect(breakdown.childSupportPortion).toBe(21_000);
     expect(breakdown.childSupportCapped).toBe(true);
     // Not levied at this age, so nothing is capped.
@@ -1074,6 +1097,7 @@ describe('NHI portions and the capped flags', () => {
       2026,
       region,
     );
+
     expect(breakdown.medicalCapped).toBe(false);
     expect(breakdown.elderlySupportCapped).toBe(false);
     expect(breakdown.longTermCareCapped).toBe(false);
@@ -1094,10 +1118,10 @@ describe('NHI portions and the capped flags', () => {
     expect(portion.insuredCount).toBe(3);
     expect(portion.preschoolCount).toBe(1);
     expect(portion.perCapitaPerAdult).toBe(params.medicalPerCapita);
-    expect(portion.perCapitaPerPreschool).toBe(params.medicalPerCapita! * 0.5);
+    expect(portion.perCapitaPerPreschool).toBe(params.medicalPerCapita * 0.5);
     // 2 adults at full per-capita + 1 preschool child at 50% per-capita
     expect(portion.perCapita).toBe(
-      2 * params.medicalPerCapita! + 1 * (params.medicalPerCapita! * 0.5),
+      2 * params.medicalPerCapita + 1 * (params.medicalPerCapita * 0.5),
     );
 
     // For child support: children through age 18 are 100% exempt from the per-capita levy
@@ -1106,6 +1130,7 @@ describe('NHI portions and the capped flags', () => {
       preschoolCount: 1,
       childSupportExemptCount: 2, // both preschool and school child are under 19
     })!;
+
     expect(childPortion.childSupportExemptCount).toBe(2);
     // Only 1 adult (non-exempt) pays child support per-capita
     expect(childPortion.perCapita).toBe(1 * params.childSupportPerCapita!);
@@ -1142,6 +1167,7 @@ describe('calculateHouseholdNHIBreakdown', () => {
     });
 
     const result = calculateHouseholdNHIBreakdown(household, year);
+
     expect(result.householdBreakdown.total).toBeGreaterThan(0);
     expect(result.taxpayerBreakdown.total).toBe(result.householdBreakdown.total);
     expect(result.summary.paymentAttribution).toBe('fullHousehold');
@@ -1188,6 +1214,7 @@ describe('calculateHouseholdNHIBreakdown', () => {
     });
 
     const result = calculateHouseholdNHIBreakdown(household, year);
+
     expect(result.householdBreakdown.total).toBeGreaterThan(0);
     expect(result.taxpayerBreakdown.total).toBe(0);
     expect(result.taxpayerBreakdown.medicalPortion).toBe(0);
@@ -1429,6 +1456,7 @@ describe('calculateHouseholdNHIBreakdown', () => {
       // 1,000,000 + 800,000 = 1,800,000 > 1,570,000
       const household = createTwoPersonHousehold(1_000_000, 800_000);
       const res = calculateHouseholdNHIBreakdown(household, year);
+
       expect(res.householdBreakdown.reductionRatios).toEqual({ prevFY: 0, currFY: 0 });
     });
 
@@ -1455,6 +1483,7 @@ describe('calculateHouseholdNHIBreakdown', () => {
         incomeYear: year,
       });
       const res = calculateHouseholdNHIBreakdown(household, year);
+
       expect(res.householdBreakdown.reductionRatios).toEqual({ prevFY: 0, currFY: 0 });
     });
 
@@ -1464,6 +1493,7 @@ describe('calculateHouseholdNHIBreakdown', () => {
       // FY2026 5割 threshold = 430,000 + 310,000 * 2 = 1,050,000 -> 1,045,000 gets 5割 (0.5)
       const household = createTwoPersonHousehold(600_000, 445_000);
       const res = calculateHouseholdNHIBreakdown(household, 2026);
+
       expect(res.householdBreakdown.reductionRatios).toEqual({ prevFY: 0.2, currFY: 0.5 });
       expect(res.summary.reductionRatios).toEqual({ prevFY: 0.2, currFY: 0.5 });
     });
@@ -1498,6 +1528,7 @@ describe('calculateHouseholdNHIBreakdown', () => {
       });
 
       const res = calculateHouseholdNHIBreakdown(household, 2026);
+
       expect(res.summary.salaryEarnersCounts).toEqual({ prevFY: 2, currFY: 1 });
       expect(res.householdBreakdown.reductionRatios).toEqual({ prevFY: 0.7, currFY: 0.5 });
     });
@@ -1739,6 +1770,7 @@ describe('calculateHouseholdNHIBreakdown', () => {
       expect(household.insuredCount).toBe(0);
 
       const res = calculateHouseholdNHIBreakdown(household, year);
+
       expect(res.householdBreakdown.total).toBe(0);
       expect(res.householdBreakdown.medicalPortion).toBe(0);
       expect(res.taxpayerBreakdown.total).toBe(0);
@@ -1763,6 +1795,7 @@ describe('calculateHouseholdNHIBreakdown', () => {
       });
 
       const res = calculateHouseholdNHIBreakdown(household, year);
+
       expect(res.householdBreakdown.total).toBe(0);
       expect(res.taxpayerBreakdown.total).toBe(0);
       expect(res.summary.householdTotal).toBe(0);

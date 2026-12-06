@@ -271,13 +271,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
         if (stream.reportsDividends) return 'Dividends reported';
         return 'Withheld only';
       case 'capitalGains':
-        return `Reported${
-          stream.account === 'foreign'
-            ? ', foreign account'
-            : stream.account === 'domesticNoWithholding'
-              ? ', no withholding'
-              : ''
-        }`;
+        return `Reported${stream.account === 'foreign' ? ', foreign account' : ', no withholding'}`;
       case 'dividends':
         return `${minimumTaxApplies || stream.isReported ? 'Reported' : 'Withheld only'}${
           stream.paymentChannel === 'abroad' ? ', received outside Japan' : ''

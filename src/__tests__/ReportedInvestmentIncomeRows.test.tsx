@@ -174,7 +174,9 @@ describe.each([
     render(<Tab results={props.results} inputs={props.inputs} />);
 
     expect(screen.getByText('Net Investment Income (separate)')).toBeInTheDocument();
+
     const tooltip = tooltipTitled('Investment Income under Separate Taxation');
+
     expect(tooltip).toBeDefined();
     // The −500,000 appears as the year's net capital gains and again as the offset.
     expect(within(tooltip!).getAllByText('-¥500,000')).toHaveLength(2);
@@ -215,8 +217,11 @@ describe.each([
     render(<Tab results={props.results} inputs={props.inputs} />);
 
     const label = screen.getByText('Net Investment Income (aggregate)');
+
     expect(within(label.closest('div')!.parentElement!).getByText('¥400,000')).toBeInTheDocument();
+
     const tooltip = tooltipTitled('Investment Income under Aggregate Taxation');
+
     expect(tooltip).toBeDefined();
     expect(within(tooltip!).getByText('Dividends (配当所得):')).toBeInTheDocument();
     expect(
@@ -284,8 +289,11 @@ describe('TaxesTab with interest paid outside Japan', () => {
     );
 
     const label = screen.getByText('Net Investment Income (aggregate)');
+
     expect(within(label.closest('div')!.parentElement!).getByText('¥100,000')).toBeInTheDocument();
+
     const tooltip = tooltipTitled('Investment Income under Aggregate Taxation');
+
     expect(
       within(tooltip!).getByText('Interest paid outside Japan (利子所得):'),
     ).toBeInTheDocument();
@@ -313,9 +321,13 @@ describe('TaxesTab with interest paid outside Japan', () => {
     );
 
     expect(screen.getAllByText('Net Investment Income (aggregate)')).toHaveLength(1);
+
     const label = screen.getByText('Net Investment Income (aggregate)');
+
     expect(within(label.closest('div')!.parentElement!).getByText('¥500,000')).toBeInTheDocument();
+
     const tooltip = tooltipTitled('Investment Income under Aggregate Taxation');
+
     expect(within(tooltip!).getByText('Dividends (配当所得):')).toBeInTheDocument();
     expect(within(tooltip!).getByText('¥400,000')).toBeInTheDocument();
     expect(
@@ -357,6 +369,7 @@ describe('TaxesTab with investment income left to withholding in two accounts', 
     const tooltip = tooltipTitled('Tax Withheld on Investment Income')!;
     const amountOf = (label: string) =>
       within(within(tooltip).getByText(label).closest('tr')!).getAllByRole('cell')[1]!.textContent;
+
     expect(amountOf('Account 1 (sales -¥18,000, dividends ¥8,000):')).toBe('¥0');
     expect(amountOf('Account 2 (dividends ¥10,000):')).toBe('¥10,000');
     expect(amountOf('Taxed amount:')).toBe('¥10,000');
@@ -373,9 +386,11 @@ describe('TaxesTab with reported investment income', () => {
     // The taxable amount (after the 所得控除 spillover) has no row of its own: the 15% row's
     // tooltip derives it, and the residence-tax portion's tooltip names it.
     expect(screen.queryByText('Taxable Investment Income (reported)')).not.toBeInTheDocument();
+
     const taxRow = screen
       .getByText('Tax on Investment Income (separate)')
       .closest('div')!.parentElement!;
+
     expect(within(taxRow).getByText('¥45,000')).toBeInTheDocument();
     expect(
       within(tooltipTitled('Income Tax on Investment Income under Separate Taxation')!).getByText(
@@ -387,20 +402,26 @@ describe('TaxesTab with reported investment income', () => {
         /^Taxable investment income \(separate\):/,
       ),
     ).toBeInTheDocument();
+
     // The 3%/2% rates on separate income are folded into the single Municipal/Prefectural
     // portion rows, with the breakdown in each row's own tooltip rather than in its title.
     const split = expand(screen.getByText('Income-based Portion'));
+
     expect(
       within(rowOf(within(split).getByText('Municipal portion'))).getByText('¥153,420'),
     ).toBeInTheDocument();
     expect(
       within(rowOf(within(split).getByText('Prefectural portion'))).getByText('¥102,280'),
     ).toBeInTheDocument();
+
     const municipalPortionTooltip = tooltipTitled('Municipal Income-based Portion')!;
+
     expect(within(municipalPortionTooltip).getByText('6%')).toBeInTheDocument();
     expect(within(municipalPortionTooltip).getByText('3%')).toBeInTheDocument();
     expect(within(municipalPortionTooltip).getByText('¥9,000')).toBeInTheDocument();
+
     const prefecturalPortionTooltip = tooltipTitled('Prefectural Income-based Portion')!;
+
     expect(within(prefecturalPortionTooltip).getByText('4%')).toBeInTheDocument();
     expect(within(prefecturalPortionTooltip).getByText('2%')).toBeInTheDocument();
     expect(within(prefecturalPortionTooltip).getByText('¥6,000')).toBeInTheDocument();
@@ -411,6 +432,7 @@ describe('TaxesTab with reported investment income', () => {
 
     // 137,600 income tax + 258,100 residence tax, both of which already include the reported income.
     const totalRow = screen.getByText('Total Taxes').closest('div')!.parentElement!;
+
     expect(within(totalRow).getByText('¥395,700')).toBeInTheDocument();
     expect(screen.queryByText(/Withheld on Investment Income/)).not.toBeInTheDocument();
   });
@@ -440,11 +462,14 @@ describe('TaxesTab with reported investment income', () => {
     const withheldRows = screen
       .getAllByText('Withheld on Investment Income')
       .map(label => label.closest('div')!.parentElement!);
+
     expect(withheldRows).toHaveLength(2);
     expect(within(withheldRows[0]!).getByText('¥15,315')).toBeInTheDocument();
     expect(within(withheldRows[1]!).getByText('¥5,000')).toBeInTheDocument();
+
     // 395,700 assessed + 20,315 withheld.
     const totalRow = screen.getByText('Total Taxes').closest('div')!.parentElement!;
+
     expect(within(totalRow).getByText('¥416,015')).toBeInTheDocument();
     expect(screen.getByText('Tax on Investment Income (separate)')).toBeInTheDocument();
   });
@@ -472,6 +497,7 @@ describe('TaxesTab with reported investment income', () => {
     );
 
     const tooltip = tooltipTitled('Income Tax on Investment Income under Separate Taxation')!;
+
     expect(amountIn(tooltip, 'Net investment income (separate)')).toBe('¥300,500');
     expect(amountIn(tooltip, 'Deductions left over from other income')).toBe('¥0');
     expect(amountIn(tooltip, 'Taxable (¥1,000 floor)')).toBe('¥300,000');
@@ -501,6 +527,7 @@ describe('SocialInsuranceTab with reported investment income on NHI', () => {
 
     // 4,360,000 total net income − 430,000 basic deduction.
     const baseRow = screen.getByText('NHI Calculation Base').closest('div')!.parentElement!;
+
     expect(within(baseRow).getByText('¥3,930,000')).toBeInTheDocument();
     expect(within(baseRow).queryByTestId('info-tooltip')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Includes /)).not.toBeInTheDocument();
@@ -539,9 +566,13 @@ const amountIn = (tooltip: HTMLElement, label: string) =>
 /** Expands a disclosure row and returns the region it controls. */
 const expand = (label: HTMLElement) => {
   const button = label.closest('button')!;
+
   expect(button).toHaveAttribute('aria-expanded', 'false');
+
   fireEvent.click(button);
+
   expect(button).toHaveAttribute('aria-expanded', 'true');
+
   return document.getElementById(button.getAttribute('aria-controls')!)!;
 };
 
@@ -603,6 +634,7 @@ describe('TaxesTab with the foreign tax credit', () => {
     render(<TaxesTab results={withForeignTax} inputs={inputs} />);
 
     const incomeTaxCredit = screen.getByText('Foreign Tax Credit');
+
     // 27,948 + 586 off the income tax and the surtax.
     expect(within(rowOf(incomeTaxCredit)).getByText('-¥28,534')).toBeInTheDocument();
     expect(
@@ -620,6 +652,7 @@ describe('TaxesTab with the foreign tax credit', () => {
     // On the residence side the credit is folded into the Tax credit rows below the portions,
     // alongside the adjustment credit: 1,500 + 5,030 municipal, 1,000 + 3,353 prefectural.
     const split = expand(screen.getByText('Income-based Portion'));
+
     expect(
       within(rowOf(within(split).getByText('Tax credit (municipal)'))).getByText('-¥6,530'),
     ).toBeInTheDocument();
@@ -633,6 +666,7 @@ describe('TaxesTab with the foreign tax credit', () => {
 
     const incomeTaxCredit = screen.getByText('Foreign Tax Credit');
     const details = expand(incomeTaxCredit);
+
     expect(
       within(rowOf(within(details).getByText('Income tax credit'))).getByText('-¥27,948'),
     ).toBeInTheDocument();
@@ -642,6 +676,7 @@ describe('TaxesTab with the foreign tax credit', () => {
 
     // L = ⌊134,850 × 800,000 / 3,860,000⌋, all of it credited since F = 80,000 is more.
     const incomeTaxCreditTooltip = tooltipTitled('Income Tax Credit')!;
+
     expect(amountIn(incomeTaxCreditTooltip, 'Income tax, after the home loan tax credit')).toBe(
       '¥134,850',
     );
@@ -660,6 +695,7 @@ describe('TaxesTab with the foreign tax credit', () => {
 
     // L_R = ⌊2,831 × 800,000 / 3,860,000⌋ out of the 80,000 − 27,948 = 52,052 left.
     const surtaxCreditTooltip = tooltipTitled('Surtax Credit')!;
+
     expect(amountIn(surtaxCreditTooltip, 'Reconstruction surtax')).toBe('¥2,831');
     expect(amountIn(surtaxCreditTooltip, 'Surtax limit')).toBe('¥586');
     expect(amountIn(surtaxCreditTooltip, 'Left after the income tax credit')).toBe('¥52,052');
@@ -670,6 +706,7 @@ describe('TaxesTab with the foreign tax credit', () => {
     render(<TaxesTab results={withForeignTax} inputs={inputs} />);
 
     const split = expand(screen.getByText('Income-based Portion'));
+
     expect(
       within(rowOf(within(split).getByText('Tax credit (municipal)'))).getByText('-¥6,530'),
     ).toBeInTheDocument();
@@ -679,18 +716,23 @@ describe('TaxesTab with the foreign tax credit', () => {
 
     // 80,000 − 27,948 − 586 = 51,466 left; the limit ⌊27,948 × 12%⌋ is the smaller.
     const prefectural = tooltipTitled('Prefectural Tax Credit')!;
+
     expect(amountIn(prefectural, 'Left after income tax and the surtax')).toBe('¥51,466');
     expect(amountIn(prefectural, 'Limit (12% of ¥27,948)')).toBe('¥3,353');
     expect(amountIn(prefectural, 'Credit, the smaller of the two')).toBe('¥3,353');
+
     // 51,466 − 3,353 = 48,113 left; the limit ⌊27,948 × 18%⌋ is the smaller.
     const municipal = tooltipTitled('Municipal Tax Credit')!;
+
     expect(amountIn(municipal, 'Left after the prefectural credit')).toBe('¥48,113');
     expect(amountIn(municipal, 'Limit (18% of ¥27,948)')).toBe('¥5,030');
     expect(amountIn(municipal, 'Credit, the smaller of the two')).toBe('¥5,030');
+
     // Each income-based portion absorbed its whole credit.
     for (const tooltip of [prefectural, municipal]) {
       expect(within(tooltip).queryByText(/^Capped at/)).not.toBeInTheDocument();
     }
+
     // Each tooltip also shows the adjustment credit sharing the row, and the combined total.
     expect(within(prefectural).getByText(/Adjustment Credit/)).toBeInTheDocument();
     expect(within(prefectural).getByText('Prefectural tax credit: ¥4,353')).toBeInTheDocument();
@@ -701,6 +743,7 @@ describe('TaxesTab with the foreign tax credit', () => {
     render(<TaxesTab results={withForeignTax} inputs={inputs} />);
 
     const split = expand(screen.getByText('Income-based Portion'));
+
     expect(within(split).queryByText(/foreign/i)).not.toBeInTheDocument();
     // 2,407,000 × 6% = 144,420 + the 300,000 dividends' 3% = 9,000.
     expect(
@@ -717,6 +760,7 @@ describe('TaxesTab with the foreign tax credit', () => {
 
     // 51,466 left for residence tax − 3,353 − 5,030.
     const tooltip = tooltipTitled('Foreign Tax Paid')!;
+
     expect(amountIn(tooltip, 'Not credited this year')).toBe('¥43,083');
     expect(
       within(tooltip).getByText(/can be carried forward for up to three years/),
@@ -749,11 +793,13 @@ describe('TaxesTab with the foreign tax credit', () => {
 
     expect(screen.queryByText('Foreign Tax Credit')).not.toBeInTheDocument();
     expect(screen.queryByText('Foreign Tax Paid')).not.toBeInTheDocument();
+
     // The Tax credit rows still show for their ordinary adjustment credit, with no foreign
     // tax credit section in their tooltip.
     const split = expand(screen.getByText('Income-based Portion'));
     within(split).getByText('Tax credit (municipal)');
     const municipalTooltip = tooltipTitled('Municipal Tax Credit')!;
+
     expect(
       within(municipalTooltip).queryByText('Foreign Tax Credit (外国税額控除)'),
     ).not.toBeInTheDocument();
@@ -798,6 +844,7 @@ describe('TaxesTab with the foreign tax credit', () => {
 
     // No limit: the credit row reads ¥0, not a negative zero.
     const incomeTaxCredit = screen.getByText('Foreign Tax Credit');
+
     expect(within(rowOf(incomeTaxCredit)).getByText('¥0')).toBeInTheDocument();
     expect(within(rowOf(incomeTaxCredit)).queryByText('-¥0')).not.toBeInTheDocument();
     expect(
@@ -812,13 +859,16 @@ describe('TaxesTab with the foreign tax credit', () => {
 
     // The eligible foreign tax is all paid with the return, so that is its only part.
     const details = expand(incomeTaxCredit);
+
     expect(
       within(rowOf(within(details).getByText('Income tax credit'))).getByText('¥0'),
     ).toBeInTheDocument();
     expect(
       within(rowOf(within(details).getByText('Surtax credit'))).getByText('¥0'),
     ).toBeInTheDocument();
+
     const incomeTaxCreditTooltip = tooltipTitled('Income Tax Credit')!;
+
     expect(amountIn(incomeTaxCreditTooltip, 'Paid with a foreign tax return')).toBe('¥20,000');
     expect(amountIn(incomeTaxCreditTooltip, 'Eligible for the credit')).toBe('¥20,000');
     expect(
@@ -830,6 +880,7 @@ describe('TaxesTab with the foreign tax credit', () => {
     // The residence side has only the ordinary adjustment credit; nothing was left to credit
     // there, so the Tax credit tooltips have no foreign tax credit section.
     const municipalTooltip = tooltipTitled('Municipal Tax Credit')!;
+
     expect(
       within(municipalTooltip).queryByText('Foreign Tax Credit (外国税額控除)'),
     ).not.toBeInTheDocument();
@@ -868,6 +919,7 @@ describe('TaxesTab with the foreign tax credit', () => {
     );
 
     const incomeTaxCredit = screen.getByText('Foreign Tax Credit');
+
     expect(within(rowOf(incomeTaxCredit)).getByText('¥0')).toBeInTheDocument();
     // 91,700 + 137,835 + 100,000.
     expect(
@@ -884,6 +936,7 @@ describe('TaxesTab with the foreign tax credit', () => {
 
     // The residence side still has only the ordinary adjustment credit.
     const municipalTooltip = tooltipTitled('Municipal Tax Credit')!;
+
     expect(
       within(municipalTooltip).queryByText('Foreign Tax Credit (外国税額控除)'),
     ).not.toBeInTheDocument();
@@ -902,6 +955,7 @@ describe('TaxesTab with the foreign tax credit', () => {
     );
 
     const tooltip = tooltipTitled('Foreign Tax Credit — Income Tax')!;
+
     expect(
       within(tooltip).getByText(/¥43,083 of foreign tax is not credited this year/),
     ).toBeInTheDocument();
@@ -935,6 +989,7 @@ describe('TaxesTab with the foreign tax credit', () => {
     expect(trigger).toHaveTextContent('ℹ️');
 
     const tooltip = tooltipTitled('Foreign Tax Credit — Income Tax')!;
+
     expect(within(tooltip).queryByText(/is not credited this year/)).not.toBeInTheDocument();
   });
 });

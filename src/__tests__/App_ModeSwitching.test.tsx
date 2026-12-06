@@ -39,6 +39,7 @@ describe('App Integration - Income Mode Switching', () => {
 
     // 2. Switch to Advanced Mode: the salary stream carries over, so the provider is kept
     await user.click(screen.getByRole('button', { name: 'Advanced' }));
+
     expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -86,6 +87,7 @@ describe('App Integration - 介護保険第1号 estimate', () => {
     await user.click(screen.getByRole('option', { name: '65-69' }));
 
     const field = await screen.findByLabelText('Annual Premium (estimate)');
+
     expect(field).toBeDisabled();
     // The default ¥5,000,000 salary at 65-69 in Tokyo lands in tier 9: 75,840 × 1.7 = 128,928
     // floored to 128,900.

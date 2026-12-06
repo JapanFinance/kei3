@@ -47,6 +47,7 @@ describe('calculateAdditionalDeductions', () => {
       },
       10_000_000,
     );
+
     expect(result.items).toHaveLength(3);
     // life 80k/56k + earthquake 50k/25k + medical 150k
     expect(result.national).toBe(280_000);
@@ -63,6 +64,7 @@ describe('calculateAdditionalDeductions', () => {
       },
       10_000_000,
     );
+
     expect(result.items).toHaveLength(1);
     expect(result.national).toBe(result.residence);
   });
@@ -77,6 +79,7 @@ describe('calculateAdditionalDeductions', () => {
       },
       5_000_000,
     );
+
     expect(result).toEqual({ national: 0, residence: 0, items: [] });
   });
 

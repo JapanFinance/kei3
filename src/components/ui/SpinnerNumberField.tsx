@@ -38,6 +38,12 @@ interface SpinnerNumberFieldProps {
   size?: 'small' | 'medium';
 }
 
+// Helper to avoid floating point errors (e.g. 0.1 + 0.2 = 0.30000000000000004)
+const roundFloatingPoint = (result: number) => {
+  // Round to 10 decimal places to strip floating point artifacts
+  return Math.round(result * 1e10) / 1e10;
+};
+
 export const SpinnerNumberField: React.FC<SpinnerNumberFieldProps> = ({
   id,
   name,
@@ -71,12 +77,6 @@ export const SpinnerNumberField: React.FC<SpinnerNumberFieldProps> = ({
     // without this check each change from outside the field would be dispatched a second time.
     if (clampedValue === value) return;
     onChange(clampedValue);
-  };
-
-  // Helper to avoid floating point errors (e.g. 0.1 + 0.2 = 0.30000000000000004)
-  const roundFloatingPoint = (result: number) => {
-    // Round to 10 decimal places to strip floating point artifacts
-    return Math.round(result * 1e10) / 1e10;
   };
 
   const handleIncrement = () => {

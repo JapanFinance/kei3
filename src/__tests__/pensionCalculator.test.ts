@@ -60,6 +60,7 @@ describe('calculatePensionBreakdown with bonuses', () => {
     // Premium: 1,000,000 * 0.0915 = 91,500
     const bonuses = [{ amount: 1_000_000, id: '1', type: 'bonus' as const, month: 6 }];
     const result = calculatePensionBreakdown(true, 300_000, true, bonuses, TEST_INCOME_YEAR);
+
     expect(result.bonusPortion).toBe(91_500);
   });
 
@@ -68,6 +69,7 @@ describe('calculatePensionBreakdown with bonuses', () => {
     // Premium: 1,500,000 * 0.0915 = 137,250
     const bonuses = [{ amount: 2_000_000, id: '1', type: 'bonus' as const, month: 6 }];
     const result = calculatePensionBreakdown(true, 300_000, true, bonuses, TEST_INCOME_YEAR);
+
     expect(result.bonusPortion).toBe(137_250);
   });
 
@@ -81,6 +83,7 @@ describe('calculatePensionBreakdown with bonuses', () => {
       { amount: 1_000_000, id: '2', type: 'bonus' as const, month: 6 },
     ];
     const result = calculatePensionBreakdown(true, 300_000, true, bonuses, TEST_INCOME_YEAR);
+
     expect(result.bonusPortion).toBe(137_250);
   });
 
@@ -93,6 +96,7 @@ describe('calculatePensionBreakdown with bonuses', () => {
       { amount: 1_000_000, id: '2', type: 'bonus' as const, month: 12 },
     ];
     const result = calculatePensionBreakdown(true, 300_000, true, bonuses, TEST_INCOME_YEAR);
+
     expect(result.bonusPortion).toBe(183_000);
   });
 
@@ -105,6 +109,7 @@ describe('calculatePensionBreakdown with bonuses', () => {
       { amount: 1_000_000, id: '2', type: 'bonus' as const, month: 12 },
     ];
     const result = calculatePensionBreakdown(true, 300_000, true, bonuses, TEST_INCOME_YEAR);
+
     expect(result.bonusPortion).toBe(228_750);
   });
 
@@ -113,6 +118,7 @@ describe('calculatePensionBreakdown with bonuses', () => {
     // Premium: 100,000 * 0.0915 = 9,150
     const bonuses = [{ amount: 100_999, id: '1', type: 'bonus' as const, month: 6 }];
     const result = calculatePensionBreakdown(true, 300_000, true, bonuses, TEST_INCOME_YEAR);
+
     expect(result.bonusPortion).toBe(9_150);
   });
 });

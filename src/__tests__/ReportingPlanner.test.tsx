@@ -188,6 +188,7 @@ describe('ReportingPlanner', () => {
     expect(screen.queryAllByRole('button', { name: 'Apply' })).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: 'Apply' }));
+
     expect(onStreamsChange).toHaveBeenCalledExactlyOnceWith(bestStreams);
     expect(onReportedDividendsTaxationChange).toHaveBeenCalledExactlyOnceWith('aggregate');
   });
@@ -202,6 +203,7 @@ describe('ReportingPlanner', () => {
     const user = await expandPanel();
 
     await user.click(screen.getByRole('button', { name: 'Apply' }));
+
     expect(onStreamsChange).toHaveBeenCalledExactlyOnceWith([streamA]);
   });
 
@@ -287,6 +289,7 @@ describe('ReportingPlanner', () => {
     await expandPanel();
 
     const progressbar = screen.getByRole('progressbar');
+
     expect(progressbar).toHaveAttribute('aria-valuenow', '40');
     expect(screen.getByText('Searching: 4 of 10 plans')).toBeInTheDocument();
   });
@@ -338,6 +341,7 @@ describe('ReportingPlanner', () => {
   it('shows nothing while the search has not produced rows yet', () => {
     setResult({ rows: undefined });
     render(<ReportingPlanner inputs={inputs} onStreamsChange={vi.fn()} />);
+
     expect(screen.getByRole('button', { name: /optimize reporting options/i })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });

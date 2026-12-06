@@ -22,6 +22,7 @@ import { makeDependent, makeSpouse } from './fixtures/dependents';
 describe('calculateFurusatoNozeiLimit', () => {
   it('calculates furusato nozei for the default salary', () => {
     const fn = calculateFNForIncome(5_000_000);
+
     expect(fn.limit).toBe(58_000);
     expect(getFurusatoOutOfPocketCost(fn)).toBe(2_000);
     expect(fn.incomeTaxReduction).toBe(2_900);
@@ -30,6 +31,7 @@ describe('calculateFurusatoNozeiLimit', () => {
 
   it('calculates furusato nozei for the salary with lower out-of-pocket cost', () => {
     const fn = calculateFNForIncome(6_000_000);
+
     expect(fn.limit).toBe(77_000);
     expect(getFurusatoOutOfPocketCost(fn)).toBe(2_100);
     expect(fn.incomeTaxReduction).toBe(7_600);
@@ -38,6 +40,7 @@ describe('calculateFurusatoNozeiLimit', () => {
 
   it('calculates furusato nozei for the salary with slightly higher out-of-pocket cost', () => {
     const fn = calculateFNForIncome(8_800_000);
+
     expect(fn.limit).toBe(151_000);
     expect(getFurusatoOutOfPocketCost(fn)).toBe(1_800);
     expect(fn.incomeTaxReduction).toBe(30_500);
@@ -46,6 +49,7 @@ describe('calculateFurusatoNozeiLimit', () => {
 
   it('high-income salary matches 23% bracket with basic deduction adjustment', () => {
     const fn = calculateFNForIncome(13_000_000);
+
     expect(getFurusatoOutOfPocketCost(fn)).toBe(1_900);
     expect(fn.limit).toBe(277_000);
     expect(fn.incomeTaxReduction).toBe(64_600);
@@ -54,6 +58,7 @@ describe('calculateFurusatoNozeiLimit', () => {
 
   it('mid range salary matches 10% bracket with basic deduction adjustment', () => {
     const fn = calculateFNForIncome(6_500_000);
+
     expect(fn.limit).toBe(86_000);
     expect(getFurusatoOutOfPocketCost(fn)).toBe(2_000);
     expect(fn.incomeTaxReduction).toBe(8_600);
@@ -108,12 +113,15 @@ describe('calculateFurusatoNozeiLimit', () => {
         ...baseInputs,
         homeLoanTaxCredit: { moveInYear: 2024, creditAmount: 100_000 },
       });
+
       expect(withCredit.homeLoanTaxCredit?.appliedToIncomeTax).toBe(100_000);
       expect(withCredit.homeLoanTaxCredit?.appliedToResidenceTax).toBe(0);
+
       // The credit reduces the base income tax, then the 2.1% surtax recomputes on the
       // smaller base — so the total income tax falls by exactly 100,000 × 1.021 = 102,100,
       // NOT a flat 100,000 (which the buggy ordering would give).
       const reduction = baseline.nationalIncomeTax - withCredit.nationalIncomeTax;
+
       expect(reduction).toBe(102_100);
     });
 
@@ -123,6 +131,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ...baseInputs,
         homeLoanTaxCredit: { moveInYear: 2024, creditAmount: 100_000 }, // small credit, all absorbed by income tax
       });
+
       // Residence tax unchanged because no spillover happens
       expect(withCredit.residenceTax.totalResidenceTax).toBe(
         baseline.residenceTax.totalResidenceTax,
@@ -142,6 +151,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ...baseInputs,
         homeLoanTaxCredit: { moveInYear: 2024, creditAmount: baseline.nationalIncomeTax + 50_000 },
       });
+
       expect(withCredit.nationalIncomeTax).toBe(0);
       expect(withCredit.homeLoanTaxCredit?.appliedToResidenceTax).toBeGreaterThan(0);
       expect(withCredit.residenceTax.totalResidenceTax).toBeLessThan(
@@ -157,6 +167,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ...baseInputs,
         homeLoanTaxCredit: { moveInYear: 2024, creditAmount: baseline.nationalIncomeTax + 100_000 }, // wipes out income tax
       });
+
       // With remaining income tax = 0, the income-tax refund portion of furusato must be 0.
       expect(withCredit.nationalIncomeTax).toBe(0);
       expect(withCredit.furusatoNozei.incomeTaxReduction).toBe(0);
@@ -171,6 +182,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         homeLoanTaxCredit: { moveInYear: 2024, creditAmount: 200_000 },
       });
       const credit = withCredit.homeLoanTaxCredit!;
+
       expect(credit.appliedToIncomeTax).toBe(0);
       expect(credit.availableCredit).toBe(0);
       // Specifically the income-eligibility warning (it names the exceeded net income and the
@@ -204,10 +216,12 @@ describe('calculateFurusatoNozeiLimit', () => {
       });
       const incomeTaxTaxable = withCredit.taxableIncomeForNationalIncomeTax!;
       const residenceTaxable = withCredit.taxableIncomeForResidenceTax!;
+
       expect(residenceTaxable).toBeGreaterThan(incomeTaxTaxable); // the two bases really differ here
 
       // Cap = 5% of the INCOME-TAX taxable income (under the ¥97,500 flat cap at this income).
       const expectedCap = Math.floor(incomeTaxTaxable * 0.05);
+
       expect(withCredit.homeLoanTaxCredit?.appliedToResidenceTax).toBe(expectedCap);
       // Guard against the old bug, which used the (larger) residence taxable income.
       expect(withCredit.homeLoanTaxCredit?.appliedToResidenceTax).toBeLessThan(
@@ -241,6 +255,7 @@ describe('calculateFurusatoNozeiLimit', () => {
       };
       const baseline = calculateTaxes(inputs);
       const baseTax = baseline.nationalIncomeTaxBase!; // 所得税額 before surtax (~40,100)
+
       // There is a furusato income-tax portion at this income — i.e. a real donation would
       // interact with the home loan credit (the deferred feedback described above).
       expect(baseline.furusatoNozei.incomeTaxReduction).toBeGreaterThan(0);
@@ -292,6 +307,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ...inputs,
         homeLoanTaxCredit: { moveInYear: 2024, creditAmount: baseTax },
       });
+
       expect(withCredit.homeLoanTaxCredit?.appliedToIncomeTax).toBe(baseTax);
       expect(withCredit.homeLoanTaxCredit?.appliedToResidenceTax).toBe(0);
 
@@ -299,6 +315,7 @@ describe('calculateFurusatoNozeiLimit', () => {
       // Therefore, the residence tax reduction is greater than the furusato donation credits alone.
       const furusatoBasic = withCredit.furusatoNozei.residenceTaxDonationBasicDeduction;
       const furusatoSpecial = withCredit.furusatoNozei.residenceTaxSpecialDeduction;
+
       expect(withCredit.furusatoNozei.residenceTaxReduction).toBeGreaterThan(
         furusatoBasic + furusatoSpecial,
       );
@@ -327,17 +344,20 @@ describe('calculateFurusatoNozeiLimit', () => {
       const post =
         withCredit.residenceTax.city.cityIncomeTax +
         withCredit.residenceTax.prefecture.prefecturalIncomeTax;
+
       expect(pre).toBeGreaterThan(post); // the spillover reduced the income-based portion
       // Income-based (post) + per-capita reconciles to the total residence tax.
       expect(post + withCredit.residenceTax.perCapitaTax).toBe(
         withCredit.residenceTax.totalResidenceTax,
       );
+
       // `pre` must be exactly the income-based portion computed with NO home loan credit.
       // (We assert against an independent no-credit run rather than the applied spillover:
       // the spillover is split 60/40 across city/prefecture and each side is floored to
       // ¥100, so it only matches the displayed reduction up to rounding — but `pre` itself
       // is an exact figure.)
       const noCredit = calculateTaxes(inputs);
+
       expect(pre).toBe(
         noCredit.residenceTax.city.cityIncomeTax +
           noCredit.residenceTax.prefecture.prefecturalIncomeTax,
@@ -359,6 +379,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         homeLoanTaxCredit: { moveInYear: 2024, creditAmount: 350_000 },
       });
       const credit = withCredit.homeLoanTaxCredit!;
+
       expect(credit.appliedToIncomeTax).toBe(baseline.nationalIncomeTaxBase); // whole base income tax absorbed
       expect(credit.residenceTaxSpilloverCap?.flatCap).toBe(97_500);
       expect(credit.appliedToResidenceTax).toBe(97_500); // flat cap binds
@@ -380,6 +401,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         homeLoanTaxCredit: { moveInYear: 2020, creditAmount: 350_000 },
       });
       const credit = withCredit.homeLoanTaxCredit!;
+
       expect(credit.residenceTaxSpilloverCap?.flatCap).toBe(136_500); // 2014-2021 cohort uses the higher cap
       expect(credit.appliedToResidenceTax).toBe(136_500); // flat cap binds
       expect(credit.unusedCredit).toBeGreaterThan(0);
@@ -405,6 +427,7 @@ describe('calculateFurusatoNozeiLimit', () => {
       });
 
       const nonTokuteiCredit = nonTokutei.homeLoanTaxCredit!;
+
       expect(nonTokuteiCredit.residenceTaxSpilloverCap?.flatCap).toBe(97_500); // non-特定取得 cap
       expect(nonTokuteiCredit.appliedToResidenceTax).toBe(97_500); // flat cap binds
 
@@ -434,6 +457,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ],
         homeLoanTaxCredit,
       });
+
       // The dependent deductions lower the income-tax base, so the same credit offsets less
       // income tax with dependents (the remainder spills to residence tax, or — once income is
       // low enough that the spillover cap binds — goes unused).
@@ -652,6 +676,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.nationalIncomeTaxBasicDeduction!,
         baseline.totalNetIncome,
       );
+
       expect(credits).toEqual({
         residenceTaxDonationBasicDeduction: 0,
         residenceTaxSpecialDeduction: 0,
@@ -681,6 +706,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.nationalIncomeTaxBasicDeduction!,
         baseline.totalNetIncome,
       );
+
       // Basic deduction is 10% of (50,000 - 2,000) = 4,800 yen
       // Special deduction is 84.895% of 48,000 = 40,749.6 yen (city ceil 24,450 + pref ceil 16,300 = 40,750)
       expect(credits.residenceTaxDonationBasicDeduction).toBe(4_800);
@@ -711,6 +737,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.nationalIncomeTaxBasicDeduction!,
         baseline.totalNetIncome,
       );
+
       expect(credits.residenceTaxSpecialDeduction).toBe(47_620);
       expect(credits.residenceTaxDonationBasicDeduction).toBe(9_800);
       expect(credits.city).toBe(34_452);
@@ -838,6 +865,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         baseline.nationalIncomeTaxBasicDeduction!,
         baseline.totalNetIncome,
       );
+
       expect(oddDonationCredits.residenceTaxDonationBasicDeduction).toBe(802);
       expect(oddDonationCredits.city + oddDonationCredits.prefecture).toBe(
         oddDonationCredits.residenceTaxDonationBasicDeduction +
@@ -864,7 +892,9 @@ describe('calculateFurusatoNozeiLimit', () => {
         const fn = calculateFNForIncome(income);
 
         expect(fn.oneStop?.eligible).toBe(true);
+
         const oneStopCost = getFurusatoOneStopOutOfPocketCost(fn)!;
+
         expect(oneStopCost).toBeLessThanOrEqual(2_200);
         expect(oneStopCost).toBeGreaterThanOrEqual(1_800);
         expect(oneStopCost).toBeLessThan(getFurusatoOutOfPocketCost(fn));
@@ -876,6 +906,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ...baseSalaryInputs(6_000_000),
         homeLoanTaxCredit: { moveInYear: 2026, creditAmount: 300_000 },
       });
+
       expect(year1.furusatoNozei.oneStop).toEqual({
         eligible: false,
         ineligibleReasons: ['homeLoanFirstYear'],
@@ -885,6 +916,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ...baseSalaryInputs(3_500_000),
         homeLoanTaxCredit: { moveInYear: 2024, creditAmount: 100_000 },
       });
+
       expect(year3.furusatoNozei.oneStop?.eligible).toBe(true);
       expect(getFurusatoOneStopOutOfPocketCost(year3.furusatoNozei)!).toBeLessThanOrEqual(2_200);
       expect(getFurusatoOneStopOutOfPocketCost(year3.furusatoNozei)!).toBeLessThan(
@@ -924,6 +956,7 @@ describe('calculateFurusatoNozeiLimit', () => {
           },
         ],
       });
+
       expect(withheldOnly.furusatoNozei.oneStop?.eligible).toBe(true);
 
       const pensionOnly = calculateTaxes({
@@ -939,6 +972,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ],
         ageRange: 'age65to69',
       });
+
       expect(pensionOnly.furusatoNozei.oneStop?.eligible).toBe(true);
 
       const pensionWithIdeco = calculateTaxes({
@@ -955,6 +989,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ageRange: 'age65to69',
         dcPlanContributions: 120_000,
       });
+
       expect(pensionWithIdeco.furusatoNozei.oneStop).toEqual({
         eligible: false,
         ineligibleReasons: ['pensionerUnwithheldDeductions'],
@@ -969,6 +1004,7 @@ describe('calculateFurusatoNozeiLimit', () => {
           { id: 'sc1', type: 'stockCompensation', amount: 1_000_000, issuerDomicile: 'foreign' },
         ],
       });
+
       expect(foreignStock.furusatoNozei.oneStop).toEqual({
         eligible: false,
         ineligibleReasons: ['foreignStockCompensation'],
@@ -988,6 +1024,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ],
         ageRange: 'age65to69',
       });
+
       expect(salaryAndPension.furusatoNozei.oneStop).toEqual({
         eligible: false,
         ineligibleReasons: ['employmentAndPublicPension'],
@@ -1007,6 +1044,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ],
         ageRange: 'age65to69',
       });
+
       expect(salaryWithZeroNetPension.furusatoNozei.oneStop?.eligible).toBe(true);
 
       const salaryWithSmallNetPension = calculateTaxes({
@@ -1023,6 +1061,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ],
         ageRange: 'age65to69',
       });
+
       expect(salaryWithSmallNetPension.furusatoNozei.oneStop).toEqual({
         eligible: false,
         ineligibleReasons: ['employmentAndPublicPension'],
@@ -1042,6 +1081,7 @@ describe('calculateFurusatoNozeiLimit', () => {
         ],
         ageRange: 'age65to69',
       });
+
       expect(foreignPension.furusatoNozei.oneStop).toEqual({
         eligible: false,
         ineligibleReasons: ['foreignPublicPension'],
@@ -1061,7 +1101,9 @@ describe('calculateFurusatoNozeiLimit', () => {
         manualSocialInsuranceEntry: true,
         manualSocialInsuranceAmount: 0,
       });
+
       expect(minTax.furusatoNozei.oneStop?.eligible).toBe(false);
+
       if (minTax.furusatoNozei.oneStop && !minTax.furusatoNozei.oneStop.eligible) {
         expect(minTax.furusatoNozei.oneStop.ineligibleReasons).toContain('highIncomeMinimumTax');
       }
@@ -1082,12 +1124,14 @@ describe('calculateFurusatoNozeiLimit', () => {
         ageRange: 'age65to69',
         homeLoanTaxCredit: { moveInYear: 2010, creditAmount: 200_000 },
       });
+
       expect(pensionWithUnsupportedHomeLoan.furusatoNozei.oneStop?.eligible).toBe(true);
 
       const overCohortLimitYear1HomeLoan = calculateTaxes({
         ...baseSalaryInputs(25_000_000),
         homeLoanTaxCredit: { moveInYear: 2026, creditAmount: 300_000 },
       });
+
       expect(overCohortLimitYear1HomeLoan.furusatoNozei.oneStop).toEqual({
         eligible: false,
         ineligibleReasons: ['employmentIncomeOverThreshold'],
@@ -1100,6 +1144,7 @@ describe('calculateFurusatoNozeiLimit', () => {
           { id: 're-zero', type: 'realEstate', amount: 0, location: 'domestic', foreignTax: 0 },
         ],
       });
+
       expect(zeroRealEstate.furusatoNozei.oneStop?.eligible).toBe(true);
 
       const offsettingRealEstate = calculateTaxes({
@@ -1122,6 +1167,7 @@ describe('calculateFurusatoNozeiLimit', () => {
           },
         ],
       });
+
       expect(offsettingRealEstate.furusatoNozei.oneStop).toEqual({
         eligible: false,
         ineligibleReasons: ['realEstateIncome'],
@@ -1138,6 +1184,7 @@ describe('calculateFurusatoNozeiLimit', () => {
           { id: 't1', type: 'temporary', grossReceipts: 500_001 - giftBenefit, directExpenses: 0 },
         ],
       });
+
       expect(oneYenNetTempIncome.furusatoNozei.oneStop?.eligible).toBe(true);
     });
   });
@@ -1158,6 +1205,7 @@ describe('calculateFurusatoNozeiLimit', () => {
       });
 
       const breakdown = result.furusatoNozei.calculationBreakdown;
+
       expect(breakdown.residenceTaxableIncome).toBe(result.residenceTax.taxableIncome);
       expect(breakdown.personalDeductionDifference).toBe(
         result.residenceTax.personalDeductionDifference,
@@ -1184,6 +1232,7 @@ describe('calculateFurusatoNozeiLimit', () => {
 
     it('sets basicDeductionAdjustment to 0 when national basic deduction is at or below ¥480,000', () => {
       const highIncome = calculateFNForIncome(30_000_000);
+
       expect(highIncome.calculationBreakdown.basicDeductionAdjustment).toBe(0);
     });
 

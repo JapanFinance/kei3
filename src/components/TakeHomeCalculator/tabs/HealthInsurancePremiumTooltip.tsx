@@ -61,6 +61,12 @@ const PORTION_LABELS: Record<NationalHealthInsurancePortionKey, string> = {
   childSupport: 'Child Support Portion',
 };
 
+const getIncomeRange = (row: StandardMonthlyRemunerationBracket) =>
+  `${formatJPY(row.minIncomeInclusive)} - ${row.maxIncomeExclusive === Infinity ? '∞' : formatJPY(row.maxIncomeExclusive)}`;
+
+const getCurrentRowSummary = (row: StandardMonthlyRemunerationBracket) =>
+  `Grade: ${row.grade} (SMR: ${formatJPY(row.smrAmount)})`;
+
 /** Display names for the 均等割額・平等割額の軽減 tiers, keyed by reduction ratio. */
 const REDUCTION_TIER_LABELS: Record<NHIPremiumReductionRatio, string> = {
   0.7: '7割軽減',
@@ -791,10 +797,6 @@ const HealthInsurancePremiumTooltip: React.FC<HealthInsurancePremiumTooltipProps
     const currentRow =
       EHI_SMR_BRACKETS.find(bracket => bracket.smrAmount === standardMonthlyRemuneration) || null;
 
-    const getIncomeRange = (row: StandardMonthlyRemunerationBracket) => {
-      return `${formatJPY(row.minIncomeInclusive)} - ${row.maxIncomeExclusive === Infinity ? '∞' : formatJPY(row.maxIncomeExclusive)}`;
-    };
-
     const columns = [
       {
         header: 'Grade',
@@ -811,10 +813,6 @@ const HealthInsurancePremiumTooltip: React.FC<HealthInsurancePremiumTooltipProps
         getValue: (row: StandardMonthlyRemunerationBracket) => row.smrAmount,
       },
     ];
-
-    const getCurrentRowSummary = (row: StandardMonthlyRemunerationBracket) => {
-      return `Grade: ${row.grade} (SMR: ${formatJPY(row.smrAmount)})`;
-    };
 
     return (
       <Box sx={{ minWidth: { xs: 0, sm: 400 }, maxWidth: { xs: '100vw', sm: 500 } }}>

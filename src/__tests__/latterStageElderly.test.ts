@@ -36,6 +36,7 @@ describe('getLatterStageParamsForMonth', () => {
     // prefecture, so every FY2026 row must carry one; no FY2024 row may.
     for (const region of LATTER_STAGE_REGIONS) {
       const fy2026 = getLatterStageParamsForMonth(region, 2026, 3)!;
+
       expect(fy2026.medicalPerCapita, region).toBeGreaterThanOrEqual(40_000);
       expect(fy2026.medicalPerCapita, region).toBeLessThanOrEqual(75_000);
       expect(fy2026.medicalRate, region).toBeGreaterThanOrEqual(0.08);
@@ -48,6 +49,7 @@ describe('getLatterStageParamsForMonth', () => {
       expect(fy2026.childSupport?.cap, region).toBe(21_000);
 
       const fy2025 = getLatterStageParamsForMonth(region, 2025, 3)!;
+
       expect(fy2025.medicalPerCapita, region).toBeGreaterThanOrEqual(40_000);
       expect(fy2025.medicalPerCapita, region).toBeLessThanOrEqual(75_000);
       expect(fy2025.medicalRate, region).toBeGreaterThanOrEqual(0.08);
@@ -66,6 +68,7 @@ describe('getLatterStageParamsForMonth', () => {
     // one rate cycle must share an id and months in different cycles must not.
     const januaryOf2026 = getLatterStageParamsForMonth('Tokyo', 2026, 0)!.periodId;
     const aprilOf2026 = getLatterStageParamsForMonth('Tokyo', 2026, 3)!.periodId;
+
     expect(januaryOf2026).not.toBe(aprilOf2026);
     expect(getLatterStageParamsForMonth('Tokyo', 2025, 3)!.periodId).toBe(januaryOf2026);
     expect(getLatterStageParamsForMonth('Tokyo', 2024, 0)!.periodId).toBe(januaryOf2026);
@@ -80,6 +83,7 @@ describe('calculateLatterStageElderlyPremium (Tokyo)', () => {
     // Base: 4,000,000 − 430,000 = 3,570,000
     // Medical: floor100(47,300 + 3,570,000 × 9.67%) = floor100(392,519) = 392,500
     const result = calculateLatterStageElderlyPremium(4_000_000, 2025, 'Tokyo');
+
     expect(result.medicalPortion).toBe(392_500);
     expect(result.childSupportPortion).toBe(0);
     expect(result.total).toBe(392_500);
@@ -94,6 +98,7 @@ describe('calculateLatterStageElderlyPremium (Tokyo)', () => {
     //         medical round(392,500/3 + 406,000×2/3) = 401,500
     //         child   round(0/3 + 10,500×2/3) = 7,000
     const result = calculateLatterStageElderlyPremium(4_000_000, 2026, 'Tokyo');
+
     expect(result.medicalPortion).toBe(401_500);
     expect(result.childSupportPortion).toBe(7_000);
     expect(result.total).toBe(408_500);
@@ -102,12 +107,14 @@ describe('calculateLatterStageElderlyPremium (Tokyo)', () => {
   it('applies the 賦課限度額 per portion at high income', () => {
     // 2025: medical would be ~1.94M → capped at 800,000.
     const capped2025 = calculateLatterStageElderlyPremium(20_000_000, 2025, 'Tokyo');
+
     expect(capped2025.total).toBe(800_000);
     expect(capped2025.medicalCapped).toBe(true);
 
     // 2026: blended caps — medical round(800,000/3 + 850,000×2/3) = 833,333;
     // child round(0/3 + 21,000×2/3) = 14,000.
     const capped2026 = calculateLatterStageElderlyPremium(20_000_000, 2026, 'Tokyo');
+
     expect(capped2026.medicalPortion).toBe(833_333);
     expect(capped2026.childSupportPortion).toBe(14_000);
     expect(capped2026.medicalCapped).toBe(true);
@@ -121,17 +128,20 @@ describe('calculateLatterStageElderlyPremium (Tokyo)', () => {
     //         850,000 cap, so it still rises with income.
     // Blend:  round(800,000/3 + 830,800×2/3) = 820,533 — short of the blended 833,333.
     const result = calculateLatterStageElderlyPremium(8_300_000, 2026, 'Tokyo');
+
     expect(result.medicalPortion).toBe(820_533);
     expect(result.medicalCapped).toBe(false);
   });
 
   it('charges only the per-capita amount at zero income', () => {
     const result = calculateLatterStageElderlyPremium(0, 2025, 'Tokyo');
+
     expect(result.total).toBe(47_300);
   });
 
   it('charges only the per-capita amount at negative income', () => {
     const result = calculateLatterStageElderlyPremium(-1_000_000, 2025, 'Tokyo');
+
     expect(result.total).toBe(47_300);
   });
 
@@ -140,6 +150,7 @@ describe('calculateLatterStageElderlyPremium (Tokyo)', () => {
     // ¥100 on its own; the calendar-year blend is not floored again:
     // medical round(47,300/3 + 53,300×2/3) = 51,300; child round(1,300×2/3) = 867.
     const result = calculateLatterStageElderlyPremium(0, 2026, 'Tokyo');
+
     expect(result.medicalPortion).toBe(51_300);
     expect(result.childSupportPortion).toBe(867);
     expect(result.total).toBe(52_167);
@@ -154,6 +165,7 @@ describe('calculateLatterStageElderlyPremium (Tokyo)', () => {
     // 令和8・9年度 covers both fiscal years of calendar 2027, so the premium equals the
     // single-fiscal-year FY2026 amounts: medical 406,000 and child 10,500.
     const result = calculateLatterStageElderlyPremium(4_000_000, 2027, 'Tokyo');
+
     expect(result.medicalPortion).toBe(406_000);
     expect(result.childSupportPortion).toBe(10_500);
     expect(result.total).toBe(416_500);
@@ -172,6 +184,7 @@ describe('calculateLatterStageElderlyPremium (Osaka)', () => {
     //         child floor100(1,373 + 3,570,000 × 0.24%) = floor100(9,941) = 9,900
     // Blend:  medical round(476,600/3 + 475,800×2/3) = 476,067; child round(9,900×2/3) = 6,600
     const result = calculateLatterStageElderlyPremium(4_000_000, 2026, 'Osaka');
+
     expect(result.medicalPortion).toBe(476_067);
     expect(result.childSupportPortion).toBe(6_600);
     expect(result.total).toBe(482_667);

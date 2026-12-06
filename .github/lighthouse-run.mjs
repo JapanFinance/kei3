@@ -110,7 +110,7 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
-const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+const median = values => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 const pct = score => (score == null ? '—' : String(Math.round(score * 100)));
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
@@ -245,6 +245,8 @@ function collectImperfectAudits(lhr) {
   return result;
 }
 
+const brotli = buf => brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } });
+
 // Static server that pre-compresses every served file (Brotli + gzip) once at
 // startup, so response latency during the audit is not skewed by compression
 // work, and negotiates the encoding per request the way a CDN does. Source maps
@@ -253,8 +255,6 @@ function collectImperfectAudits(lhr) {
 function startServer(dir) {
   const root = normalize(dir);
   const cache = new Map(); // absolute path -> { type, raw, gzip, br }
-  const brotli = buf =>
-    brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } });
 
   const warm = directory => {
     for (const name of readdirSync(directory)) {

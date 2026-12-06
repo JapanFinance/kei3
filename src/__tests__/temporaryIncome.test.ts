@@ -236,6 +236,7 @@ describe('Temporary Income (一時所得)', () => {
       manualSocialInsuranceEntry: true,
       manualSocialInsuranceAmount: 0,
     });
+
     expect(highTemp.totalNetIncome).toBe(1_510_000_000);
     expect(highTemp.highIncomeMinimumTax?.baselineIncome).toBe(1_510_000_000);
   });

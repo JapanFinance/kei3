@@ -36,6 +36,7 @@ describe('Social Insurance Rounding', () => {
     it('rounds exactly up to 2^53', () => {
       // A whole rate over a scale of 1, so that the product is the amount itself.
       const whole = Rate.ofUnits(1, 1);
+
       expect(whole.premiumOn(2 ** 53 - 1, 2)).toBe(2 ** 52 - 1);
       expect(whole.premiumOn(2 ** 53 - 3, 2)).toBe(2 ** 52 - 2);
       expect(Rate.ofUnits(1, 100_000).premiumOn(2 ** 53 - 1)).toBe(90_071_992_547);
@@ -43,6 +44,7 @@ describe('Social Insurance Rounding', () => {
 
     it('throws for a negative, NaN or infinite amount', () => {
       const rate = percentTo(4)(5);
+
       expect(() => rate.premiumOn(-3)).toThrow('must be non-negative');
       expect(() => rate.premiumOn(-500)).toThrow('must be non-negative');
       expect(() => rate.premiumOn(Number.NaN)).toThrow('must be non-negative');
@@ -53,6 +55,7 @@ describe('Social Insurance Rounding', () => {
   describe('Rate.taxOn', () => {
     it('floors fractional yen down to the nearest whole yen (1円未満切り捨て)', () => {
       const rate22_5 = percentTo(1)(22.5);
+
       // 1,000 yen × 22.5% = 225 yen
       expect(rate22_5.taxOn(1000)).toBe(225);
       // 1,003 yen × 22.5% = 225.675 yen -> floored to 225 (premiumOn would round to 226)
@@ -75,6 +78,7 @@ describe('Social Insurance Rounding', () => {
 
     it('throws for a negative, NaN or infinite amount', () => {
       const rate = percentTo(1)(22.5);
+
       expect(() => rate.taxOn(-1)).toThrow('must be non-negative');
       expect(() => rate.taxOn(-100)).toThrow('must be non-negative');
       expect(() => rate.taxOn(Number.NaN)).toThrow('must be non-negative');
@@ -153,10 +157,12 @@ describe('Social Insurance Rounding', () => {
     it('rounds an exact 0.50 yen tie down where the product in binary lies above it', () => {
       // Kanagawa from the May 2026 paycheck: 150,000 × 5.075% = 7,612.50
       const kanagawa = getRegionalRatesForMonth('KyokaiKenpo', 'Kanagawa', 2026, 4)!;
+
       expect(getEmployeePremiumRate(kanagawa, false).premiumOn(150_000)).toBe(7_612);
 
       // Iwate, ages 40-64, April 2026 paycheck: 110,000 × (4.755% + 0.81%) = 6,121.50
       const iwate = getRegionalRatesForMonth('KyokaiKenpo', 'Iwate', 2026, 3)!;
+
       expect(getEmployeePremiumRate(iwate, true).premiumOn(110_000)).toBe(6_121);
     });
 

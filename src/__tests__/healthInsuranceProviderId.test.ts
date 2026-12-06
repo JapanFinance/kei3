@@ -28,6 +28,7 @@ const NON_EMPLOYEE_PROVIDER_IDS = [
 describe('isEmployeeHealthProvider', () => {
   it('accepts every provider defined in PROVIDER_DEFINITIONS', () => {
     expect(EMPLOYEE_PROVIDER_IDS.length).toBeGreaterThan(0);
+
     for (const id of EMPLOYEE_PROVIDER_IDS) {
       expect(isEmployeeHealthProvider(id)).toBe(true);
     }
@@ -44,6 +45,7 @@ describe('isEmployeeHealthProvider', () => {
       ...EMPLOYEE_PROVIDER_IDS,
       ...NON_EMPLOYEE_PROVIDER_IDS,
     ];
+
     expect(new Set(all).size).toBe(EMPLOYEE_PROVIDER_IDS.length + NON_EMPLOYEE_PROVIDER_IDS.length);
   });
 });

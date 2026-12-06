@@ -66,11 +66,13 @@ describe('TaxesTab municipal non-taxable resident display (Issue #686)', () => {
 
     // Total Residence Tax should be ¥0
     const totalResidenceRow = screen.getByText('Total Residence Tax').closest('div')?.parentElement;
+
     expect(totalResidenceRow).toBeInTheDocument();
     expect(within(totalResidenceRow!).getByText('¥0')).toBeInTheDocument();
 
     // Detailed tooltip explaining the municipal threshold should be present
     const tooltip = screen.getByTitle('Municipal Non-Taxable Threshold');
+
     expect(tooltip).toBeInTheDocument();
     expect(within(tooltip).getByText(/均等割・所得割非課税限度額/)).toBeInTheDocument();
     expect(
@@ -107,6 +109,7 @@ describe('TaxesTab municipal non-taxable resident display (Issue #686)', () => {
 
     // Tooltip should reflect the 1-dependent limit (¥1,010,000) and formula
     const tooltip = screen.getByTitle('Municipal Non-Taxable Threshold');
+
     expect(tooltip).toBeInTheDocument();
     expect(
       within(tooltip).getByText(
@@ -171,6 +174,7 @@ describe('TaxesTab municipal non-taxable resident display (Issue #686)', () => {
     render(<TaxesTab results={results} inputs={inputsWithDependent} />);
 
     const tooltip = screen.getByTitle('Municipal Non-Taxable Threshold');
+
     expect(tooltip).toBeInTheDocument();
     expect(
       within(tooltip).getByText(

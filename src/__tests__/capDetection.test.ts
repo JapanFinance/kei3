@@ -335,6 +335,7 @@ describe('detectCaps for the 後期高齢者医療制度', () => {
     });
 
     const caps = detectCaps(results, TEST_INCOME_YEAR);
+
     expect(caps.healthInsuranceCapped).toBe(true);
     expect(caps.pensionCapped).toBe(false);
   });
@@ -352,6 +353,7 @@ describe('detectCaps for the 後期高齢者医療制度', () => {
 
   it('reports uncapped when no medical portion is present', () => {
     const results = makeTakeHomeResults(latterStageBase);
+
     expect(detectCaps(results, TEST_INCOME_YEAR).healthInsuranceCapped).toBe(false);
   });
 
@@ -359,10 +361,12 @@ describe('detectCaps for the 後期高齢者医療制度', () => {
     // Blended calendar 2026: capped only at the blended 833,333, not at the current fiscal
     // year's own 850,000 cap. Single-period calendar 2025: capped at the 令和6・7年度 800,000.
     const cappedIn2026 = calculateLatterStageElderlyPremium(20_000_000, 2026, 'Tokyo');
+
     expect(cappedIn2026.medicalPortion).toBe(833_333);
     expect(cappedIn2026.medicalCapped).toBe(true);
 
     const cappedIn2025 = calculateLatterStageElderlyPremium(20_000_000, 2025, 'Tokyo');
+
     expect(cappedIn2025.medicalPortion).toBe(800_000);
     expect(cappedIn2025.medicalCapped).toBe(true);
 
@@ -381,6 +385,7 @@ describe('detectCaps for the 後期高齢者医療制度', () => {
 
     // Just below the 令和6・7年度 cap, so the 2025 premium still rises with income.
     const belowCap = calculateLatterStageElderlyPremium(4_000_000, 2025, 'Tokyo');
+
     expect(belowCap.medicalCapped).toBe(false);
   });
 });

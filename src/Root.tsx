@@ -3,8 +3,7 @@
 
 import Box from '@mui/material/Box';
 import CssBaseline from '@mui/material/CssBaseline';
-import { ThemeProvider } from '@mui/material/styles';
-import { keyframes } from '@mui/material/styles';
+import { ThemeProvider, keyframes } from '@mui/material/styles';
 import { Suspense, lazy } from 'react';
 
 import ChangelogButton from './components/ChangelogButton';

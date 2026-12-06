@@ -53,6 +53,7 @@ describe('getPersonalDeductionInfo', () => {
 describe('Personal Circumstances card', () => {
   it('shows no deduction readout until a status is selected', () => {
     renderModal(EMPTY_PERSONAL_CIRCUMSTANCES, 3_000_000);
+
     expect(screen.getByRole('combobox', { name: /Disability/ })).toHaveTextContent(
       'Not applicable',
     );
@@ -61,6 +62,7 @@ describe('Personal Circumstances card', () => {
 
   it('attaches the eligibility note to the select as helper text', () => {
     renderModal(EMPTY_PERSONAL_CIRCUMSTANCES, 3_000_000);
+
     // The child and dependent-relative requirements live in the warnings and the tooltip, so the
     // static helper text carries only the condition that never varies.
     expect(
@@ -99,6 +101,7 @@ describe('Personal Circumstances card', () => {
 
   it('reads out each applied deduction with its per-tax amounts', () => {
     renderModal({ disability: 'special', widowOrSingleParent: 'widowBereaved' }, 3_000_000);
+
     expect(screen.getByText(/Disability deduction:/)).toHaveTextContent(
       'Disability deduction: ¥400,000 income tax, ¥300,000 residence tax',
     );
@@ -109,12 +112,14 @@ describe('Personal Circumstances card', () => {
 
   it('explains why a 寡婦/ひとり親 selection was not applied above the income ceiling', () => {
     renderModal({ disability: 'none', widowOrSingleParent: 'widowBereaved' }, 6_000_000);
+
     expect(screen.queryByText(/Widow deduction:/)).not.toBeInTheDocument();
     expect(screen.getByText(/require a total net income/)).toHaveTextContent('¥5,000,000 or less');
   });
 
   it('warns when a single parent selection has no qualifying child in Dependents', () => {
     renderModal({ disability: 'none', widowOrSingleParent: 'singleParentMother' }, 3_000_000);
+
     expect(screen.getByText(/No qualifying child is entered under Dependents/)).toHaveTextContent(
       '¥620,000 or less',
     );
@@ -127,11 +132,13 @@ describe('Personal Circumstances card', () => {
       vi.fn(),
       [makeDependent({ id: 'c1' })],
     );
+
     expect(screen.queryByText(/No qualifying child/)).not.toBeInTheDocument();
   });
 
   it('suppresses dependents warnings while the over-ceiling note shows', () => {
     renderModal({ disability: 'none', widowOrSingleParent: 'singleParentMother' }, 6_000_000);
+
     expect(screen.getByText(/require a total net income/)).toBeInTheDocument();
     expect(screen.queryByText(/No qualifying child/)).not.toBeInTheDocument();
   });
@@ -140,6 +147,7 @@ describe('Personal Circumstances card', () => {
     // 障害者控除 has no income limit, so it must read out while the 寡婦 selection reports
     // not-applied — the note keys off the missing widow/singleParent item, not an empty result.
     renderModal({ disability: 'special', widowOrSingleParent: 'widowBereaved' }, 6_000_000);
+
     expect(screen.getByText(/Disability deduction:/)).toBeInTheDocument();
     expect(screen.queryByText(/Widow deduction:/)).not.toBeInTheDocument();
     expect(screen.getByText(/require a total net income/)).toBeInTheDocument();

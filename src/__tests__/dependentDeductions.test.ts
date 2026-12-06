@@ -157,6 +157,7 @@ describe('Dependent Deduction Eligibility (扶養控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForDependentDeduction(dependent)).toBe(true);
     });
 
@@ -173,6 +174,7 @@ describe('Dependent Deduction Eligibility (扶養控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForDependentDeduction(dependent)).toBe(false);
     });
 
@@ -189,6 +191,7 @@ describe('Dependent Deduction Eligibility (扶養控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForDependentDeduction(dependent)).toBe(true);
     });
   });
@@ -207,6 +210,7 @@ describe('Dependent Deduction Eligibility (扶養控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForDependentDeduction(dependent)).toBe(true);
     });
 
@@ -223,6 +227,7 @@ describe('Dependent Deduction Eligibility (扶養控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForDependentDeduction(dependent)).toBe(true);
     });
   });
@@ -241,6 +246,7 @@ describe('Dependent Deduction Eligibility (扶養控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForDependentDeduction(spouse)).toBe(false);
     });
 
@@ -257,6 +263,7 @@ describe('Dependent Deduction Eligibility (扶養控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForDependentDeduction(spouse)).toBe(false);
     });
   });
@@ -277,6 +284,7 @@ describe('Spouse Deduction Eligibility (配偶者控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseDeduction(spouse)).toBe(true);
     });
 
@@ -293,6 +301,7 @@ describe('Spouse Deduction Eligibility (配偶者控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseDeduction(spouse)).toBe(false);
     });
 
@@ -309,6 +318,7 @@ describe('Spouse Deduction Eligibility (配偶者控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseDeduction(spouse)).toBe(true);
     });
   });
@@ -327,6 +337,7 @@ describe('Spouse Deduction Eligibility (配偶者控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseDeduction(spouse)).toBe(true);
     });
   });
@@ -345,6 +356,7 @@ describe('Spouse Deduction Eligibility (配偶者控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseDeduction(child)).toBe(false);
     });
   });
@@ -365,6 +377,7 @@ describe('Spouse Special Deduction Eligibility (配偶者特別控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseSpecialDeduction(spouse)).toBe(false);
     });
 
@@ -381,6 +394,7 @@ describe('Spouse Special Deduction Eligibility (配偶者特別控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseSpecialDeduction(spouse)).toBe(true);
     });
   });
@@ -399,6 +413,7 @@ describe('Spouse Special Deduction Eligibility (配偶者特別控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseSpecialDeduction(spouse)).toBe(true);
     });
 
@@ -415,6 +430,7 @@ describe('Spouse Special Deduction Eligibility (配偶者特別控除)', () => {
           otherNetIncome: 1_330_001,
         },
       });
+
       expect(isEligibleForSpouseSpecialDeduction(spouse)).toBe(false);
     });
   });
@@ -433,6 +449,7 @@ describe('Spouse Special Deduction Eligibility (配偶者特別控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       // This is below the new 58万円 threshold, so it falls into spouse deduction range
       expect(isEligibleForSpouseSpecialDeduction(spouse)).toBe(false);
       expect(isEligibleForSpouseDeduction(spouse)).toBe(true);
@@ -453,6 +470,7 @@ describe('Spouse Special Deduction Eligibility (配偶者特別控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseSpecialDeduction(spouse)).toBe(true);
     });
 
@@ -469,6 +487,7 @@ describe('Spouse Special Deduction Eligibility (配偶者特別控除)', () => {
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpouseSpecialDeduction(spouse)).toBe(true);
     });
   });
@@ -567,6 +586,7 @@ describe('Specific Relative Special Deduction Eligibility (特定親族特別控
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent)).toBe(false);
       // Should qualify for regular dependent deduction instead
       expect(isEligibleForDependentDeduction(dependent)).toBe(true);
@@ -585,6 +605,7 @@ describe('Specific Relative Special Deduction Eligibility (特定親族特別控
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent)).toBe(true);
     });
 
@@ -601,6 +622,7 @@ describe('Specific Relative Special Deduction Eligibility (特定親族特別控
           otherNetIncome: 1_230_000, // Using otherNetIncome for exact control
         },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent)).toBe(true);
     });
 
@@ -617,6 +639,7 @@ describe('Specific Relative Special Deduction Eligibility (特定親族特別控
           otherNetIncome: 1_230_001,
         },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent)).toBe(false);
     });
   });
@@ -635,6 +658,7 @@ describe('Specific Relative Special Deduction Eligibility (特定親族特別控
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent)).toBe(false);
     });
 
@@ -651,6 +675,7 @@ describe('Specific Relative Special Deduction Eligibility (特定親族特別控
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent)).toBe(false);
     });
 
@@ -667,6 +692,7 @@ describe('Specific Relative Special Deduction Eligibility (特定親族特別控
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent)).toBe(false);
     });
   });
@@ -685,6 +711,7 @@ describe('Specific Relative Special Deduction Eligibility (特定親族特別控
           otherNetIncome: 0,
         },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(spouse)).toBe(false);
       expect(isEligibleForSpouseSpecialDeduction(spouse)).toBe(true);
     });
@@ -831,6 +858,7 @@ describe('Special Dependent (特定扶養親族) Classification', () => {
         otherNetIncome: 0,
       },
     });
+
     expect(isSpecialDependent(dependent)).toBe(true);
   });
 
@@ -847,6 +875,7 @@ describe('Special Dependent (特定扶養親族) Classification', () => {
         otherNetIncome: 0,
       },
     });
+
     expect(isSpecialDependent(dependent)).toBe(false);
   });
 });
@@ -865,6 +894,7 @@ describe('Elderly Dependent Classification', () => {
         otherNetIncome: 0,
       },
     });
+
     expect(isElderlyDependent(dependent)).toBe(true);
   });
 
@@ -881,6 +911,7 @@ describe('Elderly Dependent Classification', () => {
         otherNetIncome: 0,
       },
     });
+
     expect(isElderlyDependent(dependent)).toBe(false);
   });
 });
@@ -901,6 +932,7 @@ describe('同居老親等 (cohabiting elderly direct ascendant) deduction', () =
 
   it('cohabiting elderly parent gets the 同居老親等 amounts and type', () => {
     const result = calculateDependentDeductions([makeElderly('parent', true)], TEST_INCOME_YEAR);
+
     expect(result.nationalTax.dependentDeduction).toBe(580_000);
     expect(result.residenceTax.dependentDeduction).toBe(450_000);
     expect(result.breakdown).toHaveLength(1);
@@ -909,6 +941,7 @@ describe('同居老親等 (cohabiting elderly direct ascendant) deduction', () =
 
   it('cohabiting elderly "other" relative gets the plain elderly amounts and type', () => {
     const result = calculateDependentDeductions([makeElderly('other', true)], TEST_INCOME_YEAR);
+
     expect(result.nationalTax.dependentDeduction).toBe(480_000);
     expect(result.residenceTax.dependentDeduction).toBe(380_000);
     expect(result.breakdown).toHaveLength(1);
@@ -917,6 +950,7 @@ describe('同居老親等 (cohabiting elderly direct ascendant) deduction', () =
 
   it('non-cohabiting elderly parent gets the plain elderly amounts and type', () => {
     const result = calculateDependentDeductions([makeElderly('parent', false)], TEST_INCOME_YEAR);
+
     expect(result.nationalTax.dependentDeduction).toBe(480_000);
     expect(result.residenceTax.dependentDeduction).toBe(380_000);
     expect(result.breakdown).toHaveLength(1);
@@ -931,6 +965,7 @@ describe('Total Net Income Calculation with Other Income', () => {
       grossPublicPensionIncome: 0,
       otherNetIncome: 200_000,
     };
+
     expect(
       calculateDependentTotalNetIncome(
         { income, ageRange: '16to18', disability: 'none' },
@@ -952,6 +987,7 @@ describe('Total Net Income Calculation with Other Income', () => {
         otherNetIncome: 360_000, // Total = 620,000
       },
     });
+
     expect(isEligibleForDependentDeduction(dependent)).toBe(true);
   });
 
@@ -968,6 +1004,7 @@ describe('Total Net Income Calculation with Other Income', () => {
         otherNetIncome: 360_001, // Total = 620,001
       },
     });
+
     expect(isEligibleForDependentDeduction(dependent)).toBe(false);
   });
 });
@@ -1366,24 +1403,28 @@ describe('Integration: calculateDependentDeductions with Taxpayer Income', () =>
 
     it('full deduction when taxpayer income ≤ 9,000,000', () => {
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 8_000_000);
+
       expect(result.nationalTax.spouseDeduction).toBe(380_000);
       expect(result.residenceTax.spouseDeduction).toBe(330_000);
     });
 
     it('reduced deduction when taxpayer income 9,000,001 - 9,500,000', () => {
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 9_200_000);
+
       expect(result.nationalTax.spouseDeduction).toBe(260_000);
       expect(result.residenceTax.spouseDeduction).toBe(220_000);
     });
 
     it('further reduced when taxpayer income 9,500,001 - 10,000,000', () => {
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 9_700_000);
+
       expect(result.nationalTax.spouseDeduction).toBe(130_000);
       expect(result.residenceTax.spouseDeduction).toBe(110_000);
     });
 
     it('no deduction when taxpayer income > 10,000,000', () => {
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 11_000_000);
+
       expect(result.nationalTax.spouseDeduction).toBe(0);
       expect(result.residenceTax.spouseDeduction).toBe(0);
     });
@@ -1405,24 +1446,28 @@ describe('Integration: calculateDependentDeductions with Taxpayer Income', () =>
 
     it('full deduction when taxpayer income ≤ 9,000,000', () => {
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 8_000_000);
+
       expect(result.nationalTax.spouseSpecialDeduction).toBe(360_000);
       expect(result.residenceTax.spouseSpecialDeduction).toBe(330_000);
     });
 
     it('reduced deduction when taxpayer income 9,000,001 - 9,500,000', () => {
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 9_200_000);
+
       expect(result.nationalTax.spouseSpecialDeduction).toBe(240_000);
       expect(result.residenceTax.spouseSpecialDeduction).toBe(220_000);
     });
 
     it('further reduced when taxpayer income 9,500,001 - 10,000,000', () => {
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 9_700_000);
+
       expect(result.nationalTax.spouseSpecialDeduction).toBe(120_000);
       expect(result.residenceTax.spouseSpecialDeduction).toBe(110_000);
     });
 
     it('no deduction when taxpayer income > 10,000,000', () => {
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 11_000_000);
+
       expect(result.nationalTax.spouseSpecialDeduction).toBe(0);
       expect(result.residenceTax.spouseSpecialDeduction).toBe(0);
     });
@@ -1444,24 +1489,28 @@ describe('Integration: calculateDependentDeductions with Taxpayer Income', () =>
 
     it('full elderly spouse deduction when taxpayer income ≤ 9,000,000', () => {
       const result = calculateDependentDeductions([elderlySpouse], TEST_INCOME_YEAR, 8_000_000);
+
       expect(result.nationalTax.spouseDeduction).toBe(480_000);
       expect(result.residenceTax.spouseDeduction).toBe(380_000);
     });
 
     it('reduced elderly spouse deduction when taxpayer income 9,000,001 - 9,500,000', () => {
       const result = calculateDependentDeductions([elderlySpouse], TEST_INCOME_YEAR, 9_200_000);
+
       expect(result.nationalTax.spouseDeduction).toBe(320_000);
       expect(result.residenceTax.spouseDeduction).toBe(260_000);
     });
 
     it('further reduced when taxpayer income 9,500,001 - 10,000,000', () => {
       const result = calculateDependentDeductions([elderlySpouse], TEST_INCOME_YEAR, 9_700_000);
+
       expect(result.nationalTax.spouseDeduction).toBe(160_000);
       expect(result.residenceTax.spouseDeduction).toBe(130_000);
     });
 
     it('no deduction when taxpayer income > 10,000,000', () => {
       const result = calculateDependentDeductions([elderlySpouse], TEST_INCOME_YEAR, 11_000_000);
+
       expect(result.nationalTax.spouseDeduction).toBe(0);
       expect(result.residenceTax.spouseDeduction).toBe(0);
     });
@@ -1564,6 +1613,7 @@ describe('障害者控除 requires 合計所得金額 within the dependent eligi
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_000 }, // Using otherNetIncome for exact control
       });
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, TAXPAYER_INCOME);
+
       expect(result.nationalTax.disabilityDeduction).toBe(270_000);
       expect(result.residenceTax.disabilityDeduction).toBe(260_000);
       expect(result.breakdown).toHaveLength(2);
@@ -1581,6 +1631,7 @@ describe('障害者控除 requires 合計所得金額 within the dependent eligi
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_001 }, // Using otherNetIncome for exact control
       });
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, TAXPAYER_INCOME);
+
       expect(result.nationalTax.disabilityDeduction).toBe(0);
       expect(result.residenceTax.disabilityDeduction).toBe(0);
       expect(result.breakdown).toHaveLength(1);
@@ -1599,6 +1650,7 @@ describe('障害者控除 requires 合計所得金額 within the dependent eligi
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_000 }, // Using otherNetIncome for exact control
       });
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, TAXPAYER_INCOME);
+
       expect(result.nationalTax.disabilityDeduction).toBe(400_000);
       expect(result.residenceTax.disabilityDeduction).toBe(300_000);
       expect(result.breakdown).toHaveLength(2);
@@ -1618,6 +1670,7 @@ describe('障害者控除 requires 合計所得金額 within the dependent eligi
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_001 }, // Using otherNetIncome for exact control
       });
       const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, TAXPAYER_INCOME);
+
       expect(result.nationalTax.disabilityDeduction).toBe(0);
       expect(result.residenceTax.disabilityDeduction).toBe(0);
       expect(result.breakdown).toHaveLength(1);
@@ -1639,6 +1692,7 @@ describe('障害者控除 requires 合計所得金額 within the dependent eligi
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_000 }, // Using otherNetIncome for exact control
       });
       const result = calculateDependentDeductions([dependent], TEST_INCOME_YEAR, TAXPAYER_INCOME);
+
       expect(result.nationalTax.disabilityDeduction).toBe(270_000);
       expect(result.residenceTax.disabilityDeduction).toBe(260_000);
       expect(result.breakdown).toHaveLength(2);
@@ -1658,6 +1712,7 @@ describe('障害者控除 requires 合計所得金額 within the dependent eligi
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_001 }, // Using otherNetIncome for exact control
       });
       const result = calculateDependentDeductions([dependent], TEST_INCOME_YEAR, TAXPAYER_INCOME);
+
       expect(result.nationalTax.disabilityDeduction).toBe(0);
       expect(result.residenceTax.disabilityDeduction).toBe(0);
       expect(result.breakdown).toHaveLength(1);
@@ -1678,6 +1733,7 @@ describe('障害者控除 requires 合計所得金額 within the dependent eligi
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_000 }, // Using otherNetIncome for exact control
       });
       const result = calculateDependentDeductions([dependent], TEST_INCOME_YEAR, TAXPAYER_INCOME);
+
       expect(result.nationalTax.disabilityDeduction).toBe(750_000);
       expect(result.residenceTax.disabilityDeduction).toBe(530_000);
       expect(result.breakdown).toHaveLength(2);
@@ -1699,6 +1755,7 @@ describe('障害者控除 requires 合計所得金額 within the dependent eligi
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_001 }, // Using otherNetIncome for exact control
       });
       const result = calculateDependentDeductions([dependent], TEST_INCOME_YEAR, TAXPAYER_INCOME);
+
       expect(result.nationalTax.disabilityDeduction).toBe(0);
       expect(result.residenceTax.disabilityDeduction).toBe(0);
       expect(result.breakdown).toHaveLength(1);
@@ -1720,6 +1777,7 @@ describe('障害者控除 requires 合計所得金額 within the dependent eligi
       income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 2_000_000 }, // Using otherNetIncome for exact control
     });
     const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, TAXPAYER_INCOME);
+
     expect(result.nationalTax.disabilityDeduction).toBe(0);
     expect(result.residenceTax.disabilityDeduction).toBe(0);
     expect(result.breakdown).toHaveLength(1);
@@ -1738,6 +1796,7 @@ describe('NOT_ELIGIBLE breakdown entry for a spouse with no applicable deduction
       income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 1_330_001 }, // Using otherNetIncome for exact control
     });
     const result = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 5_000_000);
+
     expect(result.nationalTax.total).toBe(0);
     expect(result.residenceTax.total).toBe(0);
     expect(result.breakdown).toHaveLength(1);
@@ -1782,6 +1841,7 @@ describe('2025 income year (R7) — 58万円 threshold', () => {
 
     it('income between 58万 and 62万: eligible in 2026 but not 2025', () => {
       const dependent = makeDependentWithNetIncome(600_000);
+
       expect(isEligibleForDependentDeduction(dependent, 2025)).toBe(false);
       expect(isEligibleForDependentDeduction(dependent, 2026)).toBe(true);
     });
@@ -1812,12 +1872,14 @@ describe('2025 income year (R7) — 58万円 threshold', () => {
 
     it('first bracket gives correct deduction amount', () => {
       const deduction = getSpouseSpecialDeduction(600_000, 5_000_000, year);
+
       expect(deduction.national).toBe(380_000);
       expect(deduction.residence).toBe(330_000);
     });
 
     it('income between 58万 and 62万: spouse special in 2025, regular spouse in 2026', () => {
       const spouse = makeSpouseWithNetIncome(600_000);
+
       expect(isEligibleForSpouseSpecialDeduction(spouse, 2025)).toBe(true);
       expect(isEligibleForSpouseDeduction(spouse, 2026)).toBe(true);
     });
@@ -1833,6 +1895,7 @@ describe('2025 income year (R7) — 58万円 threshold', () => {
         disability: 'none',
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 580_000 },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent, year)).toBe(false);
       expect(isEligibleForDependentDeduction(dependent, year)).toBe(true);
     });
@@ -1846,11 +1909,13 @@ describe('2025 income year (R7) — 58万円 threshold', () => {
         disability: 'none',
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 580_001 },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent, year)).toBe(true);
     });
 
     it('first bracket gives correct deduction amount', () => {
       const deduction = getSpecificRelativeDeduction(600_000, year);
+
       expect(deduction.national).toBe(630_000);
       expect(deduction.residence).toBe(450_000);
     });
@@ -1864,6 +1929,7 @@ describe('2025 income year (R7) — 58万円 threshold', () => {
         disability: 'none',
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 600_000 },
       });
+
       expect(isEligibleForSpecificRelativeSpecialDeduction(dependent, 2025)).toBe(true);
       expect(isEligibleForDependentDeduction(dependent, 2026)).toBe(true);
     });
@@ -1962,11 +2028,14 @@ describe('所得金額調整控除 (Income Amount Adjustment Deduction)', () => 
         ageRange: '20to22',
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 700_000 },
       });
+
       expect(hasIncomeAdjustmentDeductionDependent([richChild], 2026)).toBe(false);
+
       const poorChild = dependent({
         ageRange: '20to22',
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 620_000 },
       });
+
       expect(hasIncomeAdjustmentDeductionDependent([poorChild], 2026)).toBe(true);
     });
 
@@ -1980,15 +2049,18 @@ describe('所得金額調整控除 (Income Amount Adjustment Deduction)', () => 
           disability: 'none',
           ...overrides,
         });
+
       expect(hasIncomeAdjustmentDeductionDependent([spouse()], 2026)).toBe(false);
       expect(hasIncomeAdjustmentDeductionDependent([spouse({ disability: 'special' })], 2026)).toBe(
         true,
       );
+
       // A high-earning special-disability spouse is not a 同一生計配偶者, so does not qualify.
       const richSpouse = spouse({
         disability: 'special',
         income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 700_000 },
       });
+
       expect(hasIncomeAdjustmentDeductionDependent([richSpouse], 2026)).toBe(false);
     });
   });
@@ -2067,6 +2139,7 @@ describe('Public Pension Income in Total Net Income', () => {
           otherNetIncome: 0,
         },
       });
+
     // 65-69: net 400,000 ≤ 620,000 → 配偶者控除
     expect(isEligibleForSpouseDeduction(spouse('65to69'))).toBe(true);
     // Under 65: net 850,000 > 620,000 → falls to 配偶者特別控除 instead
@@ -2080,6 +2153,7 @@ describe('Public Pension Income in Total Net Income', () => {
       [pensionerParent('70to74', 1_580_000, true)],
       TEST_INCOME_YEAR,
     );
+
     expect(result.nationalTax.dependentDeduction).toBe(580_000);
     expect(result.breakdown[0]!.deductionType).toBe(DEDUCTION_TYPES.ELDERLY_COHABITING_DEPENDENT);
   });
@@ -2090,6 +2164,7 @@ describe('Public Pension Income in Total Net Income', () => {
       [pensionerParent('65to69', 3_000_000)],
       TEST_INCOME_YEAR,
     );
+
     expect(result.nationalTax.dependentDeduction).toBe(0);
     expect(result.breakdown[0]!.deductionType).toBe(DEDUCTION_TYPES.NOT_ELIGIBLE);
   });
@@ -2115,6 +2190,7 @@ describe('所得金額調整控除（給与所得と年金所得の双方を有�
       salaryAndPensionParent(3_000_000, 2_400_000),
       TEST_INCOME_YEAR,
     );
+
     expect(components.pensionIncomeAdjustmentDeduction).toBe(100_000);
     // 給与所得 2,020,000 − 100,000 adjustment
     expect(components.netEmploymentIncome).toBe(1_920_000);
@@ -2127,6 +2203,7 @@ describe('所得金額調整控除（給与所得と年金所得の双方を有�
       salaryAndPensionParent(800_000, 2_000_000),
       TEST_INCOME_YEAR,
     );
+
     // 給与所得 60,000: adjustment = 60,000 + 100,000 − 100,000, zeroing employment income
     expect(components.pensionIncomeAdjustmentDeduction).toBe(60_000);
     expect(components.netEmploymentIncome).toBe(0);
@@ -2139,6 +2216,7 @@ describe('所得金額調整控除（給与所得と年金所得の双方を有�
       salaryAndPensionParent(3_000_000, 1_150_000),
       TEST_INCOME_YEAR,
     );
+
     // 措法41の15の3: 年金雑所得 1,150,000 − 1,100,000 = 50,000, so 措法41の3の11①一 gives
     // min(2,020,000, 100,000) + min(50,000, 100,000) − 100,000 = 50,000.
     expect(components.netPublicPensionIncome).toBe(50_000);
@@ -2152,6 +2230,7 @@ describe('所得金額調整控除（給与所得と年金所得の双方を有�
       salaryAndPensionParent(3_000_000, 1_100_000),
       TEST_INCOME_YEAR,
     );
+
     expect(components.pensionIncomeAdjustmentDeduction).toBe(0);
     expect(components.netPublicPensionIncome).toBe(0);
     expect(components.netEmploymentIncome).toBe(2_020_000);
@@ -2164,8 +2243,11 @@ describe('所得金額調整控除（給与所得と年金所得の双方を有�
     // adjustment of min(520,000, ¥100,000) + min(200,000, ¥100,000) − ¥100,000 = 100,000
     // brings it to exactly 620,000.
     const parent = salaryAndPensionParent(1_260_000, 1_300_000);
+
     expect(calculateDependentTotalNetIncome(parent, TEST_INCOME_YEAR)).toBe(620_000);
+
     const result = calculateDependentDeductions([parent], TEST_INCOME_YEAR);
+
     expect(result.nationalTax.dependentDeduction).toBe(380_000);
     expect(result.breakdown[0]!.deductionType).toBe(DEDUCTION_TYPES.GENERAL_DEPENDENT);
   });
@@ -2177,6 +2259,7 @@ describe('所得金額調整控除（子ども・特別障害者等を有する�
       salaryAndPensionParent(9_000_000, 0, 'special'),
       TEST_INCOME_YEAR,
     );
+
     // 給与所得 9,000,000 − 1,950,000 = 7,050,000; adjustment (9,000,000 − 8,500,000) × 10%
     expect(components.incomeAdjustmentDeduction).toBe(50_000);
     expect(components.netEmploymentIncome).toBe(7_000_000);
@@ -2188,6 +2271,7 @@ describe('所得金額調整控除（子ども・特別障害者等を有する�
       salaryAndPensionParent(9_000_000, 0),
       TEST_INCOME_YEAR,
     );
+
     expect(notSpecial.incomeAdjustmentDeduction).toBe(0);
     expect(notSpecial.netEmploymentIncome).toBe(7_050_000);
 
@@ -2195,6 +2279,7 @@ describe('所得金額調整控除（子ども・特別障害者等を有する�
       salaryAndPensionParent(8_500_000, 0, 'special'),
       TEST_INCOME_YEAR,
     );
+
     expect(atThreshold.incomeAdjustmentDeduction).toBe(0);
   });
 
@@ -2203,6 +2288,7 @@ describe('所得金額調整控除（子ども・特別障害者等を有する�
       salaryAndPensionParent(9_000_000, 2_400_000, 'special'),
       TEST_INCOME_YEAR,
     );
+
     expect(components.incomeAdjustmentDeduction).toBe(50_000);
     expect(components.pensionIncomeAdjustmentDeduction).toBe(100_000);
     // 7,050,000 − 50,000 (子ども・特別障害者等) − 100,000 (給与所得と年金所得の双方)
@@ -2240,6 +2326,7 @@ describe('countDependentsWithinEligibilityIncome', () => {
       makeCountDependent('c1', 'child', '6to15', 0),
       makeCountDependent('c2', 'child', '20to22', 0),
     ];
+
     expect(countDependentsWithinEligibilityIncome(dependents, 2026)).toBe(3);
   });
 
@@ -2249,6 +2336,7 @@ describe('countDependentsWithinEligibilityIncome', () => {
       makeCountDependent('ok', 'child', '20to22', 620_000),
       makeCountDependent('over', 'child', '20to22', 620_001),
     ];
+
     expect(countDependentsWithinEligibilityIncome(dependents, 2026)).toBe(1);
   });
 
@@ -2261,6 +2349,7 @@ describe('countDependentsWithinEligibilityIncome', () => {
       { ...makeCountDependent('c1', 'child', '6to15', 0), isClaimedAsDependent: false },
       makeCountDependent('c2', 'child', '20to22', 0),
     ];
+
     expect(countDependentsWithinEligibilityIncome(dependents, 2026)).toBe(1);
   });
 });
@@ -2278,6 +2367,7 @@ describe('isClaimedAsDependent separation from tax deductions', () => {
     });
 
     const claimedResult = calculateDependentDeductions([claimedSpouse, claimedChild], 2026);
+
     expect(claimedResult.nationalTax.spouseDeduction).toBeGreaterThan(0);
     expect(claimedResult.nationalTax.dependentDeduction).toBeGreaterThan(0);
     expect(claimedResult.nationalTax.disabilityDeduction).toBeGreaterThan(0);
@@ -2286,6 +2376,7 @@ describe('isClaimedAsDependent separation from tax deductions', () => {
     const unclaimedChild: Dependent = { ...claimedChild, isClaimedAsDependent: false };
 
     const unclaimedResult = calculateDependentDeductions([unclaimedSpouse, unclaimedChild], 2026);
+
     expect(unclaimedResult.nationalTax.spouseDeduction).toBe(0);
     expect(unclaimedResult.nationalTax.spouseSpecialDeduction).toBe(0);
     expect(unclaimedResult.nationalTax.dependentDeduction).toBe(0);

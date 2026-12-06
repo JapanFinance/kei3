@@ -217,6 +217,7 @@ describe('calculateResidenceTax - 調整控除額 (Adjustment Credit)', () => {
       TEST_INCOME_YEAR,
       'age20to39',
     );
+
     expect(result.city.cityAdjustmentCredit).toBe(2_500 * 0.6); // 1,500
     expect(result.prefecture.prefecturalAdjustmentCredit).toBe(2_500 * 0.4); // 1,000
   });
@@ -235,6 +236,7 @@ describe('calculateResidenceTax - 調整控除額 (Adjustment Credit)', () => {
       TEST_INCOME_YEAR,
       'age20to39',
     );
+
     expect(result.city.cityAdjustmentCredit).toBe(2_500 * 0.6); // 1,500
     expect(result.prefecture.prefecturalAdjustmentCredit).toBe(2_500 * 0.4); // 1,000
   });
@@ -249,6 +251,7 @@ describe('calculateResidenceTax - 調整控除額 (Adjustment Credit)', () => {
       TEST_INCOME_YEAR,
       'age20to39',
     );
+
     expect(result.city.cityAdjustmentCredit).toBe(0);
     expect(result.prefecture.prefecturalAdjustmentCredit).toBe(0);
   });
@@ -265,6 +268,7 @@ describe('calculateResidenceTax - 調整控除額 (Adjustment Credit)', () => {
       TEST_INCOME_YEAR,
       'age20to39',
     );
+
     expect(result.city.cityAdjustmentCredit).toBe(2_500 * 0.6); // 1,500
     expect(result.prefecture.prefecturalAdjustmentCredit).toBe(2_500 * 0.4); // 1,000
   });
@@ -283,6 +287,7 @@ describe('calculateResidenceTax - 調整控除額 (Adjustment Credit)', () => {
       TEST_INCOME_YEAR,
       'age20to39',
     );
+
     expect(result.city.cityAdjustmentCredit).toBe(2_500 * 0.6); // 1,500
     expect(result.prefecture.prefecturalAdjustmentCredit).toBe(2_500 * 0.4); // 1,000
   });
@@ -297,6 +302,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
       TEST_INCOME_YEAR,
       'age20to39',
     );
+
     expect(result).toEqual({
       ...NON_TAXABLE_RESIDENCE_TAX_DETAIL,
       nonTaxableStatus: 'incomeThreshold',
@@ -312,6 +318,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
       TEST_INCOME_YEAR,
       'age20to39',
     );
+
     expect(result).not.toEqual(NON_TAXABLE_RESIDENCE_TAX_DETAIL);
   });
 
@@ -321,6 +328,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR);
 
     const result = calculateResidenceTax(1_010_000, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
+
     expect(result).toEqual({
       ...NON_TAXABLE_RESIDENCE_TAX_DETAIL,
       nonTaxableStatus: 'incomeThreshold',
@@ -333,6 +341,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR);
 
     const result = calculateResidenceTax(1_010_001, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
+
     expect(result).not.toEqual(NON_TAXABLE_RESIDENCE_TAX_DETAIL);
   });
 
@@ -342,6 +351,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     const dependents = calculateDependentDeductions([child], TEST_INCOME_YEAR);
 
     const result = calculateResidenceTax(1_010_000, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
+
     expect(result).toEqual({
       ...NON_TAXABLE_RESIDENCE_TAX_DETAIL,
       nonTaxableStatus: 'incomeThreshold',
@@ -356,6 +366,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     const dependents = calculateDependentDeductions([spouse, child], TEST_INCOME_YEAR);
 
     const result = calculateResidenceTax(1_360_000, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
+
     expect(result).toEqual({
       ...NON_TAXABLE_RESIDENCE_TAX_DETAIL,
       nonTaxableStatus: 'incomeThreshold',
@@ -369,6 +380,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     const dependents = calculateDependentDeductions([spouse, child], TEST_INCOME_YEAR);
 
     const result = calculateResidenceTax(1_360_001, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
+
     expect(result).not.toEqual(NON_TAXABLE_RESIDENCE_TAX_DETAIL);
   });
 
@@ -387,6 +399,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     // If spouse NOT counted: Limit is 450,000 -> 500,000 is taxable
 
     const result = calculateResidenceTax(500_000, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
+
     expect(result).not.toEqual(NON_TAXABLE_RESIDENCE_TAX_DETAIL);
   });
 
@@ -401,6 +414,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
 
     // Should be non-taxable at 1,000,000
     const result = calculateResidenceTax(1_000_000, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
+
     expect(result).toEqual({
       ...NON_TAXABLE_RESIDENCE_TAX_DETAIL,
       nonTaxableStatus: 'incomeThreshold',
@@ -441,6 +455,7 @@ describe('calculateResidenceTax - Personal Deduction Difference', () => {
       TEST_INCOME_YEAR,
       'age20to39',
     );
+
     expect(result.personalDeductionDifference).toBe(50_000);
   });
 
@@ -452,6 +467,7 @@ describe('calculateResidenceTax - Personal Deduction Difference', () => {
       TEST_INCOME_YEAR,
       'age20to39',
     );
+
     expect(result.personalDeductionDifference).toBe(50_000);
   });
 });
@@ -487,6 +503,7 @@ describe('calculateResidenceTax 障害者・寡婦・ひとり親 non-taxation',
       'under18',
       { disability: 'special', widowOrSingleParent: 'widowBereaved' },
     );
+
     expect(result.nonTaxableStatus).toBe('minor');
   });
 
@@ -500,6 +517,7 @@ describe('calculateResidenceTax 障害者・寡婦・ひとり親 non-taxation',
       'age20to39',
       { disability: 'regular', widowOrSingleParent: 'widowBereaved' },
     );
+
     expect(result.nonTaxableStatus).toBe('disability');
   });
 
@@ -512,6 +530,7 @@ describe('calculateResidenceTax 障害者・寡婦・ひとり親 non-taxation',
       'age20to39',
       { disability: 'none', widowOrSingleParent: 'widowBereaved' },
     );
+
     expect(result.totalResidenceTax).toBeGreaterThan(0);
   });
 });
@@ -534,6 +553,7 @@ describe('calculateResidenceTax personal deductions (人的控除)', () => {
 
   it('ignores a 寡婦/ひとり親 selection above the ¥5,000,000 ceiling', () => {
     const args = [6_000_000, 0, EMPTY_DEPENDENT_DEDUCTIONS, TEST_INCOME_YEAR, 'age20to39'] as const;
+
     expect(
       calculateResidenceTax(...args, { disability: 'none', widowOrSingleParent: 'widowBereaved' }),
     ).toEqual(calculateResidenceTax(...args));
@@ -555,6 +575,7 @@ describe('calculateResidenceTax foreign tax credit (地方税法37条の3, 314�
       NO_STATUS,
       { homeLoan: 0, foreignTax: { city: 9_467, prefecture: 6_311 } },
     );
+
     expect(result.city.cityIncomeTax).toBe(203_200);
     expect(result.prefecture.prefecturalIncomeTax).toBe(135_400);
     expect(result.totalResidenceTax).toBe(343_600);
@@ -574,6 +595,7 @@ describe('calculateResidenceTax foreign tax credit (地方税法37条の3, 314�
       NO_STATUS,
       { homeLoan: 0, foreignTax: { city: 50_000, prefecture: 10_000 } },
     );
+
     expect(result.city.cityIncomeTax).toBe(0);
     expect(result.prefecture.prefecturalIncomeTax).toBe(11_800);
     expect(result.totalResidenceTax).toBe(16_800);
@@ -592,6 +614,7 @@ describe('calculateResidenceTax foreign tax credit (地方税法37条の3, 314�
       NO_STATUS,
       { homeLoan: 20_000, foreignTax: { city: 25_000, prefecture: 5_000 } },
     );
+
     expect(result.city.cityIncomeTax).toBe(0);
     expect(result.prefecture.prefecturalIncomeTax).toBe(8_800);
     expect(result.totalResidenceTax).toBe(13_800);
@@ -600,6 +623,7 @@ describe('calculateResidenceTax foreign tax credit (地方税法37条の3, 314�
 
   it('applies no credit when no 所得割 is levied', () => {
     const credits = { homeLoan: 0, foreignTax: { city: 1_000, prefecture: 1_000 } };
+
     // At or below the 450,000 均等割 limit: nothing is levied at all.
     expect(
       calculateResidenceTax(
@@ -632,6 +656,7 @@ describe('calculateResidenceTax foreign tax credit (地方税法37条の3, 314�
       nonTaxableStatus: 'disability',
       nonTaxableLimit: NON_TAXABLE_STATUS_INCOME_LIMIT,
     });
+
     // Deductions leave no 課税総所得金額, so the 所得割 is 0 and only the 均等割 remains.
     const noTaxableIncome = calculateResidenceTax(
       1_000_000,
@@ -642,6 +667,7 @@ describe('calculateResidenceTax foreign tax credit (地方税法37条の3, 314�
       NO_STATUS,
       credits,
     );
+
     expect(noTaxableIncome.totalResidenceTax).toBe(5_000);
     expect(noTaxableIncome.foreignTaxCredit).toBeUndefined();
   });
@@ -667,6 +693,7 @@ describe('calculateResidenceTax minor (未成年者) non-taxation', () => {
       TEST_INCOME_YEAR,
       'under18',
     );
+
     expect(result.totalResidenceTax).toBeGreaterThan(0);
   });
 
@@ -680,6 +707,7 @@ describe('calculateResidenceTax minor (未成年者) non-taxation', () => {
         TEST_INCOME_YEAR,
         ageRange,
       );
+
       expect(result.totalResidenceTax).toBeGreaterThan(0);
     },
   );
@@ -693,6 +721,7 @@ describe('calculateResidenceTax minor (未成年者) non-taxation', () => {
     ];
     const deductions = calculateDependentDeductions(dependents, TEST_INCOME_YEAR, 1_355_000);
     const result = calculateResidenceTax(1_355_000, 0, deductions, TEST_INCOME_YEAR, 'under18');
+
     // The general non-taxable limit (with 2 dependents) applies even when income exceeds the minor limit.
     expect(result).toEqual({
       ...NON_TAXABLE_RESIDENCE_TAX_DETAIL,
@@ -764,6 +793,7 @@ describe('getSpecialDeductionMultiplier (特例控除割合)', () => {
   it('uses separateNationalRate (15%) when taxable income is 0 or less', () => {
     // 附則第5条の5第1項第5号: 90% - 15% * 1.021 = 74.685% (100分の74.685)
     const separateNationalRate = percent3(15);
+
     expect(getSpecialDeductionMultiplier(0, 0, separateNationalRate).equals(percent3(74.685))).toBe(
       true,
     );
