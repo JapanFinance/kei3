@@ -42,6 +42,8 @@ export interface IncomePercentileEstimate {
   isTopBracket: boolean;
   /** Published share of households in the open-ended top bracket, in percent. */
   topBracketPercent: number;
+  /** Lower bound (inclusive, yen) of the open-ended top bracket (e.g. ¥20,000,000). */
+  topBracketFloor: number;
 }
 
 /**
@@ -57,9 +59,10 @@ export const estimateIncomePercentile = (
 ): IncomePercentileEstimate => {
   const topBracket = ranges[ranges.length - 1]!;
   const topBracketPercent = topBracket.percent;
+  const topBracketFloor = topBracket.min_inclusive;
 
   if (income <= 0) {
-    return { percentile: 0, isTopBracket: false, topBracketPercent };
+    return { percentile: 0, isTopBracket: false, topBracketPercent, topBracketFloor };
   }
 
   let cumulativePercent = 0;
@@ -70,14 +73,24 @@ export const estimateIncomePercentile = (
       continue;
     }
     if (income < range.min_inclusive) {
-      return { percentile: cumulativePercent, isTopBracket: false, topBracketPercent };
+      return {
+        percentile: cumulativePercent,
+        isTopBracket: false,
+        topBracketPercent,
+        topBracketFloor,
+      };
     }
 
     const rangeSpan = range.max_exclusive - range.min_inclusive;
     // The open-ended top bracket has no width to interpolate across, so the cumulative total up to
     // its floor is the most the data supports: every income above the floor shares that bound.
     if (!Number.isFinite(rangeSpan)) {
-      return { percentile: cumulativePercent, isTopBracket: true, topBracketPercent };
+      return {
+        percentile: cumulativePercent,
+        isTopBracket: true,
+        topBracketPercent,
+        topBracketFloor,
+      };
     }
 
     const percentWithinRange = ((income - range.min_inclusive) / rangeSpan) * range.percent;
@@ -85,6 +98,7 @@ export const estimateIncomePercentile = (
       percentile: cumulativePercent + percentWithinRange,
       isTopBracket: false,
       topBracketPercent,
+      topBracketFloor,
     };
   }
 

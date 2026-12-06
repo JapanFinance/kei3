@@ -75,7 +75,7 @@ describe('TakeHomeChart', () => {
 
     expect(screen.getByText('Take-Home Pay Chart')).toBeInTheDocument();
     expect(screen.getByTestId('chart-canvas')).toBeInTheDocument();
-    expect(screen.getByText(/Chart Income Range:/)).toBeInTheDocument();
+    expect(screen.getByText(/Visible Chart Range:/)).toBeInTheDocument();
     expect(screen.queryByText('Chart Disabled')).not.toBeInTheDocument();
   });
 
@@ -107,7 +107,7 @@ describe('TakeHomeChart', () => {
       screen.getByText('The take-home pay chart is disabled for total incomes over ¥100,000,000.'),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('chart-canvas')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Chart Income Range:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Visible Chart Range:/)).not.toBeInTheDocument();
   });
 
   it('disables the chart when incomeStreams total exceeds 100 million yen even if currentIncome is not passed', () => {
@@ -338,7 +338,7 @@ describe('TakeHomeChart', () => {
     expect(screen.getByText(/: ¥25,000,000/)).toBeInTheDocument();
     expect(screen.getByTestId('chart-canvas')).toHaveAttribute('data-current-income', '25000000');
     expect(
-      screen.getByText(new RegExp(`This income is in the top ~${topPercent}% of`)),
+      screen.getByText(new RegExp(`This income is in the top ~${topPercent}% \\(¥20M\\+\\) of`)),
     ).toBeInTheDocument();
   });
 

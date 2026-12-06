@@ -225,6 +225,14 @@ const INCOME_SURVEY_SOURCES: Source[] = [
  * open menu keeps the capitalized labels; only sentence positions use this. */
 const lowercaseFirst = (label: string): string => label.charAt(0).toLowerCase() + label.slice(1);
 
+const formatCompactThreshold = (amount: number): string =>
+  amount >= 1_000_000 && amount % 1_000_000 === 0 ? `¥${amount / 1_000_000}M` : formatJPY(amount);
+
+const formatTopBracketSummary = (percent: number, floor: number): string => {
+  const share = percent > 0 ? `~${percent.toFixed(1)}%` : '<0.1%';
+  return `top ${share} (${formatCompactThreshold(floor)}+)`;
+};
+
 // Utility function to get the quintile band an income falls in, given the quintile boundaries
 const getQuintileBand = (income: number, boundaries: readonly number[]): { label: string } => {
   const edges = toBandEdges(boundaries);
@@ -469,7 +477,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
                 // label is dropped there.
                 const groupLabel = lowercaseFirst(distribution.label);
                 let info = estimate.isTopBracket
-                  ? `top ~${estimate.topBracketPercent.toFixed(1)}% of ${groupLabel}`
+                  ? `${formatTopBracketSummary(estimate.topBracketPercent, estimate.topBracketFloor)} of ${groupLabel}`
                   : `~${estimate.percentile.toFixed(1)} percentile of ${groupLabel}`;
                 if (!estimate.isTopBracket) {
                   info += ` (${getQuintileBand(income, quintileBoundaries).label})`;
@@ -581,7 +589,12 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
   const percentileEstimate = useMemo(
     () =>
       isChartDisabled
-        ? { percentile: 100, isTopBracket: true, topBracketPercent: 0 }
+        ? {
+            percentile: 100,
+            isTopBracket: true,
+            topBracketPercent: 0,
+            topBracketFloor: distribution.ranges.at(-1)!.min_inclusive,
+          }
         : estimateIncomePercentile(comparisonIncome, distribution.ranges),
     [comparisonIncome, distribution, isChartDisabled],
   );
@@ -816,7 +829,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
               >
                 {comparisonIncome > 0
                   ? percentileEstimate.isTopBracket
-                    ? `This income is in the top ~${percentileEstimate.topBracketPercent.toFixed(1)}% of `
+                    ? `This income is in the ${formatTopBracketSummary(percentileEstimate.topBracketPercent, percentileEstimate.topBracketFloor)} of `
                     : `This income is higher than ~${percentileEstimate.percentile.toFixed(1)}% of `
                   : 'Comparison group: '}
                 <Select
@@ -950,8 +963,24 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
                     </Box>
                     <Box component="tbody">
                       {QUINTILE_BAND_STYLES.map((style, i) => (
-                        <Box component="tr" key={style.label}>
-                          <Box component="td">{style.label.replace(' percentile', '')}</Box>
+                        <Box component="tr" key={style.label} sx={{ bgcolor: style.color }}>
+                          <Box component="td">
+                            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+                              <Box
+                                component="span"
+                                aria-hidden="true"
+                                sx={{
+                                  width: 12,
+                                  height: 12,
+                                  borderRadius: '3px',
+                                  bgcolor: style.color,
+                                  border: `1px solid ${style.color.replace('0.1)', '0.45)')}`,
+                                  flexShrink: 0,
+                                }}
+                              />
+                              {style.label.replace(' percentile', '')}
+                            </Box>
+                          </Box>
                           <Box component="td">
                             {i === 0 && <>¥0 - {formatQuintileBoundary(quintileBoundaries[0]!)}</>}
                             {i > 0 && i < QUINTILE_BAND_STYLES.length - 1 && (
@@ -994,9 +1023,15 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
                       <strong>Quintiles:</strong> The population divided into 5 equal groups (20%
                       each), from lowest to highest income.
                     </Typography>
-                    <Typography variant="body2" sx={{ fontSize: '0.82rem' }}>
+                    <Typography variant="body2" sx={{ fontSize: '0.82rem', mb: 0.5 }}>
                       The survey publishes exact quintile boundaries only for all households. For
                       other household types, boundaries are estimated from income distribution data.
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: '0.82rem' }}>
+                      All households at or above{' '}
+                      {formatCompactThreshold(percentileEstimate.topBracketFloor)} are reported in a
+                      single open-ended top bracket, so percentiles cannot be broken down further
+                      above that threshold.
                     </Typography>
                   </Box>
                   <SourceLinks sources={INCOME_SURVEY_SOURCES} />
@@ -1036,7 +1071,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
                   mb: { xs: 0.5, sm: 1 },
                 }}
               >
-                Chart Income Range: {formatJPY(chartRange.min)} - {formatJPY(chartRange.max)}
+                Visible Chart Range: {formatJPY(chartRange.min)} - {formatJPY(chartRange.max)}
               </Typography>
               <Box
                 sx={{

@@ -132,6 +132,7 @@ describe('estimateIncomePercentile', () => {
     expect(wellAbove.isTopBracket).toBe(true);
     expect(wellAbove.percentile).toBe(atFloor.percentile);
     expect(atFloor.topBracketPercent).toBe(typeRanges[typeRanges.length - 1]!.percent);
+    expect(atFloor.topBracketFloor).toBe(20_000_000);
   });
 
   it('reports the 全世帯 top bracket as the published 2000万円以上 share', () => {
