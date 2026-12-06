@@ -19,6 +19,7 @@ import {
 import { PublicPensionStreamForm } from './forms/PublicPensionStreamForm';
 import { RealEstateStreamForm } from './forms/RealEstateStreamForm';
 import { MINIMUM_TAX_REPORTING_NOTE, type StreamTypeFormProps } from './forms/streamFormShared';
+import { TemporaryIncomeStreamForm } from './forms/TemporaryIncomeStreamForm';
 import { WithholdingAccountStreamForm } from './forms/WithholdingAccountStreamForm';
 
 export { MINIMUM_TAX_REPORTING_NOTE };
@@ -47,6 +48,7 @@ const STREAM_FORM_COMPONENTS: { [T in IncomeStreamType]: React.FC<StreamTypeForm
   business: BusinessStreamForm,
   realEstate: RealEstateStreamForm,
   miscellaneous: MiscellaneousStreamForm,
+  temporary: TemporaryIncomeStreamForm,
   publicPension: PublicPensionStreamForm,
   withholdingAccount: WithholdingAccountStreamForm,
   capitalGains: CapitalGainsStreamForm,

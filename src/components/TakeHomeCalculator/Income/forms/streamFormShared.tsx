@@ -80,6 +80,22 @@ export const NTA_TAX_ANSWERS = {
     label:
       'Offsetting real estate losses against other income (不動産所得が赤字のときの通算) - NTA',
   },
+  temporaryIncome: {
+    href: 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1490.htm',
+    label: 'Temporary income (一時所得) - NTA',
+  },
+  temporaryIncomeInternalOffsetting: {
+    href: 'https://www.nta.go.jp/law/shitsugi/shotoku/02/04.htm',
+    label: 'Internal offsetting within temporary income (一時所得内の内部通算の可否) - NTA',
+  },
+  lifeInsuranceMaturity: {
+    href: 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1755.htm',
+    label: 'Life insurance maturity proceeds (生命保険契約に係る満期保険金等) - NTA',
+  },
+  quasiFinancialProducts: {
+    href: 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1520.htm',
+    label: 'Quasi-financial products (金融類似商品と税金) - NTA',
+  },
 };
 
 interface IncomeStreamFormShellProps {

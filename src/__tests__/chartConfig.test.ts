@@ -322,6 +322,40 @@ describe('generateChartData with investment income reported under 申告分離�
       });
     });
   });
+
+  it('holds temporary income constant across the sweep and labels it in the breakdown', () => {
+    const tempStream = {
+      id: 't1',
+      type: 'temporary' as const,
+      grossReceipts: 2_000_000,
+      directExpenses: 500_000,
+    };
+    const tempContext: TakeHomeInputs = {
+      ...context,
+      incomeStreams: [
+        { id: 's', type: 'salary', amount: 4_000_000, frequency: 'annual' },
+        tempStream,
+      ],
+    };
+
+    expect(heldIncomeInSweep(tempContext.incomeStreams)).toBe(1_500_000);
+    expect(scaleIncomeStreamsToIncome(tempContext.incomeStreams, 5_000_000)).toEqual([
+      { id: 's', type: 'salary', amount: 3_500_000, frequency: 'annual' },
+      tempStream,
+    ]);
+
+    const { datasets } = generateChartData({ min: 1_000_000, max: 5_000_000 }, tempContext);
+    const takeHome = datasets.find(d => d.label === 'Take-Home Pay')!;
+    const points = takeHome.data as (Point & {
+      breakdown?: { label: string; amount: number }[];
+    })[];
+
+    expect(points.map(p => p.x)).toEqual([2_000_000, 3_000_000, 4_000_000, 5_000_000]);
+    expect(points[0]!.breakdown).toEqual([
+      { label: 'Salary', amount: 500_000 },
+      { label: 'Temporary Income', amount: 1_500_000 },
+    ]);
+  });
 });
 
 describe('generateChartData with foreign tax', () => {

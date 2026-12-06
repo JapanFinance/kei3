@@ -1678,7 +1678,7 @@ describe('IncomeDetailsModal - Adding from each section', () => {
     for (const heading of [
       'Employment Income (給与所得)',
       'Business & Real Estate Income (事業・不動産所得)',
-      'Miscellaneous Income (雑所得)',
+      'Miscellaneous & Temporary Income (雑所得・一時所得)',
       'Public Pension Income (公的年金等)',
     ]) {
       expect(screen.getByText(heading)).toBeInTheDocument();
@@ -1686,7 +1686,7 @@ describe('IncomeDetailsModal - Adding from each section', () => {
     for (const label of [
       /add employment income/i,
       /add business \/ real estate income/i,
-      /add miscellaneous income/i,
+      /add miscellaneous \/ temporary income/i,
       /add public pension/i,
     ]) {
       expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
@@ -1717,12 +1717,132 @@ describe('IncomeDetailsModal - Adding from each section', () => {
   it('opens the form directly for a single-type section', async () => {
     const user = userEvent.setup();
     renderModal();
-    await user.click(screen.getByRole('button', { name: /add miscellaneous income/i }));
+    await user.click(screen.getByRole('button', { name: /add public pension/i }));
 
-    expect(screen.getByRole('heading', { name: 'Add Miscellaneous' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add Public Pension' })).toBeInTheDocument();
     expect(
-      screen.getByRole('textbox', { name: /annual income after expenses/i }),
+      screen.getByRole('textbox', { name: /annual gross pension income/i }),
     ).toBeInTheDocument();
+  });
+
+  it('lists Miscellaneous and Temporary in the Miscellaneous & Temporary Income menu and renders temporary cards and subtotal footer', async () => {
+    const user = userEvent.setup();
+    const onStreamsChange = vi.fn();
+    render(
+      <IncomeDetailsModal
+        open={true}
+        onClose={() => {}}
+        streams={[
+          salary,
+          { id: 't1', type: 'temporary', grossReceipts: 5_000_000, directExpenses: 3_500_000 },
+          { id: 't2', type: 'temporary', grossReceipts: 1_000_000, directExpenses: 1_500_000 },
+        ]}
+        onStreamsChange={onStreamsChange}
+      />,
+    );
+
+    expect(
+      screen.getByText('Receipts ¥5,000,000 · Direct expenses ¥3,500,000'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Subtotal: ¥1,000,000')).toBeInTheDocument();
+    expect(
+      screen.getByText('Temporary Income Special Deduction (特別控除): -¥500,000'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Taxable Temporary Income (½): ¥250,000')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: /add miscellaneous \/ temporary income/i }),
+    );
+    const menu = screen.getByRole('menu');
+
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map(item => item.textContent),
+    ).toEqual(['Miscellaneous雑所得', 'Temporary一時所得']);
+
+    await user.click(within(menu).getByRole('menuitem', { name: /temporary/i }));
+
+    expect(screen.getByRole('heading', { name: 'Add Temporary' })).toBeInTheDocument();
+  });
+
+  it('omits expenses subtitle when direct expenses are ¥0 and shows loss isolation footer for net temporary losses', () => {
+    const { rerender } = render(
+      <IncomeDetailsModal
+        open={true}
+        onClose={() => {}}
+        streams={[
+          salary,
+          { id: 't1', type: 'temporary', grossReceipts: 300_000, directExpenses: 0 },
+        ]}
+        onStreamsChange={() => {}}
+      />,
+    );
+
+    expect(screen.queryByText(/Direct expenses/)).not.toBeInTheDocument();
+    expect(screen.getByText('Taxable Temporary Income (½): ¥0')).toBeInTheDocument();
+
+    rerender(
+      <IncomeDetailsModal
+        open={true}
+        onClose={() => {}}
+        streams={[
+          salary,
+          { id: 't2', type: 'temporary', grossReceipts: 1_000_000, directExpenses: 1_500_000 },
+        ]}
+        onStreamsChange={() => {}}
+      />,
+    );
+
+    expect(screen.getByText('Subtotal: -¥500,000')).toBeInTheDocument();
+    expect(screen.getByText('Taxable Temporary Income (½): ¥0')).toBeInTheDocument();
+    expect(
+      screen.getByText('Temporary income losses cannot offset other income'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Temporary Income Special Deduction/)).not.toBeInTheDocument();
+  });
+
+  it('separates Miscellaneous Subtotal from Temporary Income when both are present and shows ordinary loss offset', () => {
+    const { rerender } = render(
+      <IncomeDetailsModal
+        open={true}
+        onClose={() => {}}
+        streams={[
+          salary,
+          { id: 'm1', type: 'miscellaneous', amount: 800_000 },
+          { id: 't1', type: 'temporary', grossReceipts: 1_000_000, directExpenses: 1_500_000 },
+        ]}
+        onStreamsChange={() => {}}
+      />,
+    );
+
+    expect(screen.getByText('Miscellaneous Subtotal: ¥800,000')).toBeInTheDocument();
+    expect(screen.queryByText('Subtotal: ¥300,000')).not.toBeInTheDocument();
+    expect(screen.getByText('Temporary Income (before deduction): -¥500,000')).toBeInTheDocument();
+    expect(screen.getByText('Taxable Temporary Income (½): ¥0')).toBeInTheDocument();
+    expect(
+      screen.getByText('Temporary income losses cannot offset other income'),
+    ).toBeInTheDocument();
+
+    rerender(
+      <IncomeDetailsModal
+        open={true}
+        onClose={() => {}}
+        streams={[
+          { id: 'b1', type: 'business', amount: -400_000 },
+          { id: 't2', type: 'temporary', grossReceipts: 1_500_000, directExpenses: 0 },
+        ]}
+        onStreamsChange={() => {}}
+        temporaryIncomeLossOffset={400_000}
+      />,
+    );
+
+    expect(screen.getByText('Subtotal: ¥1,500,000')).toBeInTheDocument();
+    expect(
+      screen.getByText('Temporary Income Special Deduction (特別控除): -¥500,000'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Ordinary Loss Offset (損益通算): -¥400,000')).toBeInTheDocument();
+    expect(screen.getByText('Taxable Temporary Income (½): ¥300,000')).toBeInTheDocument();
   });
 
   it('keeps the type fixed while editing', async () => {

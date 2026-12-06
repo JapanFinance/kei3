@@ -27,6 +27,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { summarizeTemporaryIncome } from '../../../data/temporaryIncome';
 import {
   DEFAULT_REPORTED_DIVIDENDS_TAXATION,
   type IncomeStream,
@@ -34,6 +35,7 @@ import {
   type ReportedDividendsTaxation,
   type TakeHomeInputs,
   type TakeHomeResults,
+  type TemporaryIncomeStream,
   type WithholdingOnlyInvestmentIncome,
 } from '../../../types/tax';
 import { formatJPY, formatMonthLong } from '../../../utils/formatters';
@@ -100,6 +102,11 @@ interface IncomeDetailsModalProps {
    * {@link netPublicPensionIncome}. Absent when every investment-income amount is 0.
    */
   investmentIncome?: TakeHomeResults['investmentIncome'];
+  /**
+   * Ordinary operating loss absorbed against net temporary income before ½ inclusion (所令198条),
+   * matching {@link TakeHomeResults.temporaryIncome}. Absent or 0 when none.
+   */
+  temporaryIncomeLossOffset?: number | undefined;
   /** Disables the initial appear fade when replacing a visible loading dialog. */
   transitionSlotProps?: DialogTransitionSlotProps | undefined;
 }
@@ -137,6 +144,8 @@ const getStreamCardPrimaryAmount = (stream: IncomeStream): number => {
   switch (stream.type) {
     case 'withholdingAccount':
       return stream.capitalGains + stream.dividends;
+    case 'temporary':
+      return stream.grossReceipts - stream.directExpenses;
     case 'salary':
     case 'bonus':
     case 'business':
@@ -168,6 +177,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
   calculationInputs,
   netPublicPensionIncome,
   investmentIncome,
+  temporaryIncomeLossOffset = 0,
   transitionSlotProps,
 }) => {
   const theme = useTheme();
@@ -274,6 +284,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
         return stream.location === 'foreign' ? 'Foreign property' : 'Domestic property';
       case 'business':
       case 'miscellaneous':
+      case 'temporary':
         return null;
       default: {
         const unhandled: never = stream;
@@ -652,8 +663,55 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
     </>
   ) : null;
 
+  const hasMiscStreams = streams.some(s => s.type === 'miscellaneous');
+  const miscOnlySubtotal = streams.reduce(
+    (sum, s) => (s.type === 'miscellaneous' ? sum + annualIncomeStreamAmount(s) : sum),
+    0,
+  );
+  const temporaryStreams = streams.filter(
+    (s): s is TemporaryIncomeStream => s.type === 'temporary',
+  );
+  const hasMixedMiscAndTemporary = hasMiscStreams && temporaryStreams.length > 0;
+  const temporaryNetBeforeDeduction = temporaryStreams.reduce(
+    (sum, s) => sum + (s.grossReceipts - s.directExpenses),
+    0,
+  );
+  const temporarySummary =
+    temporaryStreams.length > 0
+      ? summarizeTemporaryIncome(temporaryNetBeforeDeduction, temporaryIncomeLossOffset)
+      : undefined;
+  const miscellaneousSubtotalFooter = temporarySummary ? (
+    <>
+      {hasMixedMiscAndTemporary && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          Temporary Income (before deduction): {formatJPY(temporaryNetBeforeDeduction)}
+        </Typography>
+      )}
+      {temporarySummary.specialDeduction > 0 && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          Temporary Income Special Deduction (特別控除): -
+          {formatJPY(temporarySummary.specialDeduction)}
+        </Typography>
+      )}
+      {temporarySummary.lossOffsetBeforeHalving > 0 && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          Ordinary Loss Offset (損益通算): -{formatJPY(temporarySummary.lossOffsetBeforeHalving)}
+        </Typography>
+      )}
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        Taxable Temporary Income (½): {formatJPY(temporarySummary.taxableAmount)}
+      </Typography>
+      {temporaryNetBeforeDeduction < 0 && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          Temporary income losses cannot offset other income
+        </Typography>
+      )}
+    </>
+  ) : null;
+
   const subtotalFooters: Partial<Record<IncomeCategoryKey, React.ReactNode>> = {
     business: businessSubtotalFooter,
+    miscellaneous: miscellaneousSubtotalFooter,
     publicPension: publicPensionSubtotalFooter,
     investment: investmentSubtotalFooter,
   };
@@ -829,6 +887,15 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
                       (Annual: {formatJPY(getCommutingAllowanceAnnualAmount(stream))})
                     </Typography>
                   )}
+                  {stream.type === 'temporary' && stream.directExpenses > 0 && (
+                    <Typography
+                      variant="caption"
+                      sx={{ color: 'text.secondary', display: 'block' }}
+                    >
+                      Receipts {formatJPY(stream.grossReceipts)} · Direct expenses{' '}
+                      {formatJPY(stream.directExpenses)}
+                    </Typography>
+                  )}
                 </Box>
                 <Box sx={{ display: 'flex', flexShrink: 0, ml: 1 }}>
                   <IconButton
@@ -865,7 +932,11 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
               }}
             >
               <Chip
-                label={`Subtotal: ${formatJPY(subtotals[category.key])}`}
+                label={
+                  category.key === 'miscellaneous' && hasMixedMiscAndTemporary
+                    ? `Miscellaneous Subtotal: ${formatJPY(miscOnlySubtotal)}`
+                    : `Subtotal: ${formatJPY(subtotals[category.key])}`
+                }
                 size="small"
                 color={category.chipColor}
                 variant="outlined"

@@ -196,6 +196,7 @@ export const generateChartData = (
         business: 0,
         realEstate: 0,
         miscellaneous: 0,
+        temporary: 0,
         publicPension: 0,
         investment: 0,
       };
@@ -215,6 +216,9 @@ export const generateChartData = (
             break;
           case 'miscellaneous':
             groups.miscellaneous += annualIncomeStreamAmount(s);
+            break;
+          case 'temporary':
+            groups.temporary += annualIncomeContribution(s);
             break;
           case 'publicPension':
             groups.publicPension += annualIncomeStreamAmount(s);
@@ -245,6 +249,8 @@ export const generateChartData = (
         breakdown.push({ label: 'Real Estate', amount: groups.realEstate });
       if (groups.miscellaneous > 0)
         breakdown.push({ label: 'Miscellaneous', amount: groups.miscellaneous });
+      if (groups.temporary !== 0)
+        breakdown.push({ label: 'Temporary Income', amount: groups.temporary });
       if (groups.publicPension > 0)
         breakdown.push({ label: 'Public Pension Income', amount: groups.publicPension });
       if (groups.investment !== 0)

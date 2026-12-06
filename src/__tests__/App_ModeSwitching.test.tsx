@@ -53,7 +53,10 @@ describe('App Integration - Income Mode Switching', () => {
     await user.click(
       await screen.findByRole('button', { name: /delete income/i }, { timeout: 5000 }),
     );
-    await user.click(screen.getByRole('button', { name: /add miscellaneous income/i }));
+    await user.click(
+      screen.getByRole('button', { name: /add miscellaneous \/ temporary income/i }),
+    );
+    await user.click(screen.getByRole('menuitem', { name: /miscellaneous/i }));
     await user.type(
       screen.getByRole('textbox', { name: /annual income after expenses/i }),
       '5000000',

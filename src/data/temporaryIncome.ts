@@ -15,3 +15,37 @@ export const TEMPORARY_INCOME_SPECIAL_DEDUCTION = 500_000;
  * Local Tax Act Arts. 32(2) & 313(2) (地方税法第32条第2項・第313条第2項).
  */
 export const TEMPORARY_INCOME_INCLUSION_DIVISOR = 2;
+
+export interface TemporaryIncomeSummary {
+  /** Annual special deduction applied (`min(max(0, netBeforeDeduction), ¥500,000)`). */
+  specialDeduction: number;
+  /** Net temporary income after the special deduction (`一時所得の金額`, ≥ 0). */
+  netIncome: number;
+  /** Ordinary operating loss absorbed against netIncome before halving (所令198条), ≥ 0. */
+  lossOffsetBeforeHalving: number;
+  /** Final taxable amount included in 総所得金額 after pre-halving ordinary loss offset (所令198条). */
+  taxableAmount: number;
+}
+
+/**
+ * Summarizes pooled temporary income receipts minus direct expenses into special deduction,
+ * net temporary income, clamped pre-halving ordinary loss offset, and final taxable amount.
+ */
+export const summarizeTemporaryIncome = (
+  netBeforeDeduction: number,
+  lossOffsetBeforeHalving: number = 0,
+): TemporaryIncomeSummary => {
+  const positiveNet = Math.max(0, netBeforeDeduction);
+  const specialDeduction = Math.min(positiveNet, TEMPORARY_INCOME_SPECIAL_DEDUCTION);
+  const netIncome = Math.max(0, positiveNet - TEMPORARY_INCOME_SPECIAL_DEDUCTION);
+  const appliedLossOffset = Math.min(netIncome, Math.max(0, lossOffsetBeforeHalving));
+  const taxableAmount = Math.floor(
+    (netIncome - appliedLossOffset) / TEMPORARY_INCOME_INCLUSION_DIVISOR,
+  );
+  return {
+    specialDeduction,
+    netIncome,
+    lossOffsetBeforeHalving: appliedLossOffset,
+    taxableAmount,
+  };
+};

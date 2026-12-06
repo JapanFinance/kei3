@@ -71,7 +71,9 @@ export const calculateFurusatoTemporaryIncome = (
   existingTemporaryIncome: number = 0,
   customEconomicBenefit?: number,
 ): FurusatoTemporaryIncome => {
-  const prior = Math.max(0, Number.isFinite(existingTemporaryIncome) ? existingTemporaryIncome : 0);
+  // Allow negative prior temporary income (direct expenses > receipts) so internal offsetting
+  // (内部通算, Income Tax Act Art. 34(2)) reduces the Furusato return-gift temporary income.
+  const prior = Number.isFinite(existingTemporaryIncome) ? existingTemporaryIncome : 0;
   const specialDeduction = TEMPORARY_INCOME_SPECIAL_DEDUCTION;
   const isCustom = customEconomicBenefit !== undefined;
 
@@ -100,7 +102,7 @@ export const calculateFurusatoTemporaryIncome = (
   }
 
   const totalBenefit = prior + economicBenefit;
-  const remainingDeductionAllowance = Math.max(0, specialDeduction - totalBenefit);
+  const remainingDeductionAllowance = Math.max(0, specialDeduction - Math.max(0, totalBenefit));
   const netBeforeGifts = Math.max(0, prior - specialDeduction);
   const netWithGifts = Math.max(0, totalBenefit - specialDeduction);
   const netTemporaryIncome = netWithGifts - netBeforeGifts;
@@ -110,6 +112,7 @@ export const calculateFurusatoTemporaryIncome = (
 
   return {
     isEstimated: !isCustom,
+    ...(prior !== 0 && { priorTemporaryIncome: prior }),
     giftsValue,
     shippingCost,
     economicBenefit,
@@ -121,6 +124,8 @@ export const calculateFurusatoTemporaryIncome = (
 };
 
 export interface OneStopEligibilityDerived {
+  /** Taxable temporary income from user-entered entries (`½`, before Furusato gifts). */
+  taxableTemporaryIncome: number;
   giftTemporaryIncome: FurusatoTemporaryIncome;
   hasEmploymentIncome: boolean;
   grossEmploymentIncome: number;
@@ -156,8 +161,10 @@ export const evaluateOneStopIneligibilityReasons = (
   const reasons: OneStopIneligibilityReason[] = [];
   const hasHomeLoanCredit = (derived.homeLoanTaxCredit?.availableCredit ?? 0) > 0;
 
-  if (derived.giftTemporaryIncome.taxableTemporaryIncome > 0) {
-    reasons.push('taxableTemporaryIncome');
+  if (derived.taxableTemporaryIncome > 0) {
+    reasons.push('temporaryIncome');
+  } else if (derived.giftTemporaryIncome.taxableTemporaryIncome > 0) {
+    reasons.push('furusatoGiftTemporaryIncome');
   }
   if (derived.grossEmploymentIncome > MANDATORY_RETURN_SALARY_THRESHOLD) {
     reasons.push('employmentIncomeOverThreshold');

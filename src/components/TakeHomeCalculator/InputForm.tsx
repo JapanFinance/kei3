@@ -1085,6 +1085,7 @@ export const TakeHomeInputForm: React.FC<TaxInputFormProps> = ({
           calculationInputs={inputs}
           netPublicPensionIncome={netIncomeComponents.netPublicPensionIncome}
           investmentIncome={investmentIncome}
+          temporaryIncomeLossOffset={netIncomeComponents.temporaryIncomeLossOffsetBeforeHalving}
         />
       )}
 

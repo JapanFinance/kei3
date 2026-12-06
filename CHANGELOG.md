@@ -2,6 +2,13 @@
 
 All notable changes to the Japan Take-Home Pay Calculator will be documented in this file.
 
+## 2026-12-06: Support Temporary Income (一時所得)
+
+### New
+
+- **Temporary Income (一時所得)** can now be entered in Advanced income mode.
+- Multiple entries in the same year are combined for internal offsetting ([内部通算](https://www.nta.go.jp/law/shitsugi/shotoku/02/04.htm)) and share the single ¥500,000 annual special deduction with any Furusato Nozei return gifts, with half (½) of any remaining positive net balance included in aggregate taxable income. An overall temporary income loss cannot offset other income categories, whereas operating losses from business or real estate income offset net temporary income before the ½ reduction is applied.
+
 ## 2026-12-02: Changelog Atom feed
 
 ### New

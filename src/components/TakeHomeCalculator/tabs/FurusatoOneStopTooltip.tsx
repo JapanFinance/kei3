@@ -12,7 +12,8 @@ import SourceLinks, { type Source } from '../../ui/SourceLinks';
 import { DetailedTooltip } from '../../ui/Tooltips';
 
 export const ONE_STOP_INELIGIBILITY_LABELS: Record<OneStopIneligibilityReason, string> = {
-  taxableTemporaryIncome: 'taxable temporary income from Furusato Nozei return gifts',
+  temporaryIncome: 'taxable temporary income',
+  furusatoGiftTemporaryIncome: 'taxable temporary income from Furusato Nozei return gifts',
   employmentIncomeOverThreshold: 'gross employment income exceeding ¥20,000,000',
   publicPensionOverThreshold: 'gross public pension income exceeding ¥4,000,000',
   businessOrMiscIncome: 'business or miscellaneous income',

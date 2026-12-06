@@ -190,6 +190,23 @@ const INCOME_STREAM_BEHAVIOR: { [T in IncomeStreamType]: IncomeStreamBehavior<T>
     },
   ),
   miscellaneous: earned(s => s.amount),
+  // Temporary income (一時所得) is non-recurring, non-earned income: held constant across the chart
+  // sweep and excluded from the social-insurance dependent-coverage test's recurring 年間収入.
+  temporary: {
+    isEarnedIncome: false,
+    countsTowardCategorySubtotal: true,
+    annualAmount: s => s.grossReceipts - s.directExpenses,
+    validate: s => {
+      if (s.grossReceipts < 0) return 'Gross receipts cannot be negative.';
+      if (s.directExpenses < 0) return 'Direct expenses cannot be negative.';
+      if (s.grossReceipts === 0 && s.directExpenses > 0) {
+        // NTA Q&A (https://www.nta.go.jp/law/shitsugi/shotoku/02/04.htm): items with no payout
+        // (e.g. an expired term-life policy) cannot be internally offset against other temporary income.
+        return 'Direct expenses cannot be deducted when gross receipts are ¥0 (an expired policy or event with no payout cannot offset other temporary income).';
+      }
+      return undefined;
+    },
+  },
   publicPension: earned(s => s.amount, foreignTaxEntryError),
   stockCompensation: earned(s => s.amount),
   // A commuting allowance (通勤手当) reimburses a cost rather than paying for work.
@@ -357,6 +374,11 @@ export function totalCommutingAllowanceFromStreams(streams: readonly IncomeStrea
  * that is 申告不要 never reaches a 課税証明書, but the rule is about the amount, not where it can
  * be read from, so it counts all the same.
  *
+ * One-off temporary income (一時所得, e.g. lump-sum life insurance maturity proceeds or prizes)
+ * is non-recurring (一時的な収入) rather than 恒常的な収入 and is excluded from the social-insurance
+ * dependent certification test, even though taxable temporary income enters 合計所得金額 for tax
+ * dependents.
+ *
  * The commuting allowance is added back by name because it is the one amount earned income and
  * 年間収入 disagree on — annual income leaves it out as a cost reimbursement, while 認定 reads
  * 年間収入 off the 労働基準法第11条 賃金, which includes 諸手当, and a labour contract stating
@@ -378,6 +400,8 @@ export function totalCommutingAllowanceFromStreams(streams: readonly IncomeStrea
  *   https://www.kenpo.gr.jp/azbil-g/contents/04shinsei/case/fuyou_kabu.html
  * - 安川電機健康保険組合 FAQ
  *   https://www.yaskawa-kenpo.or.jp/asp/faq/faq.asp?articleid=12565
+ * - ホンダ健康保険組合 FAQ「被扶養者の個人年金保険や満期保険金の受け取り」
+ *   https://www.hondakenpo.or.jp/asp/faq/faq.asp?articleid=11589
  */
 export function dependentTestAnnualIncome(streams: readonly IncomeStream[]): number {
   let capitalGains = 0;
@@ -397,6 +421,9 @@ export function dependentTestAnnualIncome(streams: readonly IncomeStream[]): num
         break;
       case 'realEstate':
         realEstate += annualIncomeStreamAmount(s);
+        break;
+      case 'temporary':
+        // Non-recurring temporary income (一時的な収入) is excluded from prospective social-insurance 年間収入.
         break;
       case 'commutingAllowance':
         // Commuting allowances are annualized in totalCommutingAllowanceFromStreams above.
