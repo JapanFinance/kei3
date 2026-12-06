@@ -685,7 +685,9 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
     expect(within(tooltip).getByText('Remaining special deduction:')).toBeInTheDocument();
     expect(within(tooltip).getByText('¥0')).toBeInTheDocument();
     expect(
-      within(tooltip).getByText(/already used by entered temporary income/),
+      within(tooltip).getByText(
+        /Entered temporary income \(¥500,000\) already uses the ¥500,000 special deduction/,
+      ),
     ).toBeInTheDocument();
   });
 

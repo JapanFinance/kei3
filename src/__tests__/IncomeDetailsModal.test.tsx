@@ -1769,6 +1769,49 @@ describe('IncomeDetailsModal - Adding from each section', () => {
     expect(screen.queryByText(/Temporary Income Special Deduction/)).not.toBeInTheDocument();
   });
 
+  it('separates Miscellaneous Subtotal from Temporary Income when both are present and shows ordinary loss offset', () => {
+    const { rerender } = render(
+      <IncomeDetailsModal
+        open={true}
+        onClose={() => {}}
+        streams={[
+          salary,
+          { id: 'm1', type: 'miscellaneous', amount: 800_000 },
+          { id: 't1', type: 'temporary', grossReceipts: 1_000_000, directExpenses: 1_500_000 },
+        ]}
+        onStreamsChange={() => {}}
+      />,
+    );
+
+    expect(screen.getByText('Miscellaneous Subtotal: ¥800,000')).toBeInTheDocument();
+    expect(screen.queryByText('Subtotal: ¥300,000')).not.toBeInTheDocument();
+    expect(screen.getByText('Temporary Income (before deduction): -¥500,000')).toBeInTheDocument();
+    expect(screen.getByText('Taxable Temporary Income (½): ¥0')).toBeInTheDocument();
+    expect(
+      screen.getByText('Temporary income losses cannot offset other income'),
+    ).toBeInTheDocument();
+
+    rerender(
+      <IncomeDetailsModal
+        open={true}
+        onClose={() => {}}
+        streams={[
+          { id: 'b1', type: 'business', amount: -400_000 },
+          { id: 't2', type: 'temporary', grossReceipts: 1_500_000, directExpenses: 0 },
+        ]}
+        onStreamsChange={() => {}}
+        temporaryIncomeLossOffset={400_000}
+      />,
+    );
+
+    expect(screen.getByText('Subtotal: ¥1,500,000')).toBeInTheDocument();
+    expect(
+      screen.getByText('Temporary Income Special Deduction (特別控除): -¥500,000'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Ordinary Loss Offset (損益通算): -¥400,000')).toBeInTheDocument();
+    expect(screen.getByText('Taxable Temporary Income (½): ¥300,000')).toBeInTheDocument();
+  });
+
   it('keeps the type fixed while editing', async () => {
     const user = userEvent.setup();
     renderModal();

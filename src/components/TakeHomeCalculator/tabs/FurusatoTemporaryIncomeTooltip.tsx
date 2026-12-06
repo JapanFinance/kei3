@@ -274,7 +274,7 @@ export const FurusatoTemporaryIncomeTooltip: React.FC<FurusatoTemporaryIncomeToo
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
             {hasNetTempIncome
               ? prior >= temporaryIncome.specialDeduction
-                ? '½ of positive net temporary income is added to aggregate net income (総所得金額). The ¥500,000 special deduction is already used by entered temporary income.'
+                ? `½ of positive net temporary income is added to aggregate net income (総所得金額). Entered temporary income (${formatJPY(prior)}) already uses the ¥500,000 special deduction.`
                 : hasPriorTempIncome
                   ? '½ of positive net temporary income is added to aggregate net income (総所得金額). Shares the ¥500,000 special deduction with entered temporary income.'
                   : temporaryIncome.isEstimated

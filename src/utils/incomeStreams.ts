@@ -400,6 +400,8 @@ export function totalCommutingAllowanceFromStreams(streams: readonly IncomeStrea
  *   https://www.kenpo.gr.jp/azbil-g/contents/04shinsei/case/fuyou_kabu.html
  * - 安川電機健康保険組合 FAQ
  *   https://www.yaskawa-kenpo.or.jp/asp/faq/faq.asp?articleid=12565
+ * - ホンダ健康保険組合 FAQ「被扶養者の個人年金保険や満期保険金の受け取り」
+ *   https://www.hondakenpo.or.jp/asp/faq/faq.asp?articleid=11589
  */
 export function dependentTestAnnualIncome(streams: readonly IncomeStream[]): number {
   let capitalGains = 0;

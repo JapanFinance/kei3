@@ -27,10 +27,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  TEMPORARY_INCOME_INCLUSION_DIVISOR,
-  TEMPORARY_INCOME_SPECIAL_DEDUCTION,
-} from '../../../data/temporaryIncome';
+import { summarizeTemporaryIncomeGain } from '../../../data/temporaryIncome';
 import {
   DEFAULT_REPORTED_DIVIDENDS_TAXATION,
   type IncomeStream,
@@ -105,6 +102,11 @@ interface IncomeDetailsModalProps {
    * {@link netPublicPensionIncome}. Absent when every investment-income amount is 0.
    */
   investmentIncome?: TakeHomeResults['investmentIncome'];
+  /**
+   * Ordinary operating loss absorbed against net temporary income before ½ inclusion (所令198条),
+   * matching {@link TakeHomeResults.temporaryIncome}. Absent or 0 when none.
+   */
+  temporaryIncomeLossOffset?: number | undefined;
   /** Disables the initial appear fade when replacing a visible loading dialog. */
   transitionSlotProps?: DialogTransitionSlotProps | undefined;
 }
@@ -175,6 +177,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
   calculationInputs,
   netPublicPensionIncome,
   investmentIncome,
+  temporaryIncomeLossOffset = 0,
   transitionSlotProps,
 }) => {
   const theme = useTheme();
@@ -666,34 +669,48 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
     </>
   ) : null;
 
+  const hasMiscStreams = streams.some(s => s.type === 'miscellaneous');
+  const miscOnlySubtotal = streams.reduce(
+    (sum, s) => (s.type === 'miscellaneous' ? sum + annualIncomeStreamAmount(s) : sum),
+    0,
+  );
   const temporaryStreams = streams.filter(
     (s): s is TemporaryIncomeStream => s.type === 'temporary',
   );
+  const hasMixedMiscAndTemporary = hasMiscStreams && temporaryStreams.length > 0;
   const temporaryGainBeforeDeduction = temporaryStreams.reduce(
     (sum, s) => sum + (s.grossReceipts - s.directExpenses),
     0,
   );
-  const temporarySpecialDeduction = Math.min(
-    Math.max(0, temporaryGainBeforeDeduction),
-    TEMPORARY_INCOME_SPECIAL_DEDUCTION,
+  const temporarySummary = summarizeTemporaryIncomeGain(
+    temporaryGainBeforeDeduction,
+    temporaryIncomeLossOffset,
   );
-  const netTemporaryIncome = Math.max(
-    0,
-    temporaryGainBeforeDeduction - TEMPORARY_INCOME_SPECIAL_DEDUCTION,
-  );
-  const taxableTemporaryIncome = Math.floor(
-    netTemporaryIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR,
+  const appliedLossOffset = Math.min(
+    temporarySummary.netIncome,
+    Math.max(0, temporaryIncomeLossOffset),
   );
   const miscellaneousSubtotalFooter =
     temporaryStreams.length > 0 ? (
       <>
-        {temporarySpecialDeduction > 0 && (
+        {hasMixedMiscAndTemporary && (
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Temporary Income Special Deduction (特別控除): -{formatJPY(temporarySpecialDeduction)}
+            Temporary Income (before deduction): {formatJPY(temporaryGainBeforeDeduction)}
+          </Typography>
+        )}
+        {temporarySummary.specialDeduction > 0 && (
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            Temporary Income Special Deduction (特別控除): -
+            {formatJPY(temporarySummary.specialDeduction)}
+          </Typography>
+        )}
+        {appliedLossOffset > 0 && (
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            Ordinary Loss Offset (損益通算): -{formatJPY(appliedLossOffset)}
           </Typography>
         )}
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          Taxable Temporary Income (½): {formatJPY(taxableTemporaryIncome)}
+          Taxable Temporary Income (½): {formatJPY(temporarySummary.taxableAmount)}
         </Typography>
         {temporaryGainBeforeDeduction < 0 && (
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -926,7 +943,11 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
               }}
             >
               <Chip
-                label={`Subtotal: ${formatJPY(subtotals[category.key])}`}
+                label={
+                  category.key === 'miscellaneous' && hasMixedMiscAndTemporary
+                    ? `Miscellaneous Subtotal: ${formatJPY(miscOnlySubtotal)}`
+                    : `Subtotal: ${formatJPY(subtotals[category.key])}`
+                }
                 size="small"
                 color={category.chipColor}
                 variant="outlined"

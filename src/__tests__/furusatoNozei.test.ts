@@ -694,7 +694,6 @@ describe('evaluateOneStopIneligibilityReasons', () => {
 
     expect(reasons).toEqual([
       'temporaryIncome',
-      'taxableTemporaryIncome',
       'businessOrMiscIncome',
       'realEstateIncome',
       'foreignStockCompensation',
@@ -705,6 +704,17 @@ describe('evaluateOneStopIneligibilityReasons', () => {
       'foreignTaxCredit',
       'highIncomeMinimumTax',
     ]);
+
+    const giftOnlyTemporaryReasons = evaluateOneStopIneligibilityReasons(baseEligibilityInputs, {
+      ...baseDerived,
+      taxableTemporaryIncome: 0,
+      giftTemporaryIncome: {
+        ...baseDerived.giftTemporaryIncome,
+        netTemporaryIncome: 100_000,
+        taxableTemporaryIncome: 50_000,
+      },
+    });
+    expect(giftOnlyTemporaryReasons).toEqual(['taxableTemporaryIncome']);
   });
 
   it('flags pensioner unwithheld deductions when not employed and ignores Year 2+ home loan', () => {

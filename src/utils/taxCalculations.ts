@@ -10,10 +10,7 @@ import {
 import { calculateIncomeAdjustmentDeductionAmount } from '../data/netEmploymentIncome';
 import { calculateNetPublicPensionIncome } from '../data/publicPensionDeduction';
 import type { Rate } from '../data/rate';
-import {
-  TEMPORARY_INCOME_INCLUSION_DIVISOR,
-  TEMPORARY_INCOME_SPECIAL_DEDUCTION,
-} from '../data/temporaryIncome';
+import { summarizeTemporaryIncomeGain } from '../data/temporaryIncome';
 import type { Dependent } from '../types/dependents';
 import {
   CUSTOM_PROVIDER_ID,
@@ -1582,6 +1579,11 @@ const calculateTaxesCore = (
   // annualIncome gross, and the tax withheld on it comes off here like any other tax.
   const takeHomeIncome = annualIncome - totalSocialsAndTax;
 
+  const temporarySummary = summarizeTemporaryIncomeGain(
+    incomeBreakdown.temporaryIncomeGain,
+    temporaryIncomeLossOffsetBeforeHalving,
+  );
+
   let furusatoNozei: FurusatoNozeiDetails = ZERO_FURUSATO_NOZEI_DETAILS;
 
   // Calculate furusato limit and active donation plan simulation when not in a recursive probe
@@ -1671,7 +1673,7 @@ const calculateTaxesCore = (
       }
 
       const ineligibleReasons = evaluateOneStopIneligibilityReasons(inputs, {
-        taxableTemporaryIncome: Math.floor(netTemporaryIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR),
+        taxableTemporaryIncome: temporarySummary.halfNetIncome,
         giftTemporaryIncome: giftTempIncome,
         hasEmploymentIncome,
         grossEmploymentIncome,
@@ -1775,12 +1777,9 @@ const calculateTaxesCore = (
         grossReceipts: incomeBreakdown.temporaryGrossReceipts,
         directExpenses: incomeBreakdown.temporaryDirectExpenses,
         gainBeforeDeduction: incomeBreakdown.temporaryIncomeGain,
-        specialDeduction: Math.min(
-          Math.max(0, incomeBreakdown.temporaryIncomeGain),
-          TEMPORARY_INCOME_SPECIAL_DEDUCTION,
-        ),
+        specialDeduction: temporarySummary.specialDeduction,
         netIncome: netTemporaryIncome,
-        halfNetIncome: Math.floor(netTemporaryIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR),
+        halfNetIncome: temporarySummary.halfNetIncome,
         ...(temporaryIncomeLossOffsetBeforeHalving > 0 && {
           lossOffsetBeforeHalving: temporaryIncomeLossOffsetBeforeHalving,
         }),
