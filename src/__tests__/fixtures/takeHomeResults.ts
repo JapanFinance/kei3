@@ -7,7 +7,7 @@ import {
   ZERO_FURUSATO_CALCULATION_BREAKDOWN,
   type FurusatoNozeiDetails,
   type ResidenceTaxDetails,
-  type TakeHomeResults,
+  type TakeHomeResultsWithFurusato,
 } from '../../types/tax';
 import { calculateFurusatoTemporaryIncome } from '../../utils/furusatoNozei';
 
@@ -77,12 +77,14 @@ export const makeFurusatoNozeiDetails = (
 };
 
 /**
- * Builds a complete {@link TakeHomeResults} for component and cap-detection tests, with
+ * Builds a complete {@link TakeHomeResultsWithFurusato} for component and cap-detection tests, with
  * every required field present and zeroed. Overrides replace whole fields, so pass a
  * {@link makeResidenceTaxDetails} or {@link makeFurusatoNozeiDetails} result to vary the
  * nested details.
  */
-export const makeTakeHomeResults = (overrides: Partial<TakeHomeResults> = {}): TakeHomeResults => ({
+export const makeTakeHomeResults = (
+  overrides: Partial<TakeHomeResultsWithFurusato> = {},
+): TakeHomeResultsWithFurusato => ({
   annualIncome: 0,
   hasEmploymentIncome: false,
   nationalIncomeTax: 0,

@@ -31,27 +31,12 @@ import {
   DEFAULT_HOUSEHOLD_TYPE,
   type HouseholdType,
 } from '../../data/income';
-import type { Dependent } from '../../types/dependents';
-import type { HealthInsuranceProviderId, NHIPaymentAttribution } from '../../types/healthInsurance';
-import type {
-  ChartRange,
-  CustomEmployeesHealthInsuranceRates,
-  IncomeStream,
-  ReportedDividendsTaxation,
-  LifeInsuranceInput,
-  EarthquakeInsuranceInput,
-  MedicalExpensesInput,
-  PersonalCircumstancesInput,
-  HomeLoanTaxCreditInput,
-  ForeignTaxCreditInput,
-} from '../../types/tax';
-import type { TaxpayerAgeRange } from '../../types/taxpayerAge';
-import { detectCaps } from '../../utils/capDetection';
+import type { ChartRange, TakeHomeInputs } from '../../types/tax';
 import {
   generateChartData,
   getChartOptions,
-  scaleIncomeStreamsToIncome,
   currentAndMedianIncomeChartPlugin,
+  type ChartBarPoint,
 } from '../../utils/chartConfig';
 import { formatJPY } from '../../utils/formatters';
 import {
@@ -62,7 +47,6 @@ import {
 } from '../../utils/incomeDistribution';
 import { totalAnnualIncomeFromStreams } from '../../utils/incomeStreams';
 import { useLoadMilestone } from '../../utils/loadMilestones';
-import { calculateTaxes } from '../../utils/taxCalculations';
 import { SIMPLE_TOOLTIP_ICON } from '../ui/constants';
 import SourceLinks, { type Source } from '../ui/SourceLinks';
 import { DetailedTooltip } from '../ui/Tooltips';
@@ -143,34 +127,9 @@ ChartJS.register(
   quintileBandsPlugin,
 );
 
-interface TakeHomeChartProps {
-  currentIncome: number;
-  incomeYear: number;
-  ageRange: TaxpayerAgeRange;
-  longTermCareCategory1ManualEntry?: boolean;
-  longTermCareCategory1Premium: number;
-  healthInsuranceProvider: HealthInsuranceProviderId;
-  nationalPensionExemption?: boolean;
-  region: string;
-  dcPlanContributions: number;
-  dependents: Dependent[];
-  customEHIRates?: CustomEmployeesHealthInsuranceRates | undefined;
+export interface TakeHomeChartProps {
+  inputs: TakeHomeInputs;
   className?: string;
-  manualSocialInsuranceEntry?: boolean;
-  manualSocialInsuranceAmount?: number;
-  incomeStreams?: IncomeStream[];
-  /** The election that taxes every reported dividend in {@link incomeStreams}; the default when omitted. */
-  reportedDividendsTaxation?: ReportedDividendsTaxation | undefined;
-  blueFilerDeduction?: number | undefined;
-  lifeInsurance: LifeInsuranceInput;
-  earthquakeInsurance: EarthquakeInsuranceInput;
-  medicalExpenses: MedicalExpensesInput;
-  personalCircumstances: PersonalCircumstancesInput;
-  homeLoanTaxCredit?: HomeLoanTaxCreditInput | undefined;
-  /** Foreign tax entered by hand; held at the entered amount across the sweep. */
-  foreignTaxCredit?: ForeignTaxCreditInput | undefined;
-  nhiPaymentAttribution?: NHIPaymentAttribution | undefined;
-  nhiHouseholdRegion?: string | undefined;
 }
 
 // Define a type for the mark objects
@@ -267,33 +226,7 @@ const calculateAutoCenteredRange = (income: number): ChartRange => {
   return { min, max };
 };
 
-const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
-  currentIncome,
-  incomeYear,
-  ageRange,
-  longTermCareCategory1ManualEntry,
-  longTermCareCategory1Premium,
-  healthInsuranceProvider,
-  nationalPensionExemption,
-  region,
-  dcPlanContributions,
-  dependents,
-  customEHIRates,
-  className = '',
-  manualSocialInsuranceEntry,
-  manualSocialInsuranceAmount = 0,
-  incomeStreams = [],
-  reportedDividendsTaxation,
-  blueFilerDeduction,
-  lifeInsurance,
-  earthquakeInsurance,
-  medicalExpenses,
-  personalCircumstances,
-  homeLoanTaxCredit,
-  foreignTaxCredit,
-  nhiPaymentAttribution,
-  nhiHouseholdRegion,
-}) => {
+const TakeHomeChart: React.FC<TakeHomeChartProps> = ({ inputs, className = '' }) => {
   useLoadMilestone('chart-rendered');
 
   const theme = useTheme<Theme & Partial<Pick<CssVarsTheme, 'colorSchemes'>>>();
@@ -302,15 +235,18 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
     (colorScheme && theme.colorSchemes?.[colorScheme]?.palette.text.primary) ??
     theme.palette.text.primary;
 
-  const totalIncome = Math.max(
-    currentIncome,
-    incomeStreams.length > 0 ? totalAnnualIncomeFromStreams(incomeStreams) : 0,
+  const currentIncome = useMemo(
+    () => totalAnnualIncomeFromStreams(inputs.incomeStreams),
+    [inputs.incomeStreams],
   );
-  const isChartDisabled = totalIncome > MAX_CHART_INCOME;
+  const isChartDisabled = currentIncome > MAX_CHART_INCOME;
 
   // Cohabiting household income on the 国民生活基礎調査 basis: taxpayer's annual income plus
   // any same-household members' gross employment/pension income and other net income.
-  const otherHouseholdIncome = useMemo(() => otherHouseholdMembersIncome(dependents), [dependents]);
+  const otherHouseholdIncome = useMemo(
+    () => otherHouseholdMembersIncome(inputs.dependents),
+    [inputs.dependents],
+  );
   const householdIncome = currentIncome + otherHouseholdIncome;
 
   // Defaults to household comparison once cohabiting members contribute positive income, while
@@ -388,63 +324,8 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
     if (isChartDisabled) {
       return { datasets: [] };
     }
-    return generateChartData(
-      chartRange,
-      {
-        incomeYear,
-        ageRange,
-        longTermCareCategory1ManualEntry: longTermCareCategory1ManualEntry ?? false,
-        longTermCareCategory1Premium,
-        healthInsuranceProvider,
-        nationalPensionExemption,
-        region,
-        dcPlanContributions,
-        dependents,
-        customEHIRates,
-        manualSocialInsuranceEntry: manualSocialInsuranceEntry ?? false,
-        manualSocialInsuranceAmount,
-        incomeStreams,
-        reportedDividendsTaxation,
-        blueFilerDeduction,
-        lifeInsurance,
-        earthquakeInsurance,
-        medicalExpenses,
-        personalCircumstances,
-        homeLoanTaxCredit,
-        foreignTaxCredit,
-        nhiPaymentAttribution,
-        nhiHouseholdRegion,
-      },
-      capBorderColor,
-    );
-  }, [
-    isChartDisabled,
-    chartRange,
-    capBorderColor,
-    incomeYear,
-    ageRange,
-    longTermCareCategory1ManualEntry,
-    longTermCareCategory1Premium,
-    healthInsuranceProvider,
-    nationalPensionExemption,
-    region,
-    dcPlanContributions,
-    dependents,
-    customEHIRates,
-    manualSocialInsuranceEntry,
-    manualSocialInsuranceAmount,
-    incomeStreams,
-    reportedDividendsTaxation,
-    blueFilerDeduction,
-    lifeInsurance,
-    earthquakeInsurance,
-    medicalExpenses,
-    personalCircumstances,
-    homeLoanTaxCredit,
-    foreignTaxCredit,
-    nhiPaymentAttribution,
-    nhiHouseholdRegion,
-  ]);
+    return generateChartData(chartRange, inputs, capBorderColor);
+  }, [isChartDisabled, chartRange, inputs, capBorderColor]);
 
   // Get chart options using the utility function
   const chartOptions = useMemo<ChartOptions<'bar' | 'line'>>(() => {
@@ -459,7 +340,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
       animateChart,
     );
 
-    // Enhance tooltips to include percentile and cap information
+    // Enhance tooltips to include percentile and precomputed cap information
     return {
       ...baseOptions,
       plugins: {
@@ -470,8 +351,9 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
           callbacks: {
             ...baseOptions.plugins?.tooltip?.callbacks,
             afterTitle: (tooltipItems: TooltipItem<'bar' | 'line'>[]) => {
-              if (tooltipItems.length > 0 && tooltipItems[0]?.parsed.x != null) {
-                const income = tooltipItems[0].parsed.x;
+              const item = tooltipItems[0];
+              if (item?.parsed.x != null) {
+                const income = item.parsed.x;
                 const estimate = estimateIncomePercentile(income, distribution.ranges);
                 // Above the open-ended top bracket the survey supports only a bound, so the band
                 // label is dropped there.
@@ -483,41 +365,10 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
                   info += ` (${getQuintileBand(income, quintileBoundaries).label})`;
                 }
 
-                // Calculate full tax results for this income level to get cap status.
-                // Scale the user's actual streams to the hovered income the same way
-                // generateChartData does, so the cap badge matches the bars exactly.
-                const taxInputs = {
-                  incomeYear,
-                  ageRange,
-                  longTermCareCategory1ManualEntry: longTermCareCategory1ManualEntry ?? false,
-                  longTermCareCategory1Premium,
-                  healthInsuranceProvider,
-                  nationalPensionExemption,
-                  region,
-                  dcPlanContributions,
-                  dependents,
-                  customEHIRates,
-                  manualSocialInsuranceEntry: manualSocialInsuranceEntry ?? false,
-                  manualSocialInsuranceAmount,
-                  incomeStreams: scaleIncomeStreamsToIncome(incomeStreams, income),
-                  reportedDividendsTaxation,
-                  ...(blueFilerDeduction !== undefined && { blueFilerDeduction }),
-                  lifeInsurance,
-                  earthquakeInsurance,
-                  medicalExpenses,
-                  personalCircumstances,
-                  homeLoanTaxCredit,
-                  foreignTaxCredit,
-                  nhiPaymentAttribution,
-                  nhiHouseholdRegion,
-                };
-
-                const taxResults = calculateTaxes(taxInputs);
-
-                // Use the calculated results for cap detection
-                const capStatus = detectCaps(taxResults, incomeYear);
-
-                if (capStatus.healthInsuranceCapped || capStatus.pensionCapped) {
+                // Read cap status precomputed by generateChartData for this bar so hovering
+                // never re-runs the tax engine and always matches the bars exactly.
+                const capStatus = (item.raw as ChartBarPoint | undefined)?.caps;
+                if (capStatus && (capStatus.healthInsuranceCapped || capStatus.pensionCapped)) {
                   const cappedItems: string[] = [];
                   if (capStatus.pensionCapped) cappedItems.push('Pension');
                   if (capStatus.healthInsuranceCapped) cappedItems.push('Health Insurance');
@@ -535,31 +386,8 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
   }, [
     chartRange,
     comparisonIncome,
-    incomeYear,
     useCompactLabelFormat,
     animateChart,
-    ageRange,
-    longTermCareCategory1ManualEntry,
-    longTermCareCategory1Premium,
-    healthInsuranceProvider,
-    nationalPensionExemption,
-    region,
-    dcPlanContributions,
-    dependents,
-    customEHIRates,
-    manualSocialInsuranceEntry,
-    manualSocialInsuranceAmount,
-    lifeInsurance,
-    earthquakeInsurance,
-    medicalExpenses,
-    personalCircumstances,
-    homeLoanTaxCredit,
-    foreignTaxCredit,
-    nhiPaymentAttribution,
-    nhiHouseholdRegion,
-    incomeStreams,
-    reportedDividendsTaxation,
-    blueFilerDeduction,
     distribution,
     quintileBoundaries,
     isChartDisabled,
@@ -601,7 +429,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
 
   const comparisonBasisLabel =
     comparisonBasis === 'household' ? 'Household income' : 'Individual income';
-  const chartAriaLabel = manualSocialInsuranceEntry
+  const chartAriaLabel = inputs.manualSocialInsuranceEntry
     ? 'Take-home pay chart. Comparative data across other income levels is unavailable when using manual social insurance entry.'
     : `Take-home pay breakdown chart from ${formatJPY(chartRange.min)} to ${formatJPY(chartRange.max)}. ${comparisonBasisLabel}: ${formatJPY(comparisonIncome)}, median income: ${formatJPY(distribution.median)}.`;
 
@@ -680,7 +508,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
               options={chartOptions}
               style={{ height: '100%', width: '100%' }}
             />
-            {manualSocialInsuranceEntry && (
+            {inputs.manualSocialInsuranceEntry && (
               <Paper
                 elevation={2}
                 sx={{

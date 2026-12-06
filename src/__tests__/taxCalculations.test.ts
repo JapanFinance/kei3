@@ -163,7 +163,7 @@ describe('calculateTaxes', () => {
       manualSocialInsuranceAmount: 0,
       incomeYear: 2026,
     };
-    const result = calculateTaxes(inputs);
+    const result = calculateTaxes(inputs, { furusato: 'limitOnly' });
 
     expect(result.nationalIncomeTax).toBe(0);
     expect(result.residenceTax.totalResidenceTax).toBe(0);
@@ -180,7 +180,7 @@ describe('calculateTaxes', () => {
     expect(result.pensionPayments).toBe(96_624);
     expect(result.employmentInsurance).toBe(0);
     expect(result.hasEmploymentIncome).toBe(false);
-    expect(result.furusatoNozei.limit).toBe(0);
+    expect(result.furusatoLimit).toBe(0);
     // Minimum-grade premiums are owed even with no salary; take-home is honestly negative
     expect(result.takeHomeIncome).toBe(-131_486);
   });
@@ -2422,51 +2422,63 @@ describe('Real Estate Income (不動産所得)', () => {
       incomeYear: 2026,
     };
 
-    const baseResult = calculateTaxes({
-      ...baseInputs,
-      incomeStreams: [{ id: 's1', type: 'salary', amount: 8_000_000, frequency: 'annual' }],
-    });
+    const baseResult = calculateTaxes(
+      {
+        ...baseInputs,
+        incomeStreams: [{ id: 's1', type: 'salary', amount: 8_000_000, frequency: 'annual' }],
+      },
+      { furusato: 'limitOnly' },
+    );
 
     // 1. Positive real estate increases furusato limit
-    const positiveResult = calculateTaxes({
-      ...baseInputs,
-      blueFilerDeduction: 650_000,
-      incomeStreams: [
-        { id: 's1', type: 'salary', amount: 8_000_000, frequency: 'annual' },
-        { id: 're', type: 'realEstate', amount: 2_000_000, location: 'domestic', foreignTax: 0 },
-      ],
-    });
+    const positiveResult = calculateTaxes(
+      {
+        ...baseInputs,
+        blueFilerDeduction: 650_000,
+        incomeStreams: [
+          { id: 's1', type: 'salary', amount: 8_000_000, frequency: 'annual' },
+          { id: 're', type: 'realEstate', amount: 2_000_000, location: 'domestic', foreignTax: 0 },
+        ],
+      },
+      { furusato: 'limitOnly' },
+    );
 
-    expect(positiveResult.furusatoNozei.limit).toBeGreaterThan(baseResult.furusatoNozei.limit);
+    expect(positiveResult.furusatoLimit).toBeGreaterThan(baseResult.furusatoLimit);
 
     // 2. Allowable real estate loss reduces furusato limit
-    const lossResult = calculateTaxes({
-      ...baseInputs,
-      incomeStreams: [
-        { id: 's1', type: 'salary', amount: 8_000_000, frequency: 'annual' },
-        { id: 're', type: 'realEstate', amount: -1_000_000, location: 'domestic', foreignTax: 0 },
-      ],
-    });
+    const lossResult = calculateTaxes(
+      {
+        ...baseInputs,
+        incomeStreams: [
+          { id: 's1', type: 'salary', amount: 8_000_000, frequency: 'annual' },
+          { id: 're', type: 'realEstate', amount: -1_000_000, location: 'domestic', foreignTax: 0 },
+        ],
+      },
+      { furusato: 'limitOnly' },
+    );
 
-    expect(lossResult.furusatoNozei.limit).toBeLessThan(baseResult.furusatoNozei.limit);
+    expect(lossResult.furusatoLimit).toBeLessThan(baseResult.furusatoLimit);
 
     // 3. Fully disallowed real estate loss (all land debt interest) does not reduce furusato limit
-    const disallowedResult = calculateTaxes({
-      ...baseInputs,
-      incomeStreams: [
-        { id: 's1', type: 'salary', amount: 8_000_000, frequency: 'annual' },
-        {
-          id: 're',
-          type: 'realEstate',
-          amount: -1_000_000,
-          location: 'domestic',
-          foreignTax: 0,
-          landDebtInterest: 1_000_000,
-        },
-      ],
-    });
+    const disallowedResult = calculateTaxes(
+      {
+        ...baseInputs,
+        incomeStreams: [
+          { id: 's1', type: 'salary', amount: 8_000_000, frequency: 'annual' },
+          {
+            id: 're',
+            type: 'realEstate',
+            amount: -1_000_000,
+            location: 'domestic',
+            foreignTax: 0,
+            landDebtInterest: 1_000_000,
+          },
+        ],
+      },
+      { furusato: 'limitOnly' },
+    );
 
-    expect(disallowedResult.furusatoNozei.limit).toBe(baseResult.furusatoNozei.limit);
+    expect(disallowedResult.furusatoLimit).toBe(baseResult.furusatoLimit);
   });
 });
 
@@ -2657,14 +2669,17 @@ describe('Additional income deductions (life, earthquake, medical, other)', () =
   });
 
   it('lowers the furusato nozei limit when residence tax falls', () => {
-    const base = calculateTaxes(baseSalaryInputs);
-    const withDeductions = calculateTaxes({
-      ...baseSalaryInputs,
-      lifeInsurance: { generalNew: 100_000, medicalCareNew: 80_000, pensionNew: 100_000 },
-      earthquakeInsurance: { earthquake: 50_000, longTermOld: 0 },
-    });
+    const base = calculateTaxes(baseSalaryInputs, { furusato: 'limitOnly' });
+    const withDeductions = calculateTaxes(
+      {
+        ...baseSalaryInputs,
+        lifeInsurance: { generalNew: 100_000, medicalCareNew: 80_000, pensionNew: 100_000 },
+        earthquakeInsurance: { earthquake: 50_000, longTermOld: 0 },
+      },
+      { furusato: 'limitOnly' },
+    );
 
-    expect(withDeductions.furusatoNozei.limit).toBeLessThan(base.furusatoNozei.limit);
+    expect(withDeductions.furusatoLimit).toBeLessThan(base.furusatoLimit);
   });
 
   it('subtracts deductions before the home loan credit, shifting it toward the residence spillover', () => {
@@ -3410,12 +3425,12 @@ describe('calculateTaxes age-range rules', () => {
 
     it('exempts residence tax entirely for a minor with 合計所得金額 at or below 1.35M', () => {
       // Miscellaneous income counts at face value, so 合計所得金額 = 1,350,000 exactly.
-      const result = calculateTaxes(minorInputs('under18', 1_350_000));
+      const result = calculateTaxes(minorInputs('under18', 1_350_000), { furusato: 'limitOnly' });
 
       expect(result.residenceTax.totalResidenceTax).toBe(0);
       expect(result.residenceTax.perCapitaTax).toBe(0);
       expect(result.residenceTax.nonTaxableStatus).toBe('minor');
-      expect(result.furusatoNozei.limit).toBe(0);
+      expect(result.furusatoLimit).toBe(0);
     });
 
     it('taxes a minor normally above the 1.35M limit', () => {
@@ -3882,11 +3897,14 @@ describe('calculateTaxes with public pension income', () => {
   });
 
   it('bases NHI premiums on the net pension income', () => {
-    const pension = calculateTaxes(pensionInputs('age65to69'));
-    const equivalentMisc = calculateTaxes({
-      ...pensionInputs('age65to69'),
-      incomeStreams: [{ type: 'miscellaneous' as const, amount: 1_300_000, id: 'm1' }],
-    });
+    const pension = calculateTaxes(pensionInputs('age65to69'), { furusato: 'limitOnly' });
+    const equivalentMisc = calculateTaxes(
+      {
+        ...pensionInputs('age65to69'),
+        incomeStreams: [{ type: 'miscellaneous' as const, amount: 1_300_000, id: 'm1' }],
+      },
+      { furusato: 'limitOnly' },
+    );
 
     expect(pension.healthInsurance).toBe(equivalentMisc.healthInsurance);
     expect(pension.healthInsurance).toBeGreaterThan(0);
@@ -3897,7 +3915,7 @@ describe('calculateTaxes with public pension income', () => {
     expect(pension.residenceTax.totalResidenceTax).toBe(
       equivalentMisc.residenceTax.totalResidenceTax,
     );
-    expect(pension.furusatoNozei.limit).toBe(equivalentMisc.furusatoNozei.limit);
+    expect(pension.furusatoLimit).toBe(equivalentMisc.furusatoLimit);
     expect(pension.nationalIncomeTax).toBeGreaterThan(0);
     // No National Pension contributions at 65-69, and no employment insurance,
     // so take-home is income minus taxes, the health premium, and the estimated
@@ -3916,15 +3934,21 @@ describe('calculateTaxes with public pension income', () => {
   });
 
   it('bases the 後期高齢者医療 premium on the net pension income at 75+', () => {
-    const pension = calculateTaxes({
-      ...pensionInputs('age75plus'),
-      healthInsuranceProvider: LATTER_STAGE_ELDERLY_ID,
-    });
-    const equivalentMisc = calculateTaxes({
-      ...pensionInputs('age75plus'),
-      healthInsuranceProvider: LATTER_STAGE_ELDERLY_ID,
-      incomeStreams: [{ type: 'miscellaneous' as const, amount: 1_300_000, id: 'm1' }],
-    });
+    const pension = calculateTaxes(
+      {
+        ...pensionInputs('age75plus'),
+        healthInsuranceProvider: LATTER_STAGE_ELDERLY_ID,
+      },
+      { furusato: 'limitOnly' },
+    );
+    const equivalentMisc = calculateTaxes(
+      {
+        ...pensionInputs('age75plus'),
+        healthInsuranceProvider: LATTER_STAGE_ELDERLY_ID,
+        incomeStreams: [{ type: 'miscellaneous' as const, amount: 1_300_000, id: 'm1' }],
+      },
+      { furusato: 'limitOnly' },
+    );
 
     expect(pension.healthInsurance).toBe(equivalentMisc.healthInsurance);
     // Same 合計所得金額 and same premium, so the taxes computed on them agree too.
@@ -3932,7 +3956,7 @@ describe('calculateTaxes with public pension income', () => {
     expect(pension.residenceTax.totalResidenceTax).toBe(
       equivalentMisc.residenceTax.totalResidenceTax,
     );
-    expect(pension.furusatoNozei.limit).toBe(equivalentMisc.furusatoNozei.limit);
+    expect(pension.furusatoLimit).toBe(equivalentMisc.furusatoLimit);
   });
 
   it('reduces the deduction band when other net income exceeds ¥10,000,000', () => {
@@ -4960,7 +4984,9 @@ describe('calculateTaxes with investment income reported under 申告分離課�
   });
 
   it('raises the furusato nozei limit through the 所得割 on the reported income', () => {
-    const result = calculateTaxes(salaryInputs([reportedDividends(1_000_000)]));
+    const result = calculateTaxes(salaryInputs([reportedDividends(1_000_000)]), {
+      furusato: 'full',
+    });
 
     // 所得割 172,900 + 115,200 = 288,100 is the cap base (附則第33条の2第3項第4号); 20% = 57,620.
     // 特例控除割合 for 課税総所得金額 2,407,000 − (50,000 + 560,000) 人的控除差調整額 = 1,797,000
@@ -5057,7 +5083,9 @@ describe('calculateTaxes with investment income reported under 申告分離課�
       // 1,500,000 of pension → 雑所得 400,000; 合計所得金額 1,400,000; NHI 168,283 + 第1号 98,500 =
       // 266,783. 住民税: 400,000 − 266,783 − 430,000 < 0 → 課税総所得金額 0, the 296,783 left over
       // comes off the dividends: 703,217 → 703,000, 所得割 21,090 + 14,060 → 21,000 + 14,000.
-      const result = calculateTaxes(pensionerInputs(1_500_000, [reportedDividends(1_000_000)]));
+      const result = calculateTaxes(pensionerInputs(1_500_000, [reportedDividends(1_000_000)]), {
+        furusato: 'full',
+      });
 
       expect(result.residenceTax.taxableIncome).toBe(0);
       expect(result.residenceTax.separate?.taxableDividends).toBe(703_000);
@@ -5328,7 +5356,9 @@ describe('calculateTaxes with dividends reported under 総合課税', () => {
   });
 
   it('taxes them in the brackets as 配当所得 inside 総所得金額, with no 配当控除', () => {
-    const result = calculateTaxes(salaryInputs([aggregateDividends(1_000_000)]));
+    const result = calculateTaxes(salaryInputs([aggregateDividends(1_000_000)]), {
+      furusato: 'limitOnly',
+    });
 
     // 所法22条②一 counts the 配当所得 in 総所得金額, so 総所得金額 = 合計所得金額 = 4,560,000, still
     // within the 1,040,000 基礎控除 tier; the return covers 6,000,000.
@@ -5353,7 +5383,7 @@ describe('calculateTaxes with dividends reported under 総合課税', () => {
     // Furusato: 所得割 338,100 × 20% = 67,620; 3,407,000 − (50,000 + 560,000) 人的控除差調整額
     // = 2,797,000 is in the 10% band, so the 特例控除割合 is 1 − 0.1 − 0.1 × 1.021 = 0.7979;
     // 67,620 / 0.7979 + 2,000 = 86,747 → 86,000.
-    expect(result.furusatoNozei.limit).toBe(86_000);
+    expect(result.furusatoLimit).toBe(86_000);
   });
 
   it('moves the 基礎控除 tier when they carry 合計所得金額 past 4,890,000', () => {
@@ -5548,7 +5578,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
   });
 
   describe('case A: a foreign dividend of 1,000,000 with 100,000 foreign tax, reported under 申告分離課税', () => {
-    const result = calculateTaxes(salaryInputs([foreignDividend(true)]));
+    const result = calculateTaxes(salaryInputs([foreignDividend(true)]), { furusato: 'full' });
 
     it('credits the foreign tax up to each limit', () => {
       // T = 3,560,000 + 1,000,000 = 4,560,000; B = 89,850 (課税総所得金額 1,797,000 at 5%) +
@@ -5635,8 +5665,9 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       );
       expect(getFurusatoOutOfPocketCost(result.furusatoNozei)).toBe(3_100);
       expect(
-        calculateTaxes(salaryInputs([{ ...foreignDividend(true), foreignTax: 0 }])).furusatoNozei
-          .residenceTaxReduction,
+        calculateTaxes(salaryInputs([{ ...foreignDividend(true), foreignTax: 0 }]), {
+          furusato: 'full',
+        }).furusatoNozei.residenceTaxReduction,
       ).toBe(63_600);
     });
 
@@ -5921,7 +5952,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
   });
 
   it('case H: caps each residence side at its own 所得割', () => {
-    const result = calculateTaxes(interestOnly(60_000_000, 30_000_000));
+    const result = calculateTaxes(interestOnly(60_000_000, 30_000_000), { furusato: 'full' });
 
     // Over 25,000,000 there is no 基礎控除 and no 調整控除. B = 60,000,000 × 45% − 4,796,000 =
     // 22,204,000; R = 466,284; A = T, so L = B and L_R = R; 道府県 ⌊22,204,000 × 12%⌋ = 2,664,480,
@@ -6641,7 +6672,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
           }),
         };
 
-        const results = calculateTaxes(inputs);
+        const results = calculateTaxes(inputs, { furusato: 'full' });
 
         // 1. All primary outputs are finite safe integers
         for (const val of [
@@ -6988,14 +7019,20 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         isClaimedAsDependent: true,
       });
 
-      const withoutPension = calculateTaxes({
-        ...baseSalariedParent,
-        dependents: [{ ...studentBase, taxpayerPaysNationalPension: false }],
-      });
-      const withPension = calculateTaxes({
-        ...baseSalariedParent,
-        dependents: [{ ...studentBase, taxpayerPaysNationalPension: true }],
-      });
+      const withoutPension = calculateTaxes(
+        {
+          ...baseSalariedParent,
+          dependents: [{ ...studentBase, taxpayerPaysNationalPension: false }],
+        },
+        { furusato: 'limitOnly' },
+      );
+      const withPension = calculateTaxes(
+        {
+          ...baseSalariedParent,
+          dependents: [{ ...studentBase, taxpayerPaysNationalPension: true }],
+        },
+        { furusato: 'limitOnly' },
+      );
 
       expect(withoutPension.familyNationalPension).toBeUndefined();
       expect(withPension.familyNationalPension).toBe(213_810);
@@ -7022,7 +7059,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       expect(withPension.residenceTax.totalResidenceTax).toBeLessThan(
         withoutPension.residenceTax.totalResidenceTax,
       );
-      expect(withPension.furusatoNozei.limit).toBeLessThan(withoutPension.furusatoNozei.limit);
+      expect(withPension.furusatoLimit).toBeLessThan(withoutPension.furusatoLimit);
 
       // Take-home pay drops by less than ¥213,810 due to tax savings
       const taxSaved =
@@ -7143,5 +7180,67 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       expect(manualRes.familyNationalPension).toBeUndefined();
       expect(totalSocialInsurancePaid(manualRes)).toBe(150_000);
     });
+  });
+});
+
+describe('calculateTaxes furusato scope options', () => {
+  const baseInputs: TakeHomeInputs = {
+    ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+    incomeStreams: [{ id: 's1', type: 'salary', amount: 8_000_000, frequency: 'annual' }],
+    ageRange: 'age40to59',
+    healthInsuranceProvider: 'KyokaiKenpo',
+    region: 'Tokyo',
+    dependents: [],
+    dcPlanContributions: 0,
+    manualSocialInsuranceEntry: false,
+    manualSocialInsuranceAmount: 0,
+    incomeYear: 2026,
+  };
+
+  it('omits furusato fields by default and matches baseline fields across all scopes', () => {
+    const noneDefault = calculateTaxes(baseInputs);
+    const noneExplicit = calculateTaxes(baseInputs, { furusato: 'none' });
+    const limitOnly = calculateTaxes(baseInputs, { furusato: 'limitOnly' });
+    const full = calculateTaxes(baseInputs, { furusato: 'full' });
+
+    expect('furusatoNozei' in noneDefault).toBe(false);
+    expect('furusatoLimit' in noneDefault).toBe(false);
+    expect(noneExplicit).toEqual(noneDefault);
+
+    const { furusatoLimit, ...limitOnlyBaseline } = limitOnly;
+    const { furusatoNozei, ...fullBaseline } = full;
+
+    expect(limitOnlyBaseline).toEqual(noneDefault);
+    expect(fullBaseline).toEqual(noneDefault);
+    expect(furusatoLimit).toBeGreaterThan(0);
+    expect(furusatoLimit).toBe(furusatoNozei.limit);
+  });
+
+  it('matches limitOnly and full furusato limits under High-Income Minimum Tax', () => {
+    const highIncomeInputs: TakeHomeInputs = {
+      ...baseInputs,
+      incomeStreams: [
+        { id: 's1', type: 'salary', amount: 20_000_000, frequency: 'annual' },
+        {
+          id: 'wa1',
+          type: 'withholdingAccount',
+          capitalGains: 1_500_000_000,
+          dividends: 0,
+          foreignDividends: 0,
+          foreignTax: 0,
+          reportsCapitalGains: false,
+          reportsDividends: false,
+        },
+      ],
+    };
+
+    const none = calculateTaxes(highIncomeInputs);
+    const limitOnly = calculateTaxes(highIncomeInputs, { furusato: 'limitOnly' });
+    const full = calculateTaxes(highIncomeInputs, { furusato: 'full' });
+
+    expect(none.highIncomeMinimumTax).toBeDefined();
+    expect(limitOnly.highIncomeMinimumTax).toEqual(none.highIncomeMinimumTax);
+    expect(full.highIncomeMinimumTax).toEqual(none.highIncomeMinimumTax);
+    expect(limitOnly.furusatoLimit).toBe(full.furusatoNozei.limit);
   });
 });

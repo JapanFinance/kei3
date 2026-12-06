@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
-import type { FurusatoNozeiDetails } from '../types/tax';
+import type { FurusatoNozeiDetails, TakeHomeInputs } from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import {
   calculateFurusatoTemporaryIncome,
@@ -16,8 +16,11 @@ import {
   calculateFurusatoResidenceCredit,
   getDeclarationSpecialCreditRatio,
 } from '../utils/residenceTax';
-import { calculateTaxes } from '../utils/taxCalculations';
+import { calculateTaxes as calculateBaselineTaxes } from '../utils/taxCalculations';
 import { makeDependent, makeSpouse } from './fixtures/dependents';
+
+const calculateTaxes = (inputs: TakeHomeInputs) =>
+  calculateBaselineTaxes(inputs, { furusato: 'full' });
 
 describe('calculateFurusatoNozeiLimit', () => {
   it('calculates furusato nozei for the default salary', () => {

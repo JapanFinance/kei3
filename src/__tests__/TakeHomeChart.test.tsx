@@ -11,11 +11,28 @@ import TakeHomeChart, { MAX_CHART_INCOME } from '../components/TakeHomeCalculato
 import { HOUSEHOLD_INCOME_DISTRIBUTIONS } from '../data/income';
 import { theme } from '../theme';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS, type TakeHomeInputs } from '../types/tax';
 import { DEFAULT_TAXPAYER_AGE_RANGE } from '../types/taxpayerAge';
+import type { ChartBarPoint } from '../utils/chartConfig';
 import { formatJPY } from '../utils/formatters';
 import { estimateIncomePercentile } from '../utils/incomeDistribution';
+import * as taxCalculations from '../utils/taxCalculations';
 import { makeDependent, makeSpouse } from './fixtures/dependents';
+
+let lastChartProps: {
+  data?: { datasets?: { label?: string; borderColor?: string; data?: ChartBarPoint[] }[] };
+  options?: {
+    animation?: false | object;
+    plugins?: {
+      customPlugin?: { data?: { currentIncome?: number } };
+      tooltip?: {
+        callbacks?: {
+          afterTitle?: (items: { parsed: { x: number }; raw: ChartBarPoint }[]) => string;
+        };
+      };
+    };
+  };
+} = {};
 
 vi.mock('react-chartjs-2', () => ({
   Chart: ({
@@ -24,14 +41,22 @@ vi.mock('react-chartjs-2', () => ({
     role,
     'aria-label': ariaLabel,
   }: {
-    data?: { datasets?: { label?: string; borderColor?: string }[] };
+    data?: { datasets?: { label?: string; borderColor?: string; data?: ChartBarPoint[] }[] };
     options?: {
       animation?: false | object;
-      plugins?: { customPlugin?: { data?: { currentIncome?: number } } };
+      plugins?: {
+        customPlugin?: { data?: { currentIncome?: number } };
+        tooltip?: {
+          callbacks?: {
+            afterTitle?: (items: { parsed: { x: number }; raw: ChartBarPoint }[]) => string;
+          };
+        };
+      };
     };
     role?: string;
     'aria-label'?: string;
   }) => {
+    lastChartProps = { ...(data && { data }), ...(options && { options }) };
     const health = data?.datasets?.find(d => d.label === 'Health Insurance');
     return (
       <div
@@ -52,9 +77,8 @@ vi.mock('react-chartjs-2', () => ({
   },
 }));
 
-const baseProps: React.ComponentProps<typeof TakeHomeChart> = {
+const baseInputs: TakeHomeInputs = {
   ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-  currentIncome: 5_000_000,
   incomeYear: 2026,
   ageRange: DEFAULT_TAXPAYER_AGE_RANGE,
   longTermCareCategory1Premium: 0,
@@ -62,16 +86,25 @@ const baseProps: React.ComponentProps<typeof TakeHomeChart> = {
   region: 'Tokyo',
   dcPlanContributions: 0,
   dependents: [],
+  manualSocialInsuranceEntry: false,
+  manualSocialInsuranceAmount: 0,
   incomeStreams: [{ id: 's', type: 'salary', amount: 5_000_000, frequency: 'annual' }],
 };
 
+const withInputs = (overrides: Partial<TakeHomeInputs> = {}): TakeHomeInputs => ({
+  ...baseInputs,
+  ...overrides,
+});
+
 describe('TakeHomeChart', () => {
   afterEach(() => {
+    lastChartProps = {};
+    vi.restoreAllMocks();
     vi.mocked(useMediaQuery).mockImplementation(() => false);
   });
 
   it('renders the chart and controls when income is within the supported range', () => {
-    render(<TakeHomeChart {...baseProps} currentIncome={5_000_000} />);
+    render(<TakeHomeChart inputs={baseInputs} />);
 
     expect(screen.getByText('Take-Home Pay Chart')).toBeInTheDocument();
     expect(screen.getByTestId('chart-canvas')).toBeInTheDocument();
@@ -82,9 +115,11 @@ describe('TakeHomeChart', () => {
   it('renders the chart at exactly 100 million yen', () => {
     render(
       <TakeHomeChart
-        {...baseProps}
-        currentIncome={MAX_CHART_INCOME}
-        incomeStreams={[{ id: 's', type: 'salary', amount: MAX_CHART_INCOME, frequency: 'annual' }]}
+        inputs={withInputs({
+          incomeStreams: [
+            { id: 's', type: 'salary', amount: MAX_CHART_INCOME, frequency: 'annual' },
+          ],
+        })}
       />,
     );
 
@@ -95,9 +130,9 @@ describe('TakeHomeChart', () => {
   it('disables the chart and displays an explanation when income exceeds 100 million yen', () => {
     render(
       <TakeHomeChart
-        {...baseProps}
-        currentIncome={100_000_001}
-        incomeStreams={[{ id: 's', type: 'salary', amount: 100_000_001, frequency: 'annual' }]}
+        inputs={withInputs({
+          incomeStreams: [{ id: 's', type: 'salary', amount: 100_000_001, frequency: 'annual' }],
+        })}
       />,
     );
 
@@ -110,20 +145,20 @@ describe('TakeHomeChart', () => {
     expect(screen.queryByText(/Visible Chart Range:/)).not.toBeInTheDocument();
   });
 
-  it('disables the chart when incomeStreams total exceeds 100 million yen even if currentIncome is not passed', () => {
+  it('disables the chart when non-salary income streams exceed 100 million yen', () => {
     render(
       <TakeHomeChart
-        {...baseProps}
-        currentIncome={0}
-        incomeStreams={[
-          {
-            id: 'inv',
-            type: 'capitalGains',
-            shareType: 'listed',
-            account: 'domesticNoWithholding',
-            amount: 150_000_000,
-          },
-        ]}
+        inputs={withInputs({
+          incomeStreams: [
+            {
+              id: 'inv',
+              type: 'capitalGains',
+              shareType: 'listed',
+              account: 'domesticNoWithholding',
+              amount: 150_000_000,
+            },
+          ],
+        })}
       />,
     );
 
@@ -141,7 +176,7 @@ describe('TakeHomeChart', () => {
     render(
       <ThemeProvider theme={theme} defaultMode="light" storageManager={null}>
         <SwitchToDark />
-        <TakeHomeChart {...baseProps} />
+        <TakeHomeChart inputs={baseInputs} />
       </ThemeProvider>,
     );
 
@@ -167,7 +202,7 @@ describe('TakeHomeChart', () => {
       },
     });
 
-    render(<TakeHomeChart {...baseProps} dependents={[nonCohabitingDependent]} />);
+    render(<TakeHomeChart inputs={withInputs({ dependents: [nonCohabitingDependent] })} />);
 
     expect(screen.getByRole('combobox', { name: 'Income comparison basis' })).toHaveTextContent(
       'Individual Income',
@@ -186,7 +221,7 @@ describe('TakeHomeChart', () => {
   });
 
   it('always renders the basis selector at default empty dependents', () => {
-    render(<TakeHomeChart {...baseProps} />);
+    render(<TakeHomeChart inputs={baseInputs} />);
 
     expect(screen.getByRole('combobox', { name: 'Income comparison basis' })).toHaveTextContent(
       'Individual Income',
@@ -207,7 +242,7 @@ describe('TakeHomeChart', () => {
       },
     });
 
-    render(<TakeHomeChart {...baseProps} dependents={[spouse]} />);
+    render(<TakeHomeChart inputs={withInputs({ dependents: [spouse] })} />);
 
     expect(screen.getByRole('combobox', { name: 'Income comparison basis' })).toHaveTextContent(
       'Household Income',
@@ -236,7 +271,7 @@ describe('TakeHomeChart', () => {
       },
     });
 
-    render(<TakeHomeChart {...baseProps} dependents={[spouse]} />);
+    render(<TakeHomeChart inputs={withInputs({ dependents: [spouse] })} />);
 
     expect(
       screen.getByText(new RegExp(`This income is higher than ~${householdPercentile}% of`)),
@@ -267,7 +302,7 @@ describe('TakeHomeChart', () => {
   it('defaults to Individual Income while keeping the selector when same-household members have zero income', () => {
     const child = makeDependent({ isSameHousehold: true });
 
-    render(<TakeHomeChart {...baseProps} dependents={[child]} />);
+    render(<TakeHomeChart inputs={withInputs({ dependents: [child] })} />);
 
     expect(screen.getByRole('combobox', { name: 'Income comparison basis' })).toHaveTextContent(
       'Individual Income',
@@ -290,9 +325,7 @@ describe('TakeHomeChart', () => {
       },
     });
 
-    render(
-      <TakeHomeChart {...baseProps} currentIncome={0} incomeStreams={[]} dependents={[spouse]} />,
-    );
+    render(<TakeHomeChart inputs={withInputs({ incomeStreams: [], dependents: [spouse] })} />);
 
     expect(screen.getByRole('combobox', { name: 'Income comparison basis' })).toHaveTextContent(
       'Household Income',
@@ -327,10 +360,10 @@ describe('TakeHomeChart', () => {
 
     render(
       <TakeHomeChart
-        {...baseProps}
-        currentIncome={15_000_000}
-        incomeStreams={[{ id: 's', type: 'salary', amount: 15_000_000, frequency: 'annual' }]}
-        dependents={[spouse]}
+        inputs={withInputs({
+          incomeStreams: [{ id: 's', type: 'salary', amount: 15_000_000, frequency: 'annual' }],
+          dependents: [spouse],
+        })}
       />,
     );
 
@@ -345,7 +378,7 @@ describe('TakeHomeChart', () => {
   it('enables chart animations on md+ viewports when reduced motion is not requested', () => {
     vi.mocked(useMediaQuery).mockImplementation(query => String(query).includes('min-width'));
 
-    render(<TakeHomeChart {...baseProps} />);
+    render(<TakeHomeChart inputs={baseInputs} />);
 
     expect(screen.getByTestId('chart-canvas')).toHaveAttribute('data-animation', 'undefined');
   });
@@ -356,7 +389,7 @@ describe('TakeHomeChart', () => {
         String(query).includes('min-width') || String(query).includes('prefers-reduced-motion'),
     );
 
-    render(<TakeHomeChart {...baseProps} />);
+    render(<TakeHomeChart inputs={baseInputs} />);
 
     expect(screen.getByTestId('chart-canvas')).toHaveAttribute('data-animation', 'false');
   });
@@ -373,7 +406,7 @@ describe('TakeHomeChart', () => {
       },
     });
 
-    const { rerender } = render(<TakeHomeChart {...baseProps} />);
+    const { rerender } = render(<TakeHomeChart inputs={baseInputs} />);
 
     expect(
       screen.getByRole('img', {
@@ -383,7 +416,7 @@ describe('TakeHomeChart', () => {
       }),
     ).toBeInTheDocument();
 
-    rerender(<TakeHomeChart {...baseProps} dependents={[spouse]} />);
+    rerender(<TakeHomeChart inputs={withInputs({ dependents: [spouse] })} />);
 
     expect(
       screen.getByRole('img', {
@@ -395,12 +428,37 @@ describe('TakeHomeChart', () => {
   });
 
   it('describes unavailable comparative data in the chart label for manual social insurance entry', () => {
-    render(<TakeHomeChart {...baseProps} manualSocialInsuranceEntry />);
+    render(<TakeHomeChart inputs={withInputs({ manualSocialInsuranceEntry: true })} />);
 
     expect(
       screen.getByRole('img', {
         name: /comparative data across other income levels is unavailable/i,
       }),
     ).toBeInTheDocument();
+  });
+
+  it('formats hover tooltip cap badges from precomputed bar points without recalculating taxes', () => {
+    render(
+      <TakeHomeChart
+        inputs={withInputs({
+          incomeStreams: [{ id: 's', type: 'salary', amount: 20_000_000, frequency: 'annual' }],
+        })}
+      />,
+    );
+
+    const calcSpy = vi.spyOn(taxCalculations, 'calculateTaxes');
+    const takeHomePoints = lastChartProps.data?.datasets?.find(
+      d => d.label === 'Take-Home Pay',
+    )?.data;
+    const cappedPoint = takeHomePoints?.find(p => p.x === 20_000_000);
+    const afterTitle = lastChartProps.options?.plugins?.tooltip?.callbacks?.afterTitle;
+
+    expect(cappedPoint).toBeDefined();
+    expect(afterTitle).toBeDefined();
+
+    const tooltipText = afterTitle!([{ parsed: { x: cappedPoint!.x }, raw: cappedPoint! }]);
+
+    expect(tooltipText).toContain('🔒 Max reached: Pension, Health Insurance');
+    expect(calcSpy).not.toHaveBeenCalled();
   });
 });

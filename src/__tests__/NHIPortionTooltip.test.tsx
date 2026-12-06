@@ -9,12 +9,7 @@ import {
   NHICalculationBaseTooltip,
 } from '../components/TakeHomeCalculator/tabs/HealthInsurancePremiumTooltip';
 import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
-import type {
-  TakeHomeResults,
-  TakeHomeInputs,
-  ResidenceTaxDetails,
-  FurusatoNozeiDetails,
-} from '../types/tax';
+import type { TakeHomeResults, TakeHomeInputs, ResidenceTaxDetails } from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import { formatJPY } from '../utils/formatters';
 import {
@@ -49,7 +44,6 @@ function buildNHIScenario(annualIncome: number, region: string, includeLTC: bool
     pensionPayments: 0,
     employmentInsurance: 0,
     takeHomeIncome: 0,
-    furusatoNozei: {} as unknown as FurusatoNozeiDetails,
     dcPlanContributions: 0,
     healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
     region,

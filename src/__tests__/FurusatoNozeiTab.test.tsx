@@ -12,7 +12,7 @@ import type {
   ForeignTaxCreditResult,
   HighIncomeMinimumTaxResult,
   HomeLoanTaxCreditResult,
-  TakeHomeResults,
+  TakeHomeResultsWithFurusato,
 } from '../types/tax';
 import {
   makeFurusatoNozeiDetails,
@@ -80,7 +80,7 @@ const mockHomeLoanCredit: HomeLoanTaxCreditResult = {
 
 describe('FurusatoNozeiTab Cost Breakdown Layout', () => {
   it('renders signed reductions and keeps Residence Tax Reduction sub-rows collapsed by default', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       residenceTax: makeResidenceTaxDetails({
         cityProportion: percentTo(1)(60),
         prefecturalProportion: percentTo(1)(40),
@@ -124,7 +124,7 @@ describe('FurusatoNozeiTab Cost Breakdown Layout', () => {
 
 describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   it('does not display warning when out-of-pocket cost is nominal (<= 2,200 yen)', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 60_000,
         incomeTaxReduction: 5_800,
@@ -138,7 +138,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('displays Branch 1 warning when FTC wipes out Japanese national income tax to 0', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       nationalIncomeTax: 0,
       foreignTaxCredit: mockForeignTaxCredit,
       furusatoNozei: makeFurusatoNozeiDetails({
@@ -170,7 +170,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('displays Branch 2 warning when FTC is partial but donation lowers the FTC limit', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       nationalIncomeTax: 50_000,
       foreignTaxCredit: mockForeignTaxCredit,
       furusatoNozei: makeFurusatoNozeiDetails({
@@ -195,7 +195,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('displays Branch 3 warning when Home Loan Tax Credit wipes out national income tax to 0', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       nationalIncomeTax: 0,
       homeLoanTaxCredit: mockHomeLoanCredit,
       furusatoNozei: makeFurusatoNozeiDetails({
@@ -219,7 +219,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('displays Minimum Tax warning when minimum tax sets floor and incomeTaxReduction is 0', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       nationalIncomeTax: 56_626_300,
       highIncomeMinimumTax: mockMinimumTax,
       furusatoNozei: makeFurusatoNozeiDetails({
@@ -249,7 +249,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('displays Branch 4 fallback warning when standard bracket shift causes high out-of-pocket cost', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       nationalIncomeTax: 100_000,
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 98_000,
@@ -272,7 +272,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('displays temporary-income cause when temporary income effect alone raises out-of-pocket cost', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       grossEmploymentIncome: 50_000_000,
       nationalIncomeTax: 15_000_000,
       furusatoNozei: makeFurusatoNozeiDetails({
@@ -303,7 +303,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('explains both bracket shift and temporary income effect and suppresses One-Stop advice when both apply', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       grossEmploymentIncome: 44_000_000,
       nationalIncomeTax: 12_000_000,
       furusatoNozei: makeFurusatoNozeiDetails({
@@ -352,7 +352,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('suppresses One-Stop advice in Branch 4 when salary exceeds ¥20,000,000 without taxable temporary income', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       grossEmploymentIncome: 23_000_000,
       nationalIncomeTax: 4_500_000,
       furusatoNozei: makeFurusatoNozeiDetails({
@@ -383,7 +383,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('suppresses One-Stop advice in Branch 3 when Home Loan Tax Credit applies alongside a return-filing trigger', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       grossEmploymentIncome: 25_000_000,
       nationalIncomeTax: 0,
       homeLoanTaxCredit: mockHomeLoanCredit,
@@ -417,7 +417,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
   });
 
   it('renders fallback placeholder when limit is 0', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({ limit: 0 }),
     });
 
@@ -429,7 +429,7 @@ describe('FurusatoNozeiTab High Out-of-Pocket Cost Warnings', () => {
 
 describe('FurusatoNozeiTab Effective Return Analysis', () => {
   it('explains Value of Gifts Received in a tooltip without asterisks or bottom footnote', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 60_000,
         incomeTaxReduction: 5_800,
@@ -454,7 +454,7 @@ describe('FurusatoNozeiTab Effective Return Analysis', () => {
 
 describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
   it('renders non-collapsible ¥0 row below ¥500,000 and shows gift derivation inside tooltip', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 60_000,
         incomeTaxReduction: 5_800,
@@ -492,7 +492,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
   });
 
   it('renders plain non-collapsible ¥0 row when taxable temporary income produces zero cost', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 1_553_000,
         incomeTaxReduction: 633_000,
@@ -516,7 +516,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
   });
 
   it('starts collapsed above ¥500,000, expands only to tax breakdown, and keeps gift derivation in tooltip', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 2_200_000,
         incomeTaxReduction: 1_009_900,
@@ -596,7 +596,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
   });
 
   it('shows Social insurance row and mentions social insurance in warning when socialInsurance is non-zero', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 150_000,
         incomeTaxReduction: 20_000,
@@ -631,7 +631,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
   });
 
   it('shows prior temporary income reconciliation and social insurance fiscal-year lag note in tooltip', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 150_000,
         incomeTaxReduction: 20_000,
@@ -675,7 +675,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
   });
 
   it('shows exhausted special deduction concisely when prior temporary income is at least ¥500,000', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 74_000,
         incomeTaxReduction: 7_000,
@@ -713,7 +713,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
   });
 
   it('shows negative prior temporary income internally offsetting high return gifts with no warning', () => {
-    const results: TakeHomeResults = makeTakeHomeResults({
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
       furusatoNozei: makeFurusatoNozeiDetails({
         limit: 2_200_000,
         incomeTaxReduction: 1_009_900,
@@ -747,7 +747,7 @@ describe('FurusatoNozeiTab Gift Temporary Income Effect Disclosure', () => {
 });
 
 describe('FurusatoNozeiTab One-Stop vs Tax Return Comparison', () => {
-  const makeEligibleBracketShiftResults = (): TakeHomeResults =>
+  const makeEligibleBracketShiftResults = (): TakeHomeResultsWithFurusato =>
     makeTakeHomeResults({
       residenceTax: makeResidenceTaxDetails({
         cityProportion: percentTo(1)(60),

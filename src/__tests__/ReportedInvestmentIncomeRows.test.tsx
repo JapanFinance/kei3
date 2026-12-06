@@ -8,7 +8,12 @@ import FurusatoNozeiTab from '../components/TakeHomeCalculator/tabs/FurusatoNoze
 import SocialInsuranceTab from '../components/TakeHomeCalculator/tabs/SocialInsuranceTab';
 import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
 import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
-import type { SeparateTaxationReportedIncome, TakeHomeInputs, TakeHomeResults } from '../types/tax';
+import type {
+  SeparateTaxationReportedIncome,
+  TakeHomeInputs,
+  TakeHomeResults,
+  TakeHomeResultsWithFurusato,
+} from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import {
   CITY_TAX_PROPORTION,
@@ -118,7 +123,7 @@ const residenceTaxOnEarnedIncome = {
   totalResidenceTax: 258_100,
 };
 
-const results: TakeHomeResults = makeTakeHomeResults({
+const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
   annualIncome: 5_300_000,
   hasEmploymentIncome: true,
   salaryIncome: 5_000_000,
@@ -597,7 +602,7 @@ const caseELimits = {
   prefecture: 3_353,
   city: 5_030,
 };
-const withForeignTax: TakeHomeResults = {
+const withForeignTax: TakeHomeResultsWithFurusato = {
   ...results,
   nationalIncomeTax: 109_100,
   residenceTax: makeResidenceTaxDetails({

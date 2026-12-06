@@ -9,7 +9,11 @@ import Tabs from '@mui/material/Tabs';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
-import type { FurusatoNozeiPlan, TakeHomeResults, TakeHomeInputs } from '../../types/tax';
+import type {
+  FurusatoNozeiPlan,
+  TakeHomeInputs,
+  TakeHomeResultsWithFurusato,
+} from '../../types/tax';
 import {
   getFurusatoOneStopOutOfPocketCost,
   getFurusatoOutOfPocketCost,
@@ -23,7 +27,7 @@ import SummaryTab from './tabs/SummaryTab';
 import TaxesTab from './tabs/TaxesTab';
 
 interface DetailedTaxResultsProps {
-  results: TakeHomeResults;
+  results: TakeHomeResultsWithFurusato;
   inputs: TakeHomeInputs;
 }
 

@@ -1137,7 +1137,6 @@ export interface TakeHomeResults {
   taxableIncomeForNationalIncomeTax?: number | undefined;
   residenceTaxBasicDeduction?: number | undefined;
   taxableIncomeForResidenceTax?: number | undefined;
-  furusatoNozei: FurusatoNozeiDetails;
   homeLoanTaxCredit?: HomeLoanTaxCreditResult;
   /**
    * The foreign tax credit (外国税額控除), a 税額控除 against the whole return that the income tax
@@ -1271,6 +1270,23 @@ export interface TakeHomeResults {
   ageRange: TaxpayerAgeRange;
   // Custom provider rates (percentages, e.g. 5.0 for 5%)
   customEHIRates?: CustomEmployeesHealthInsuranceRates | undefined;
+}
+
+/**
+ * {@link TakeHomeResults} extended with the closed-form optimal Furusato Nozei donation limit,
+ * computed in a single calculation pass without running post-donation simulations.
+ */
+export interface TakeHomeResultsWithFurusatoLimit extends TakeHomeResults {
+  /** Calculated optimal Furusato Nozei donation limit (~¥2,000 out-of-pocket ceiling) in yen. */
+  furusatoLimit: number;
+}
+
+/**
+ * {@link TakeHomeResults} extended with the full Furusato Nozei simulation details (tax-return
+ * reductions, gift temporary income effect, and One-Stop comparison).
+ */
+export interface TakeHomeResultsWithFurusato extends TakeHomeResults {
+  furusatoNozei: FurusatoNozeiDetails;
 }
 
 /**

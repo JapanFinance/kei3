@@ -18,9 +18,11 @@ const name = inject('scenario');
 
 test(name, async ({ bench }) => {
   const inputs = ENGINE_SCENARIOS[name];
+  const options =
+    name === 'chart-sweep' ? { furusato: 'none' as const } : { furusato: 'full' as const };
   let takeHome = 0;
   const run = () => {
-    takeHome += runScenario(inputs);
+    takeHome += runScenario(inputs, options);
   };
   const baselinePath = `bench-baseline/${name}.json`;
   const current =

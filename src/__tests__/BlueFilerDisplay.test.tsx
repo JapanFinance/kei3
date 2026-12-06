@@ -7,12 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 import SocialInsuranceTab from '../components/TakeHomeCalculator/tabs/SocialInsuranceTab';
 import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
 import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
-import type {
-  TakeHomeResults,
-  TakeHomeInputs,
-  ResidenceTaxDetails,
-  FurusatoNozeiDetails,
-} from '../types/tax';
+import type { TakeHomeResults, TakeHomeInputs, ResidenceTaxDetails } from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 
 // Mock dependencies
@@ -43,7 +38,6 @@ const mockResults: TakeHomeResults = {
   pensionPayments: 180_000,
   employmentInsurance: 0,
   takeHomeIncome: 4_220_000,
-  furusatoNozei: {} as unknown as FurusatoNozeiDetails,
   dcPlanContributions: 0,
   healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
   region: 'Tokyo',
