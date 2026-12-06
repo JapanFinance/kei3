@@ -169,7 +169,7 @@ const NetTemporaryIncomeTooltip: React.FC<NetTemporaryIncomeTooltipProps> = ({
         </Typography>
 
         {netBeforeDeduction < 0 && (
-          <Box sx={{ mb: lossOffsetBeforeHalving > 0 ? 1.5 : 1 }}>
+          <Box sx={{ mb: 1 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
               Temporary Income Losses
             </Typography>

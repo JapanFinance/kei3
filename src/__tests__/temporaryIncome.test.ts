@@ -51,7 +51,6 @@ describe('Temporary Income (一時所得)', () => {
       netBeforeDeduction: 500_000,
       specialDeduction: 500_000,
       netIncome: 0,
-      halfNetIncome: 0,
       taxableAmount: 0,
     });
   });
@@ -83,7 +82,6 @@ describe('Temporary Income (一時所得)', () => {
       netBeforeDeduction: 1_500_001,
       specialDeduction: 500_000,
       netIncome: 1_000_001,
-      halfNetIncome: 500_000,
       taxableAmount: 500_000,
     });
   });
@@ -110,7 +108,6 @@ describe('Temporary Income (一時所得)', () => {
       netBeforeDeduction: 7_000_000,
       specialDeduction: 500_000,
       netIncome: 6_500_000,
-      halfNetIncome: 3_250_000,
       taxableAmount: 3_250_000,
     });
   });
@@ -137,7 +134,6 @@ describe('Temporary Income (一時所得)', () => {
       netBeforeDeduction: -1_000_000,
       specialDeduction: 0,
       netIncome: 0,
-      halfNetIncome: 0,
       taxableAmount: 0,
     });
   });
@@ -174,7 +170,6 @@ describe('Temporary Income (一時所得)', () => {
       netBeforeDeduction: 1_200_000,
       specialDeduction: 500_000,
       netIncome: 700_000,
-      halfNetIncome: 350_000,
       lossOffsetBeforeHalving: 400_000,
       taxableAmount: 150_000,
     });

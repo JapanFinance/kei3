@@ -72,7 +72,6 @@ describe.each(tabs)('%s temporary income rows', (_name, Tab) => {
         netBeforeDeduction: 1_500_000,
         specialDeduction: 500_000,
         netIncome: 1_000_000,
-        halfNetIncome: 500_000,
         taxableAmount: 500_000,
       },
     });
@@ -115,7 +114,6 @@ describe.each(tabs)('%s temporary income rows', (_name, Tab) => {
         netBeforeDeduction: 1_200_000,
         specialDeduction: 500_000,
         netIncome: 700_000,
-        halfNetIncome: 350_000,
         lossOffsetBeforeHalving: 400_000,
         taxableAmount: 150_000,
       },

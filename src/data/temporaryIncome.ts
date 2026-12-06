@@ -21,15 +21,15 @@ export interface TemporaryIncomeSummary {
   specialDeduction: number;
   /** Net temporary income after the special deduction (`一時所得の金額`, ≥ 0). */
   netIncome: number;
-  /** Statutory ½ inclusion before any ordinary operating loss offset (`floor(netIncome / 2)`). */
-  halfNetIncome: number;
+  /** Ordinary operating loss absorbed against netIncome before halving (所令198条), ≥ 0. */
+  lossOffsetBeforeHalving: number;
   /** Final taxable amount included in 総所得金額 after pre-halving ordinary loss offset (所令198条). */
   taxableAmount: number;
 }
 
 /**
  * Summarizes pooled temporary income receipts minus direct expenses into special deduction,
- * net temporary income, statutory ½ inclusion, and post-loss-offset taxable amount.
+ * net temporary income, clamped pre-halving ordinary loss offset, and final taxable amount.
  */
 export const summarizeTemporaryIncome = (
   netBeforeDeduction: number,
@@ -38,10 +38,14 @@ export const summarizeTemporaryIncome = (
   const positiveNet = Math.max(0, netBeforeDeduction);
   const specialDeduction = Math.min(positiveNet, TEMPORARY_INCOME_SPECIAL_DEDUCTION);
   const netIncome = Math.max(0, positiveNet - TEMPORARY_INCOME_SPECIAL_DEDUCTION);
-  const halfNetIncome = Math.floor(netIncome / TEMPORARY_INCOME_INCLUSION_DIVISOR);
+  const appliedLossOffset = Math.min(netIncome, Math.max(0, lossOffsetBeforeHalving));
   const taxableAmount = Math.floor(
-    Math.max(0, netIncome - Math.max(0, lossOffsetBeforeHalving)) /
-      TEMPORARY_INCOME_INCLUSION_DIVISOR,
+    (netIncome - appliedLossOffset) / TEMPORARY_INCOME_INCLUSION_DIVISOR,
   );
-  return { specialDeduction, netIncome, halfNetIncome, taxableAmount };
+  return {
+    specialDeduction,
+    netIncome,
+    lossOffsetBeforeHalving: appliedLossOffset,
+    taxableAmount,
+  };
 };

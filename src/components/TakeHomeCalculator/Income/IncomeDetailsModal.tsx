@@ -676,43 +676,38 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
     (sum, s) => sum + (s.grossReceipts - s.directExpenses),
     0,
   );
-  const temporarySummary = summarizeTemporaryIncome(
-    temporaryNetBeforeDeduction,
-    temporaryIncomeLossOffset,
-  );
-  const appliedLossOffset = Math.min(
-    temporarySummary.netIncome,
-    Math.max(0, temporaryIncomeLossOffset),
-  );
-  const miscellaneousSubtotalFooter =
-    temporaryStreams.length > 0 ? (
-      <>
-        {hasMixedMiscAndTemporary && (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Temporary Income (before deduction): {formatJPY(temporaryNetBeforeDeduction)}
-          </Typography>
-        )}
-        {temporarySummary.specialDeduction > 0 && (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Temporary Income Special Deduction (特別控除): -
-            {formatJPY(temporarySummary.specialDeduction)}
-          </Typography>
-        )}
-        {appliedLossOffset > 0 && (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Ordinary Loss Offset (損益通算): -{formatJPY(appliedLossOffset)}
-          </Typography>
-        )}
+  const temporarySummary =
+    temporaryStreams.length > 0
+      ? summarizeTemporaryIncome(temporaryNetBeforeDeduction, temporaryIncomeLossOffset)
+      : undefined;
+  const miscellaneousSubtotalFooter = temporarySummary ? (
+    <>
+      {hasMixedMiscAndTemporary && (
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          Taxable Temporary Income (½): {formatJPY(temporarySummary.taxableAmount)}
+          Temporary Income (before deduction): {formatJPY(temporaryNetBeforeDeduction)}
         </Typography>
-        {temporaryNetBeforeDeduction < 0 && (
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            Temporary income losses cannot offset other income
-          </Typography>
-        )}
-      </>
-    ) : null;
+      )}
+      {temporarySummary.specialDeduction > 0 && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          Temporary Income Special Deduction (特別控除): -
+          {formatJPY(temporarySummary.specialDeduction)}
+        </Typography>
+      )}
+      {temporarySummary.lossOffsetBeforeHalving > 0 && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          Ordinary Loss Offset (損益通算): -{formatJPY(temporarySummary.lossOffsetBeforeHalving)}
+        </Typography>
+      )}
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        Taxable Temporary Income (½): {formatJPY(temporarySummary.taxableAmount)}
+      </Typography>
+      {temporaryNetBeforeDeduction < 0 && (
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          Temporary income losses cannot offset other income
+        </Typography>
+      )}
+    </>
+  ) : null;
 
   const subtotalFooters: Partial<Record<IncomeCategoryKey, React.ReactNode>> = {
     business: businessSubtotalFooter,

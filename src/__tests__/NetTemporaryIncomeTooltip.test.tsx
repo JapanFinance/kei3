@@ -25,7 +25,6 @@ describe('NetTemporaryIncomeTooltip', () => {
           netBeforeDeduction: 1_500_000,
           specialDeduction: 500_000,
           netIncome: 1_000_000,
-          halfNetIncome: 500_000,
           taxableAmount: 500_000,
         }}
       />,
@@ -54,7 +53,6 @@ describe('NetTemporaryIncomeTooltip', () => {
           netBeforeDeduction: -1_000_000,
           specialDeduction: 0,
           netIncome: 0,
-          halfNetIncome: 0,
           taxableAmount: 0,
         }}
       />,
@@ -80,7 +78,6 @@ describe('NetTemporaryIncomeTooltip', () => {
           netBeforeDeduction: 1_200_000,
           specialDeduction: 500_000,
           netIncome: 700_000,
-          halfNetIncome: 350_000,
           lossOffsetBeforeHalving: 400_000,
           taxableAmount: 150_000,
         }}

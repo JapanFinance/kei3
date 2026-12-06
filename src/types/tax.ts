@@ -1018,8 +1018,6 @@ export interface TemporaryIncomeResults {
   specialDeduction: number;
   /** Net temporary income after the special deduction (`一時所得の金額`: `max(0, netBeforeDeduction - ¥500,000)`). */
   netIncome: number;
-  /** Statutory ½ inclusion before any ordinary operating loss offset (`floor(netIncome / 2)`). */
-  halfNetIncome: number;
   /** Ordinary operating loss absorbed against netIncome before halving (所令198条). Absent when 0. */
   lossOffsetBeforeHalving?: number | undefined;
   /** Final amount included in aggregate net income (`総所得金額`): `floor(max(0, netIncome - lossOffsetBeforeHalving) / 2)`. */
