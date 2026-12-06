@@ -14,7 +14,7 @@ const sources = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'defaul
 describe('MUI system props', () => {
   it('routes theme colour paths through sx rather than a color prop', () => {
     const offenders = Object.entries(sources).flatMap(([path, source]) =>
-      ((source as string).match(DOTTED_COLOR_PROP) ?? []).map(match => `${path}: ${match}`),
+      (source.match(DOTTED_COLOR_PROP) ?? []).map(match => `${path}: ${match}`),
     );
 
     expect(offenders).toEqual([]);

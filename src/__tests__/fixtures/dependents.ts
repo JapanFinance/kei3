@@ -53,7 +53,7 @@ export const makeMember = (
   overrides: Partial<Spouse> | Partial<OtherDependent> = {},
 ): Dependent => {
   if (overrides.relationship === 'spouse') {
-    return makeSpouse(overrides as Partial<Spouse>);
+    return makeSpouse(overrides);
   }
   return makeDependent(overrides as Partial<OtherDependent>);
 };

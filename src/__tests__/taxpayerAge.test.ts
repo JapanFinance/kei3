@@ -109,7 +109,9 @@ describe('TaxpayerAgeRange predicates', () => {
 
   it('defaults to 20-39 and labels every range', () => {
     expect(DEFAULT_TAXPAYER_AGE_RANGE).toBe('age20to39');
-    expect(Object.keys(TAXPAYER_AGE_RANGE_LABELS).sort()).toEqual([...TAXPAYER_AGE_RANGES].sort());
+    expect(Object.keys(TAXPAYER_AGE_RANGE_LABELS).toSorted()).toEqual(
+      TAXPAYER_AGE_RANGES.toSorted(),
+    );
     expect(TAXPAYER_AGE_RANGE_LABELS[DEFAULT_TAXPAYER_AGE_RANGE]).toBe('20-39');
   });
 });

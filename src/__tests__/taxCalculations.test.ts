@@ -2437,7 +2437,7 @@ describe('Real Estate Income (不動産所得)', () => {
       ],
     });
 
-    expect(positiveResult.furusatoNozei!.limit).toBeGreaterThan(baseResult.furusatoNozei!.limit);
+    expect(positiveResult.furusatoNozei.limit).toBeGreaterThan(baseResult.furusatoNozei.limit);
 
     // 2. Allowable real estate loss reduces furusato limit
     const lossResult = calculateTaxes({
@@ -2448,7 +2448,7 @@ describe('Real Estate Income (不動産所得)', () => {
       ],
     });
 
-    expect(lossResult.furusatoNozei!.limit).toBeLessThan(baseResult.furusatoNozei!.limit);
+    expect(lossResult.furusatoNozei.limit).toBeLessThan(baseResult.furusatoNozei.limit);
 
     // 3. Fully disallowed real estate loss (all land debt interest) does not reduce furusato limit
     const disallowedResult = calculateTaxes({
@@ -2466,7 +2466,7 @@ describe('Real Estate Income (不動産所得)', () => {
       ],
     });
 
-    expect(disallowedResult.furusatoNozei!.limit).toBe(baseResult.furusatoNozei!.limit);
+    expect(disallowedResult.furusatoNozei.limit).toBe(baseResult.furusatoNozei.limit);
   });
 });
 

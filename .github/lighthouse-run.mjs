@@ -110,7 +110,7 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
-const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+const median = values => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 const pct = score => (score == null ? '—' : String(Math.round(score * 100)));
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 

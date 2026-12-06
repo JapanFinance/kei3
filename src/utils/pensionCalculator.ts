@@ -201,7 +201,7 @@ export function calculatePensionBonusBreakdown(
   }
 
   // Sort by month
-  return breakdown.sort((a, b) => a.month - b.month);
+  return breakdown.toSorted((a, b) => a.month - b.month);
 }
 
 /**

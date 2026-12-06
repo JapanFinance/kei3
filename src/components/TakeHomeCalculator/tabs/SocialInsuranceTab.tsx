@@ -31,7 +31,7 @@ import {
   findPensionBracket,
 } from '../../../utils/pensionCalculator';
 import { totalSocialInsurancePaid } from '../../../utils/taxCalculations';
-import CapIndicator from '../../ui/CapIndicator';
+import { CapIndicator } from '../../ui/CapIndicator';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import SourceLinks from '../../ui/SourceLinks';
 import { DetailedTooltip, SimpleTooltip } from '../../ui/Tooltips';

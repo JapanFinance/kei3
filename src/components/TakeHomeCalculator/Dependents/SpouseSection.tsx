@@ -18,12 +18,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 
-import type {
-  DisabilityLevel,
-  HouseholdMemberHealthInsurance,
-  Spouse,
-  SpouseAgeRange,
-} from '../../../types/dependents';
+import type { Spouse } from '../../../types/dependents';
 import {
   DISABILITY_LEVELS,
   isDependentSubjectToNationalPension,
@@ -177,7 +172,7 @@ export default function SpouseSection({
                 label="Age on December 31"
                 onChange={e =>
                   handleSpouseChange({
-                    ageRange: e.target.value as SpouseAgeRange,
+                    ageRange: e.target.value,
                   })
                 }
               >
@@ -528,8 +523,7 @@ export default function SpouseSection({
                                 disabled={manualSocialInsuranceEntry}
                                 onChange={e =>
                                   handleSpouseChange({
-                                    healthInsurance: e.target
-                                      .value as HouseholdMemberHealthInsurance,
+                                    healthInsurance: e.target.value,
                                   })
                                 }
                               >
@@ -608,7 +602,7 @@ export default function SpouseSection({
                             value={spouse.disability}
                             onChange={e =>
                               handleSpouseChange({
-                                disability: e.target.value as DisabilityLevel,
+                                disability: e.target.value,
                               })
                             }
                           >

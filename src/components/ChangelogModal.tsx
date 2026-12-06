@@ -944,7 +944,7 @@ export default function ChangelogModal({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
           <Box
             aria-hidden="true"
-            sx={(theme: Theme) => ({
+            sx={(t: Theme) => ({
               width: 36,
               height: 36,
               borderRadius: 1.5,
@@ -952,10 +952,10 @@ export default function ChangelogModal({
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              bgcolor: alpha(theme.palette.primary.main, 0.1),
+              bgcolor: alpha(t.palette.primary.main, 0.1),
               color: 'primary.main',
-              ...theme.applyStyles('dark', {
-                bgcolor: alpha(theme.palette.primary.main, 0.2),
+              ...t.applyStyles('dark', {
+                bgcolor: alpha(t.palette.primary.main, 0.2),
                 color: 'primary.light',
               }),
             })}

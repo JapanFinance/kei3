@@ -1118,10 +1118,10 @@ describe('NHI portions and the capped flags', () => {
     expect(portion.insuredCount).toBe(3);
     expect(portion.preschoolCount).toBe(1);
     expect(portion.perCapitaPerAdult).toBe(params.medicalPerCapita);
-    expect(portion.perCapitaPerPreschool).toBe(params.medicalPerCapita! * 0.5);
+    expect(portion.perCapitaPerPreschool).toBe(params.medicalPerCapita * 0.5);
     // 2 adults at full per-capita + 1 preschool child at 50% per-capita
     expect(portion.perCapita).toBe(
-      2 * params.medicalPerCapita! + 1 * (params.medicalPerCapita! * 0.5),
+      2 * params.medicalPerCapita + 1 * (params.medicalPerCapita * 0.5),
     );
 
     // For child support: children through age 18 are 100% exempt from the per-capita levy

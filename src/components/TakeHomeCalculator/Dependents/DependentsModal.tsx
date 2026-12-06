@@ -547,9 +547,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
                         label="Payment Attribution & Deduction"
                         value={nhiPaymentAttribution}
                         disabled={manualSocialInsuranceEntry}
-                        onChange={e =>
-                          onNHIPaymentAttributionChange(e.target.value as NHIPaymentAttribution)
-                        }
+                        onChange={e => onNHIPaymentAttributionChange(e.target.value)}
                       >
                         <MenuItem value="fullHousehold">Taxpayer pays full household NHI</MenuItem>
                         <MenuItem value="none">Not paid by taxpayer</MenuItem>
@@ -634,7 +632,7 @@ export const DependentsModal: React.FC<DependentsModalProps> = ({
               });
 
               // Convert to array and sort
-              const deductionGroups = Array.from(deductionMap.values()).sort((a, b) => {
+              const deductionGroups = Array.from(deductionMap.values()).toSorted((a, b) => {
                 // Sort by total amount descending
                 return b.natAmount + b.resAmount - (a.natAmount + a.resAmount);
               });

@@ -468,7 +468,7 @@ export function calculateEmployeesHealthInsuranceBonusBreakdown(
   const includeLTC = useTimeSeries ? isSubjectToLongTermCarePremium! : (regionOrLTC as boolean);
 
   // Sort bonuses by month to apply cumulative cap correctly
-  const sortedBonuses = [...bonuses].sort((a, b) => a.month - b.month);
+  const sortedBonuses = bonuses.toSorted((a, b) => a.month - b.month);
 
   const breakdown: EmployeesHealthInsuranceBonusBreakdownItem[] = [];
   let cumulativeStandardBonus = 0;
