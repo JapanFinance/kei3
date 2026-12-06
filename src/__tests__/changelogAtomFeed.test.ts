@@ -318,7 +318,9 @@ describe('generateChangelogAtomFeed', () => {
     expect(entryIds.every(Boolean)).toBe(true);
     expect(new Set(entryIds).size).toBe(parsed.entries.length);
     expect(doc.querySelector('feed > updated')?.textContent).toBe(`${parsed.latestDate}T00:00:00Z`);
-    expect(entryIds[0]).toBe('https://kei3.japanfinance.org/take-home/#changelog-2026-12-06');
+    expect(entryIds[0]).toBe(
+      `https://kei3.japanfinance.org/take-home/#changelog-${parsed.latestDate}`,
+    );
     expect(entryIds.at(-1)).toBe('https://kei3.japanfinance.org/take-home/#changelog-2025-07-21');
   });
 });
