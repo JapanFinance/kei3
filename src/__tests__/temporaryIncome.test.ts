@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import { DEFAULT_INCOME_YEAR, EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import { taxpayerAgeRangeBounds } from '../types/taxpayerAge';
 import { composeNetIncomeComponents } from '../utils/netIncomeComponents';
 import { calculateTaxes } from '../utils/taxCalculations';
 
@@ -181,7 +182,7 @@ describe('Temporary Income (一時所得)', () => {
       grossEmploymentIncome: 0,
       incomeAdjustmentDeduction: 0,
       grossPublicPensionIncome: 0,
-      recipientAgeRange: { minAge: 20, maxAge: 39 },
+      recipientAgeRange: taxpayerAgeRangeBounds('age20to39'),
       otherNetIncome: -1_000_000,
       grossTemporaryIncome: -500_000,
       year: DEFAULT_INCOME_YEAR,
@@ -217,7 +218,7 @@ describe('Temporary Income (一時所得)', () => {
       grossEmploymentIncome: 0,
       incomeAdjustmentDeduction: 0,
       grossPublicPensionIncome: 0,
-      recipientAgeRange: { minAge: 20, maxAge: 39 },
+      recipientAgeRange: taxpayerAgeRangeBounds('age20to39'),
       otherNetIncome: -1_000_000,
       grossTemporaryIncome: 1_200_000,
       year: DEFAULT_INCOME_YEAR,

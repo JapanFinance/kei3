@@ -107,9 +107,9 @@ export const TemporaryIncomeStreamForm: React.FC<StreamTypeFormProps<'temporary'
             overall temporary income loss cannot offset other income categories.
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Note: Single-premium endowment or savings insurance policies maturing or cancelled
-            within 5 years (金融類似商品) are taxed separately at source and should not be entered
-            here.
+            Note: Quasi-financial products (金融類似商品), such as single-premium endowment or
+            savings insurance policies maturing or cancelled within 5 years, are taxed separately at
+            source and should not be entered here.
           </Typography>
         </Box>
 
