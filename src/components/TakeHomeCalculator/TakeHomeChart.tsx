@@ -575,7 +575,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
       marks.push(...MINOR_MARKS);
     }
     // Sort marks by value to ensure consistent rendering
-    return marks.sort((a, b) => a.value - b.value);
+    return marks.toSorted((a, b) => a.value - b.value);
   }, [showMinorMarks]);
 
   // Determine if legend items should be visible
@@ -763,9 +763,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
                   name="income-comparison-basis"
                   variant="standard"
                   value={comparisonBasis}
-                  onChange={event =>
-                    setSelectedComparisonBasis(event.target.value as IncomeComparisonBasis)
-                  }
+                  onChange={event => setSelectedComparisonBasis(event.target.value)}
                   inputProps={{ 'aria-label': 'Income comparison basis' }}
                   sx={{
                     verticalAlign: 'baseline',
@@ -837,7 +835,7 @@ const TakeHomeChart: React.FC<TakeHomeChartProps> = ({
                   name="household-type"
                   variant="standard"
                   value={householdType}
-                  onChange={event => setHouseholdType(event.target.value as HouseholdType)}
+                  onChange={event => setHouseholdType(event.target.value)}
                   renderValue={value => lowercaseFirst(HOUSEHOLD_INCOME_DISTRIBUTIONS[value].label)}
                   inputProps={{ 'aria-label': 'Comparison household type' }}
                   sx={{

@@ -149,7 +149,7 @@ function measure() {
       name: chunkName(f),
       size: brotliCompressSync(readFileSync(join(ASSETS_DIR, f))).length,
     }))
-    .sort((a, b) => b.size - a.size);
+    .toSorted((a, b) => b.size - a.size);
   const total = entries.reduce((sum, e) => sum + e.size, 0);
   const sizes = new Map(entries.map(e => [e.name, e.size]));
 

@@ -22,8 +22,8 @@ const ALL_TYPES = Object.values(HOUSEHOLD_INCOME_DISTRIBUTIONS);
 
 describe('household income distributions', () => {
   it('covers every household type in the selector order exactly once', () => {
-    expect([...HOUSEHOLD_TYPE_ORDER].sort()).toEqual(
-      Object.keys(HOUSEHOLD_INCOME_DISTRIBUTIONS).sort(),
+    expect(HOUSEHOLD_TYPE_ORDER.toSorted()).toEqual(
+      Object.keys(HOUSEHOLD_INCOME_DISTRIBUTIONS).toSorted(),
     );
     expect(HOUSEHOLD_TYPE_ORDER[0]).toBe(DEFAULT_HOUSEHOLD_TYPE);
   });

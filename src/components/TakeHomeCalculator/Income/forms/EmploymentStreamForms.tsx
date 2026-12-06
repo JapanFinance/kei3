@@ -71,7 +71,7 @@ export const SalaryStreamForm: React.FC<StreamTypeFormProps<'salary'>> = ({
           labelId="salary-frequency-label"
           value={frequency}
           label="Frequency"
-          onChange={e => setFrequency(e.target.value as 'monthly' | 'annual')}
+          onChange={e => setFrequency(e.target.value)}
         >
           <MenuItem value="monthly">Monthly</MenuItem>
           <MenuItem value="annual">Annual</MenuItem>
@@ -121,7 +121,7 @@ export const BonusStreamForm: React.FC<StreamTypeFormProps<'bonus'>> = ({
           labelId="bonus-month-label"
           value={month}
           label="Month Paid"
-          onChange={e => setMonth(Number(e.target.value))}
+          onChange={e => setMonth(e.target.value)}
         >
           {Array.from({ length: 12 }, (_, i) => (
             <MenuItem key={i} value={i}>
@@ -178,9 +178,7 @@ export const CommutingAllowanceStreamForm: React.FC<StreamTypeFormProps<'commuti
           labelId="commuting-allowance-frequency-label"
           value={frequency}
           label="Frequency"
-          onChange={e =>
-            setFrequency(e.target.value as CommutingAllowanceIncomeStream['frequency'])
-          }
+          onChange={e => setFrequency(e.target.value)}
         >
           <MenuItem value="monthly">1 Month</MenuItem>
           <MenuItem value="3-months">3 Months</MenuItem>

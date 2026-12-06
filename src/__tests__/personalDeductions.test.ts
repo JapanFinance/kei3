@@ -160,7 +160,7 @@ describe('getPersonalCircumstanceWarnings', () => {
   });
 
   it('flags an entered spouse against any selection', () => {
-    const spouse = member({ relationship: 'spouse', ageRange: '20to39' } as Partial<Dependent>);
+    const spouse = member({ relationship: 'spouse', ageRange: '20to39' });
 
     expect(
       getPersonalCircumstanceWarnings(
@@ -232,7 +232,7 @@ describe('getPersonalCircumstanceWarnings', () => {
     expect(
       getPersonalCircumstanceWarnings(
         circumstances({ widowOrSingleParent: 'widowDivorced' }),
-        [member({ relationship: 'parent', ageRange: '70to74' } as Partial<Dependent>)],
+        [member({ relationship: 'parent', ageRange: '70to74' })],
         YEAR,
       ),
     ).toEqual([]);
@@ -246,7 +246,7 @@ describe('getPersonalCircumstanceWarnings', () => {
             relationship: 'parent',
             ageRange: '70to74',
             isClaimedAsDependent: false,
-          } as Partial<Dependent>),
+          }),
         ],
         YEAR,
       ),

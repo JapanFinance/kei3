@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "categories": { "correctness": "error", "perf": "error" },
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
   "options": { "typeAware": true },
   "plugins": ["typescript", "oxc", "unicorn", "react", "jsx-a11y", "import"],
   "ignorePatterns": ["dist", ".claude"],
@@ -14,8 +14,6 @@
     "import/no-cycle": "error",
     "import/no-duplicates": "error",
     "react/exhaustive-deps": "warn",
-    "react/memo-dependencies": "error",
-    "react/no-unstable-nested-components": "error",
     "typescript/no-deprecated": "error",
     "typescript/no-explicit-any": "error",
     "typescript/no-misused-promises": "error",
@@ -29,10 +27,16 @@
       { "considerDefaultExhaustiveForUnions": true }
     ],
     "jsx-a11y/control-has-associated-label": ["error", { "ignoreElements": ["td"] }],
+    "import/no-unassigned-import": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
+    "no-underscore-dangle": "off",
     "react/jsx-key": "off",
     "react/no-array-index-key": "off",
     "react/no-object-type-as-default-prop": "off",
+    "react/react-in-jsx-scope": "off",
+    "typescript/consistent-return": "off",
+    "typescript/no-unsafe-type-assertion": "off",
+    "unicorn/consistent-function-scoping": "off",
     "unicorn/prefer-set-has": "off"
   },
   "overrides": [
