@@ -5,11 +5,13 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
-import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../../../data/furusatoNozei';
+import {
+  DECLARATION_SPECIAL_CREDIT_RATIOS,
+  FURUSATO_OUT_OF_POCKET_COST,
+} from '../../../data/furusatoNozei';
 import { Rate } from '../../../data/rate';
 import type { FurusatoNozeiDetails } from '../../../types/tax';
 import { formatJPY } from '../../../utils/formatters';
-import { FURUSATO_OUT_OF_POCKET_COST } from '../../../utils/residenceTax';
 import ReferenceTable from '../../ui/ReferenceTable';
 import SourceLinks, { type Source } from '../../ui/SourceLinks';
 import { DetailedTooltip } from '../../ui/Tooltips';

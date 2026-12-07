@@ -6,13 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { percentTo } from '../data/rate';
 import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDeduction';
 import type { DependentDeductionResults, Dependent } from '../types/dependents';
+import { NO_RESIDENCE_TAX_CREDITS, type ResidenceTaxCredits } from '../types/tax';
 import { calculateDependentDeductions } from '../utils/dependentDeductions';
 import {
-  calculateFurusatoAdjustedTaxableIncome,
+  applyResidenceTaxCredits,
   calculateResidenceTax,
   CITY_RESIDENCE_TAX_RATE,
   CITY_TAX_PROPORTION,
-  getSpecialDeductionMultiplier,
   NON_TAXABLE_STATUS_INCOME_LIMIT,
   NON_TAXABLE_RESIDENCE_TAX_DETAIL,
   PREFECTURAL_RESIDENCE_TAX_RATE,
@@ -750,112 +750,75 @@ describe('Standard residence tax rates and proportions', () => {
   });
 });
 
-describe('getSpecialDeductionMultiplier (特例控除割合)', () => {
-  const percent3 = percentTo(3);
+describe('applyResidenceTaxCredits', () => {
+  it('matches calculateResidenceTax across home loan, furusato, foreign tax, and separate taxation', () => {
+    const cases: Array<{
+      label: string;
+      netIncome: number;
+      nonBasicDeductions: number;
+      ageRange: 'under18' | 'age20to39';
+      credits: ResidenceTaxCredits;
+      separate?: { dividends: number; capitalGains: number };
+    }> = [
+      {
+        label: 'non-taxable minor',
+        netIncome: 1_000_000,
+        nonBasicDeductions: 100_000,
+        ageRange: 'under18',
+        credits: { homeLoan: 50_000, furusato: { city: 10_000, prefecture: 6_000 } },
+      },
+      {
+        label: 'income threshold non-taxable',
+        netIncome: 450_000,
+        nonBasicDeductions: 0,
+        ageRange: 'age20to39',
+        credits: { homeLoan: 10_000 },
+      },
+      {
+        label: 'home loan spillover and furusato credits',
+        netIncome: 4_500_000,
+        nonBasicDeductions: 800_000,
+        ageRange: 'age20to39',
+        credits: { homeLoan: 97_500, furusato: { city: 30_123, prefecture: 20_082 } },
+      },
+      {
+        label: 'separate taxation with furusato and foreign tax credit cap',
+        netIncome: 5_000_000,
+        nonBasicDeductions: 750_000,
+        ageRange: 'age20to39',
+        credits: {
+          homeLoan: 0,
+          furusato: { city: 25_000, prefecture: 16_500 },
+          foreignTax: { city: 500_000, prefecture: 500_000 },
+        },
+        separate: { dividends: 1_000_000, capitalGains: 500_000 },
+      },
+    ];
 
-  it('calculates the 地方税法附則第5条の6 statutory ratio for each income band', () => {
-    // 195万円以下: 90% - 5% * 1.021 = 84.895% (100分の84.895)
-    expect(getSpecialDeductionMultiplier(1_950_000, 0, undefined).equals(percent3(84.895))).toBe(
-      true,
-    );
+    for (const c of cases) {
+      const preCredit = calculateResidenceTax(
+        c.netIncome,
+        c.nonBasicDeductions,
+        EMPTY_DEPENDENT_DEDUCTIONS,
+        TEST_INCOME_YEAR,
+        c.ageRange,
+        undefined,
+        NO_RESIDENCE_TAX_CREDITS,
+        c.separate,
+      );
+      const direct = calculateResidenceTax(
+        c.netIncome,
+        c.nonBasicDeductions,
+        EMPTY_DEPENDENT_DEDUCTIONS,
+        TEST_INCOME_YEAR,
+        c.ageRange,
+        undefined,
+        c.credits,
+        c.separate,
+      );
+      const applied = applyResidenceTaxCredits(preCredit, c.credits);
 
-    // 330万円以下: 90% - 10% * 1.021 = 79.79% (100分の79.79)
-    expect(getSpecialDeductionMultiplier(3_300_000, 0, undefined).equals(percent3(79.79))).toBe(
-      true,
-    );
-
-    // 695万円以下: 90% - 20% * 1.021 = 69.58% (100分の69.58)
-    expect(getSpecialDeductionMultiplier(6_950_000, 0, undefined).equals(percent3(69.58))).toBe(
-      true,
-    );
-
-    // 900万円以下: 90% - 23% * 1.021 = 66.517% (100分の66.517)
-    expect(getSpecialDeductionMultiplier(9_000_000, 0, undefined).equals(percent3(66.517))).toBe(
-      true,
-    );
-
-    // 1800万円以下: 90% - 33% * 1.021 = 56.307% (100分の56.307)
-    expect(getSpecialDeductionMultiplier(18_000_000, 0, undefined).equals(percent3(56.307))).toBe(
-      true,
-    );
-
-    // 4000万円以下: 90% - 40% * 1.021 = 49.16% (100分の49.16)
-    expect(getSpecialDeductionMultiplier(40_000_000, 0, undefined).equals(percent3(49.16))).toBe(
-      true,
-    );
-
-    // 4000万円超: 90% - 45% * 1.021 = 44.055% (100分の44.055)
-    expect(getSpecialDeductionMultiplier(50_000_000, 0, undefined).equals(percent3(44.055))).toBe(
-      true,
-    );
-  });
-
-  it('uses separateNationalRate (15%) when taxable income is 0 or less', () => {
-    // 附則第5条の5第1項第5号: 90% - 15% * 1.021 = 74.685% (100分の74.685)
-    const separateNationalRate = percent3(15);
-
-    expect(getSpecialDeductionMultiplier(0, 0, separateNationalRate).equals(percent3(74.685))).toBe(
-      true,
-    );
-    expect(
-      getSpecialDeductionMultiplier(100_000, 150_000, separateNationalRate).equals(
-        percent3(74.685),
-      ),
-    ).toBe(true);
-  });
-
-  it('switches to separateNationalRate when basic deduction adjustment pushes adjusted taxable income negative', () => {
-    // taxableIncome 200,000 − (50,000 + (1,040,000 − 480,000)) = −410,000 < 0
-    const separateNationalRate = percent3(15);
-
-    expect(
-      getSpecialDeductionMultiplier(200_000, 50_000, separateNationalRate, 1_040_000).equals(
-        percent3(74.685),
-      ),
-    ).toBe(true);
-  });
-
-  it('matches the Kawasaki City FY2026 official worked example (5% band after basic deduction adjustment)', () => {
-    // Kawasaki City PDF (寄附金税額控除の計算方法（令和8年度以降）, p. 3):
-    // 課税総所得金額 2,065,000 − 人的控除額差額 100,000 − (680,000 − 480,000) = 1,765,000 (5% band → 84.895%)
-    const adjusted = calculateFurusatoAdjustedTaxableIncome(2_065_000, 100_000, 680_000);
-    const ratio = getSpecialDeductionMultiplier(2_065_000, 100_000, undefined, 680_000);
-
-    expect(adjusted).toBe(1_765_000);
-    expect(ratio.equals(percent3(84.895))).toBe(true);
-    // Without the basic deduction adjustment, 2,065,000 − 100,000 = 1,965,000 would sit in the 10% band.
-    expect(
-      getSpecialDeductionMultiplier(2_065_000, 100_000, undefined).equals(percent3(79.79)),
-    ).toBe(true);
-  });
-
-  it('matches the Hiroshima City official worked example (人的控除差調整額 = 250,000)', () => {
-    // Hiroshima City guidance: 給与収入700万円 couple (2025 basic deduction 630,000),
-    // 課税総所得金額 4,440,000, 人的控除額差額 100,000 (50k basic + 50k spouse),
-    // 人的控除差調整額 = 100,000 + (630,000 − 480,000) = 250,000 → 4,440,000 − 250,000 = 4,190,000 (20% band → 69.58%)
-    const adjusted = calculateFurusatoAdjustedTaxableIncome(4_440_000, 100_000, 630_000);
-    const ratio = getSpecialDeductionMultiplier(4_440_000, 100_000, undefined, 630_000);
-
-    expect(adjusted).toBe(4_190_000);
-    expect(ratio.equals(percent3(69.58))).toBe(true);
-  });
-
-  it('applies the 2026 ¥1,040,000 national basic deduction adjustment at ¥5M salary', () => {
-    // Single 2026 Tokyo salaried earner at ¥5,000,000:
-    // 課税総所得金額 2,407,000 − (50,000 + (1,040,000 − 480,000)) = 1,797,000 (5% band → 84.895%)
-    const adjusted = calculateFurusatoAdjustedTaxableIncome(2_407_000, 50_000, 1_040_000);
-    const ratio = getSpecialDeductionMultiplier(2_407_000, 50_000, undefined, 1_040_000);
-
-    expect(adjusted).toBe(1_797_000);
-    expect(ratio.equals(percent3(84.895))).toBe(true);
-  });
-
-  it('clamps basic deduction adjustment at zero when nationalBasicDeduction is 480,000 or less', () => {
-    // High-income phase-down tiers (48万 / 32万 / 16万 / 0) never produce a negative adjustment.
-    for (const nationalBasicDeduction of [480_000, 320_000, 160_000, 0]) {
-      expect(
-        calculateFurusatoAdjustedTaxableIncome(20_000_000, 50_000, nationalBasicDeduction),
-      ).toBe(19_950_000);
+      expect(applied, c.label).toEqual(direct);
     }
   });
 });
