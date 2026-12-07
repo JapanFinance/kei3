@@ -1293,4 +1293,55 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
           directWithFurusato.residenceTax.totalResidenceTax),
     });
   });
+
+  it('keeps full-reported basis on custom gift plan when baseline already triggered minimum tax near the cliff', () => {
+    const inputs: TakeHomeInputs = {
+      ...salary5MInputs,
+      manualSocialInsuranceEntry: true,
+      manualSocialInsuranceAmount: 0,
+      incomeStreams: [
+        { id: 's1', type: 'salary', amount: 50_000_000, frequency: 'annual' },
+        {
+          id: 'wa1',
+          type: 'withholdingAccount',
+          capitalGains: 1_125_000_000,
+          dividends: 0,
+          foreignDividends: 0,
+          foreignTax: 0,
+          reportsCapitalGains: false,
+          reportsDividends: false,
+        },
+      ],
+    };
+
+    const baseline = calculateTaxes(inputs, { furusato: 'full' });
+    const simulated = simulateFurusatoNozei(inputs, baseline, {
+      donationAmount: 0,
+      giftEconomicBenefit: 3_000_000,
+    });
+
+    expect(baseline.highIncomeMinimumTax).toBeDefined();
+    expect(simulated.temporaryIncomeEffect?.total).toBeGreaterThan(0);
+  });
+
+  it('clamps negative dcPlanContributions and NaN furusatoDonation consistently with calculateTaxes', () => {
+    const negDcInputs: TakeHomeInputs = { ...salary5MInputs, dcPlanContributions: -100_000 };
+    const zeroDcInputs: TakeHomeInputs = { ...salary5MInputs, dcPlanContributions: 0 };
+
+    const negBaseline = calculateTaxes(negDcInputs, { furusato: 'full' });
+    const zeroBaseline = calculateTaxes(zeroDcInputs, { furusato: 'full' });
+    const simulatedNeg = simulateFurusatoNozei(negDcInputs, negBaseline, {
+      donationAmount: 50_000,
+    });
+    const simulatedZero = simulateFurusatoNozei(zeroDcInputs, zeroBaseline, {
+      donationAmount: 50_000,
+    });
+    const nanDonation = calculateTaxes(salary5MInputs, { furusatoDonation: Number.NaN });
+
+    expect(simulatedNeg).toEqual(simulatedZero);
+    expect(nanDonation.nationalIncomeTax).toBe(zeroBaseline.nationalIncomeTax);
+    expect(nanDonation.residenceTax.totalResidenceTax).toBe(
+      zeroBaseline.residenceTax.totalResidenceTax,
+    );
+  });
 });

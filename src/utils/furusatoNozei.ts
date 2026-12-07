@@ -37,7 +37,7 @@ import {
 } from '../types/furusatoNozei';
 import type { SeparateNetIncome } from '../types/incomeStreams';
 import type { ResidenceTaxDetails } from '../types/residenceTax';
-import type { TakeHomeInputs } from '../types/tax';
+import type { TakeHomeInputs, TakeHomeResults } from '../types/tax';
 import type { IncomeClassAmounts } from './investmentIncome';
 import {
   applyResidenceTaxCredits,
@@ -702,14 +702,10 @@ export interface FurusatoTaxSnapshot {
  */
 export interface FurusatoSimulationContext {
   inputs: TakeHomeInputs;
+  baseline: TakeHomeResults;
   furusatoLimit: FurusatoLimitDetails;
   nationalDonationIncomeCeiling: number;
   preCreditResidenceTax: ResidenceTaxDetails;
-  baseline: FurusatoTaxSnapshot;
-  existingTemporaryIncome: number;
-  homeLoanResidenceCredit: number;
-  foreignResidenceCredit?: { city: number; prefecture: number } | undefined;
-  oneStopEligibilityBase: Omit<OneStopEligibilityDerived, 'giftTemporaryIncome'>;
   evaluateWithDonation: (
     donationAmount: number,
     taxReturnCredits: FurusatoResidenceCreditDetails,
@@ -729,7 +725,7 @@ export function evaluateFurusatoNozeiPlan(
   ctx: FurusatoSimulationContext,
   plan?: FurusatoNozeiPlan,
 ): FurusatoNozeiDetails {
-  const { furusatoLimit } = ctx;
+  const { baseline, furusatoLimit } = ctx;
   if (furusatoLimit.finalLimit <= 0) {
     return ZERO_FURUSATO_NOZEI_DETAILS;
   }
@@ -750,19 +746,20 @@ export function evaluateFurusatoNozeiPlan(
     furusatoLimit.calculationBreakdown,
   );
 
+  const baselineResidenceTaxTotal = baseline.residenceTax.totalResidenceTax;
   const withFurusato = ctx.evaluateWithDonation(activeDonationAmount, taxReturnCredits);
   const incomeTaxReduction = Math.max(
     0,
-    ctx.baseline.nationalIncomeTax - withFurusato.nationalIncomeTax,
+    baseline.nationalIncomeTax - withFurusato.nationalIncomeTax,
   );
   const residenceTaxReduction = Math.max(
     0,
-    ctx.baseline.residenceTaxTotal - withFurusato.residenceTaxTotal,
+    baselineResidenceTaxTotal - withFurusato.residenceTaxTotal,
   );
 
   const giftTempIncome = calculateFurusatoTemporaryIncome(
     activeDonationAmount,
-    ctx.existingTemporaryIncome,
+    baseline.temporaryIncome?.netBeforeDeduction ?? 0,
     plan?.giftEconomicBenefit,
   );
 
@@ -787,8 +784,23 @@ export function evaluateFurusatoNozeiPlan(
   }
 
   const ineligibleReasons = evaluateOneStopIneligibilityReasons(ctx.inputs, {
-    ...ctx.oneStopEligibilityBase,
+    taxableTemporaryIncome: baseline.temporaryIncome?.taxableAmount ?? 0,
     giftTemporaryIncome: giftTempIncome,
+    hasEmploymentIncome: baseline.hasEmploymentIncome,
+    grossEmploymentIncome: baseline.grossEmploymentIncome,
+    netEmploymentIncome: baseline.netEmploymentIncome ?? 0,
+    grossPublicPensionIncome: baseline.grossPublicPensionIncome ?? 0,
+    netPublicPensionIncome: baseline.netPublicPensionIncome ?? 0,
+    netBusinessAndMiscIncome: baseline.netBusinessAndMiscIncome,
+    businessBlueFilerDeduction: baseline.businessBlueFilerDeduction ?? 0,
+    hasSeparateReportedInvestment: baseline.investmentIncome?.reported?.separate !== undefined,
+    aggregateDividends: baseline.investmentIncome?.reported?.aggregate?.dividends ?? 0,
+    aggregateInterest: baseline.investmentIncome?.reported?.aggregate?.interest ?? 0,
+    additionalDeductions: baseline.additionalDeductions,
+    familyNationalPension: baseline.familyNationalPension,
+    homeLoanTaxCredit: baseline.homeLoanTaxCredit,
+    foreignTax: baseline.foreignTaxCredit?.foreignTax ?? 0,
+    highIncomeMinimumTax: baseline.highIncomeMinimumTax,
   });
 
   let oneStop: FurusatoNozeiDetails['oneStop'];
@@ -800,14 +812,15 @@ export function evaluateFurusatoNozeiPlan(
       ctx.preCreditResidenceTax,
       furusatoLimit.calculationBreakdown,
     );
+    // Foreign tax credit unconditionally disqualifies One-Stop above, so only home-loan
+    // spillover and Furusato credits can coexist here.
     const oneStopResidenceTax = applyResidenceTaxCredits(ctx.preCreditResidenceTax, {
-      homeLoan: ctx.homeLoanResidenceCredit,
-      ...(ctx.foreignResidenceCredit && { foreignTax: ctx.foreignResidenceCredit }),
+      homeLoan: baseline.homeLoanTaxCredit?.appliedToResidenceTax ?? 0,
       furusato: { city: oneStopCredit.city, prefecture: oneStopCredit.prefecture },
     });
     const oneStopResidenceTaxReduction = Math.max(
       0,
-      ctx.baseline.residenceTaxTotal - oneStopResidenceTax.totalResidenceTax,
+      baselineResidenceTaxTotal - oneStopResidenceTax.totalResidenceTax,
     );
     oneStop = {
       eligible: true,
