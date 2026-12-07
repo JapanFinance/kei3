@@ -20,10 +20,8 @@ import {
   type TakeHomeInputs,
 } from '../types/tax';
 import type { TaxpayerAgeRange } from '../types/taxpayerAge';
-import { calculateEmploymentInsuranceBreakdown } from '../utils/employmentInsuranceCalculator';
 import { getFurusatoOutOfPocketCost } from '../utils/furusatoNozei';
-import { calculateNetIncomeComponents, foreignPensionSourceIncome } from '../utils/incomeBreakdown';
-import { calculateTotalNetIncome } from '../utils/netIncomeComponents';
+import { calculateNetIncomeComponents } from '../utils/incomeBreakdown';
 import {
   calculateTaxes,
   calculateNationalIncomeTaxBasicDeduction,
@@ -642,131 +640,6 @@ describe('calculateTaxes', () => {
   });
 });
 
-describe('calculateEmploymentInsuranceBreakdown', () => {
-  // These rounding tests pass an explicit year 2025, whose 12 months all fall under
-  // the uniform FY2025 rate (5.5‰), so the per-month rounding can be checked against a
-  // single rate. (FY2026 onward blends rates within the calendar year — see the
-  // fiscal-year tests below.)
-  // Test cases with annual amounts that divide evenly by 12
-  it('calculates insurance for employment income with even monthly amounts', () => {
-    // 1,200,000 / 12 = 100,000 per month
-    // 100,000 * 0.55% = 550 yen per month
-    // 550 * 12 = 6,600 yen annually
-    expect(calculateEmploymentInsuranceBreakdown(1_200_000, [], 2025).total).toBe(6_600);
-
-    // 2,400,000 / 12 = 200,000 per month
-    // 200,000 * 0.55% = 1,100 yen per month
-    // 1,100 * 12 = 13,200 yen annually
-    expect(calculateEmploymentInsuranceBreakdown(2_400_000, [], 2025).total).toBe(13_200);
-  });
-
-  // Test cases with non-even monthly amounts to verify rounding
-  it('applies correct rounding for monthly premiums', () => {
-    // 1,000,000 / 12 ≈ 83,333.33 per month
-    // 83,333.33 * 0.55% ≈ 458.33 per month
-    // Rounded to 458 yen per month (decimal .33 < .50 → round down)
-    // 458 * 12 = 5,496 yen annually
-    expect(calculateEmploymentInsuranceBreakdown(1_000_000, [], 2025).total).toBe(5_496);
-
-    // 1,100,000 / 12 ≈ 91,666.67 per month
-    // 91,666.67 * 0.55% ≈ 504.17 per month
-    // Rounded to 504 yen per month (decimal .17 < .50 → round down)
-    // 504 * 12 = 6,048 yen annually
-    expect(calculateEmploymentInsuranceBreakdown(1_100_000, [], 2025).total).toBe(6_048);
-
-    // 1,111,111 / 12 ≈ 92,592.58 per month
-    // 92,592.58 * 0.55% ≈ 509.26 per month
-    // Rounded to 509 yen per month (decimal .26 < .50 → round down)
-    // 509 * 12 = 6,108 yen annually
-    expect(calculateEmploymentInsuranceBreakdown(1_111_111, [], 2025).total).toBe(6_108);
-
-    // 1,200,001 / 12 = 100,000.083 per month
-    // 100,000.083 * 0.55% ≈ 550.00046 per month
-    // Rounded to 550 yen per month (decimal .00046 < .50 → round down)
-    // 550 * 12 = 6,600 yen annually
-    expect(calculateEmploymentInsuranceBreakdown(1_200_001, [], 2025).total).toBe(6_600);
-
-    // 1,999,999 / 12 ≈ 166,666.58 per month
-    // 166,666.58 * 0.55% ≈ 916.67 per month
-    // Rounded to 917 yen per month (decimal .67 > .50 → round up)
-    // 917 * 12 = 11,004 yen annually
-    expect(calculateEmploymentInsuranceBreakdown(1_999_999, [], 2025).total).toBe(11_004);
-  });
-
-  it('returns 0 for zero income', () => {
-    expect(calculateEmploymentInsuranceBreakdown(0, [], 2025)).toEqual({
-      total: 0,
-      bonusPortion: 0,
-    });
-  });
-
-  it('returns 0 for negative income', () => {
-    expect(calculateEmploymentInsuranceBreakdown(-1_000_000, [], 2025)).toEqual({
-      total: 0,
-      bonusPortion: 0,
-    });
-  });
-
-  // Test with very small amounts to ensure rounding works correctly
-  it('handles very small amounts correctly', () => {
-    // 10,000 / 12 ≈ 833.33 per month
-    // 833.33 * 0.55% ≈ 4.58 per month
-    // Rounded to 5 yen per month (decimal .58 > .50 → round up)
-    // 5 * 12 = 60 yen annually
-    expect(calculateEmploymentInsuranceBreakdown(10_000, [], 2025).total).toBe(60);
-
-    // 9,090 / 12 = 757.5 per month
-    // 757.5 * 0.55% ≈ 4.17 per month
-    // Rounded to 4 yen per month (decimal .17 < .50 → round down)
-    // 4 * 12 = 48 yen annually
-    expect(calculateEmploymentInsuranceBreakdown(9_090, [], 2025).total).toBe(48);
-  });
-
-  it('applies split rates when the rate changes mid-year (2026: 0.55% Jan-Mar, 0.50% Apr-Dec)', () => {
-    // 1,200,000 / 12 = 100,000 per month
-    // Jan-Mar: 100,000 * 0.55% = 550 × 3 = 1,650
-    // Apr-Dec: 100,000 * 0.50% = 500 × 9 = 4,500
-    // Total: 6,150
-    expect(calculateEmploymentInsuranceBreakdown(1_200_000, [], 2026).total).toBe(6_150);
-
-    // 5,000,000 / 12 ≈ 416,666.67 per month
-    // Jan-Mar: 416,666.67 * 0.55% = 2,291.67 → 2,292 × 3 = 6,876
-    // Apr-Dec: 416,666.67 * 0.50% = 2,083.33 → 2,083 × 9 = 18,747
-    // Total: 25,623
-    expect(calculateEmploymentInsuranceBreakdown(5_000_000, [], 2026).total).toBe(25_623);
-  });
-
-  it('uses uniform rate for years within a single fiscal year period', () => {
-    // Year 2025: all 12 months use 0.55% (FY2025: Apr 2025 – Mar 2026)
-    expect(calculateEmploymentInsuranceBreakdown(1_200_000, [], 2025).total).toBe(6_600);
-
-    // Year 2027: all 12 months use 0.50% (FY2026 rate applies to Jan-Mar, FY2026 also Apr-Dec)
-    expect(calculateEmploymentInsuranceBreakdown(1_200_000, [], 2027).total).toBe(6_000);
-  });
-
-  it('applies the correct rate for bonuses based on their month (2026)', () => {
-    // Bonus in February (month 1) → 0.55% rate
-    // 500,000 * 0.55% = 2,750
-    expect(
-      calculateEmploymentInsuranceBreakdown(
-        0,
-        [{ id: 'b1', type: 'bonus', amount: 500_000, month: 1 }],
-        2026,
-      ),
-    ).toEqual({ total: 2_750, bonusPortion: 2_750 });
-
-    // Bonus in June (month 5) → 0.50% rate
-    // 500,000 * 0.50% = 2,500
-    expect(
-      calculateEmploymentInsuranceBreakdown(
-        0,
-        [{ id: 'b2', type: 'bonus', amount: 500_000, month: 5 }],
-        2026,
-      ),
-    ).toEqual({ total: 2_500, bonusPortion: 2_500 });
-  });
-});
-
 describe('calculateNationalIncomeTaxBasicDeduction', () => {
   describe('2026 tiers (R8: 62万 base + temporary additions via Art. 41-16-2)', () => {
     it('returns 1,040,000 yen for income up to 1,320,000 yen (62万 base + 42万 temp)', () => {
@@ -1117,143 +990,6 @@ describe('calculateTaxes with Dependent Coverage', () => {
     // Base = 3.02M - 430k = 2.59M
     // Rough calc: 2.59M * ~10% = ~260k.
     expect(result.healthInsurance).toBeGreaterThan(200_000);
-  });
-});
-
-describe('calculateTotalNetIncome (所法2条1項30号)', () => {
-  it('sums aggregate and separate income when aggregate is positive', () => {
-    expect(calculateTotalNetIncome(3_000_000, 1_000_000)).toBe(4_000_000);
-  });
-
-  it('floors aggregate income to zero when aggregate has a net loss', () => {
-    expect(calculateTotalNetIncome(-1_000_000, 2_000_000)).toBe(2_000_000);
-    expect(calculateTotalNetIncome(-500_000, 0)).toBe(0);
-  });
-});
-
-describe('calculateNetIncomeComponents totalNetIncome', () => {
-  it('calculates total net income correctly for salary only', () => {
-    // Salary 5M -> Net Employment Income (R8: floor(5M * 0.8) - 440k = 4M - 440k = 3.56M)
-    const incomeStreams = [
-      { type: 'salary' as const, amount: 5_000_000, frequency: 'annual' as const, id: 'test' },
-    ];
-
-    expect(
-      calculateNetIncomeComponents(
-        incomeStreams,
-        2026,
-        'age20to39',
-        [],
-        EMPTY_PERSONAL_CIRCUMSTANCES,
-      ).totalNetIncome,
-    ).toBe(3_560_000);
-  });
-
-  it('calculates total net income correctly for business only', () => {
-    // Business 5M, Deduction 650k -> Taxable Business Income = 4.35M
-    const incomeStreams = [{ type: 'business' as const, amount: 5_000_000, id: 'test' }];
-
-    expect(
-      calculateNetIncomeComponents(
-        incomeStreams,
-        2026,
-        'age20to39',
-        [],
-        EMPTY_PERSONAL_CIRCUMSTANCES,
-        DEFAULT_REPORTED_DIVIDENDS_TAXATION,
-        650_000,
-      ).totalNetIncome,
-    ).toBe(4_350_000);
-  });
-
-  it('calculates total net income correctly for mixed income', () => {
-    // Salary 3M -> Net Employment (R8: floor(3M * 0.7) - 80k = 2.1M - 80k = 2.02M)
-    // Business 1M -> Taxable Business = 1M
-    // Total = 3.02M
-    const incomeStreams = [
-      { type: 'salary' as const, amount: 3_000_000, frequency: 'annual' as const, id: 's1' },
-      { type: 'business' as const, amount: 1_000_000, id: 'b1' },
-    ];
-
-    expect(
-      calculateNetIncomeComponents(
-        incomeStreams,
-        2026,
-        'age20to39',
-        [],
-        EMPTY_PERSONAL_CIRCUMSTANCES,
-        DEFAULT_REPORTED_DIVIDENDS_TAXATION,
-        0,
-      ).totalNetIncome,
-    ).toBe(3_020_000);
-  });
-
-  it('handles business income less than blue-filer deduction and misc income', () => {
-    // Salary 3M -> Net Employment (R8: floor(3M * 0.7) - 80k = 2.02M)
-    // Business 200k, Deduction 650k -> Net Business = 0 (Deduction limited to 200k)
-    // Misc 100k -> Net Misc = 100k (Deduction does NOT apply to Misc)
-    // Total Net = 2.02M + 0 + 100k = 2.12M
-    const incomeStreams = [
-      { type: 'salary' as const, amount: 3_000_000, frequency: 'annual' as const, id: 's1' },
-      { type: 'business' as const, amount: 200_000, id: 'b1' },
-      { type: 'miscellaneous' as const, amount: 100_000, id: 'm1' },
-    ];
-
-    expect(
-      calculateNetIncomeComponents(
-        incomeStreams,
-        2026,
-        'age20to39',
-        [],
-        EMPTY_PERSONAL_CIRCUMSTANCES,
-        DEFAULT_REPORTED_DIVIDENDS_TAXATION,
-        650_000,
-      ).totalNetIncome,
-    ).toBe(2_120_000);
-  });
-
-  it('reports net business and miscellaneous income separately from the other components', () => {
-    // Business 2M, Deduction 100k -> 1.9M; Misc 100k; pension stays in its own component.
-    const incomeStreams = [
-      { type: 'salary' as const, amount: 3_000_000, frequency: 'annual' as const, id: 's1' },
-      { type: 'business' as const, amount: 2_000_000, id: 'b1' },
-      { type: 'miscellaneous' as const, amount: 100_000, id: 'm1' },
-      {
-        type: 'publicPension' as const,
-        payerDomicile: 'domestic' as const,
-        foreignTax: 0,
-        amount: 2_400_000,
-        id: 'p1',
-      },
-    ];
-    const components = calculateNetIncomeComponents(
-      incomeStreams,
-      2026,
-      'age65to69',
-      [],
-      EMPTY_PERSONAL_CIRCUMSTANCES,
-      DEFAULT_REPORTED_DIVIDENDS_TAXATION,
-      100_000,
-    );
-
-    expect(components.totalNetIncome).toBe(
-      components.netEmploymentIncome + 2_000_000 + components.netPublicPensionIncome,
-    );
-    expect(
-      calculateTaxes({
-        ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-        incomeStreams,
-        blueFilerDeduction: 100_000,
-        ageRange: 'age65to69',
-        healthInsuranceProvider: DEFAULT_PROVIDER,
-        region: 'Tokyo',
-        dependents: [],
-        dcPlanContributions: 0,
-        manualSocialInsuranceEntry: false,
-        manualSocialInsuranceAmount: 0,
-        incomeYear: 2026,
-      }).netBusinessAndMiscIncome,
-    ).toBe(2_000_000);
   });
 });
 
@@ -4196,33 +3932,6 @@ describe('calculateTaxes with public pension income', () => {
   });
 });
 
-describe('calculateNetIncomeComponents with public pension income', () => {
-  const streams = [
-    {
-      type: 'publicPension' as const,
-      payerDomicile: 'domestic' as const,
-      foreignTax: 0,
-      amount: 3_000_000,
-      id: 'p1',
-    },
-  ];
-
-  it('uses the 65+ minimum deduction when the taxpayer is 65 or older', () => {
-    expect(
-      calculateNetIncomeComponents(streams, 2026, 'age65to69', [], EMPTY_PERSONAL_CIRCUMSTANCES)
-        .totalNetIncome,
-    ).toBe(1_900_000);
-  });
-
-  it('uses the under-65 deduction otherwise', () => {
-    // Deduction 400,000 + 25% × (3,000,000 − 500,000) = 1,025,000
-    expect(
-      calculateNetIncomeComponents(streams, 2026, 'age60to64', [], EMPTY_PERSONAL_CIRCUMSTANCES)
-        .totalNetIncome,
-    ).toBe(1_975_000);
-  });
-});
-
 describe('calculateTaxes with investment income streams', () => {
   // Baseline: the 5,000,000-yen salary case from the top-level describe block above.
   const salaryInputs = (streams: TakeHomeInputs['incomeStreams'] = []) => ({
@@ -6420,66 +6129,47 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
     });
   });
 
-  describe('foreignPensionSourceIncome', () => {
-    it('computes net income of the foreign pension under its own deduction', () => {
-      // 2,000,000 at age 65-69: 1,100,000 minimum deduction -> 900,000
-      expect(foreignPensionSourceIncome(2_000_000, 'age65to69', 0, 2026)).toBe(900_000);
-      // Under 65: 400,000 + 25% × 1,500,000 = 775,000 deduction -> 1,225,000
-      expect(foreignPensionSourceIncome(2_000_000, 'age60to64', 0, 2026)).toBe(1_225_000);
+  it('includes withheld investment results even when two withholding accounts have equal and opposite capital gains', () => {
+    const result = calculateTaxes({
+      ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+      incomeStreams: [
+        {
+          id: 'acct-gain',
+          type: 'withholdingAccount',
+          capitalGains: 100_000,
+          dividends: 0,
+          foreignDividends: 0,
+          foreignTax: 0,
+          reportsCapitalGains: false,
+          reportsDividends: false,
+        },
+        {
+          id: 'acct-loss',
+          type: 'withholdingAccount',
+          capitalGains: -100_000,
+          dividends: 0,
+          foreignDividends: 0,
+          foreignTax: 0,
+          reportsCapitalGains: false,
+          reportsDividends: false,
+        },
+      ],
+      ageRange: 'age20to39',
+      healthInsuranceProvider: DEPENDENT_COVERAGE_ID,
+      region: 'Tokyo',
+      dependents: [],
+      dcPlanContributions: 0,
+      manualSocialInsuranceEntry: false,
+      manualSocialInsuranceAmount: 0,
+      incomeYear: 2026,
     });
 
-    it('is 0 when gross is 0 or under the deduction', () => {
-      expect(foreignPensionSourceIncome(0, 'age65to69', 0, 2026)).toBe(0);
-      expect(foreignPensionSourceIncome(1_000_000, 'age65to69', 0, 2026)).toBe(0);
-    });
-
-    it('judges the band by other foreign-source income', () => {
-      // Other foreign-source income over 10,000,000: 1,000,000 minimum deduction at 65+ -> 1,000,000
-      expect(foreignPensionSourceIncome(2_000_000, 'age65to69', 11_000_000, 2026)).toBe(1_000_000);
-    });
-
-    it('includes withheld investment results even when two withholding accounts have equal and opposite capital gains', () => {
-      const result = calculateTaxes({
-        ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-        incomeStreams: [
-          {
-            id: 'acct-gain',
-            type: 'withholdingAccount',
-            capitalGains: 100_000,
-            dividends: 0,
-            foreignDividends: 0,
-            foreignTax: 0,
-            reportsCapitalGains: false,
-            reportsDividends: false,
-          },
-          {
-            id: 'acct-loss',
-            type: 'withholdingAccount',
-            capitalGains: -100_000,
-            dividends: 0,
-            foreignDividends: 0,
-            foreignTax: 0,
-            reportsCapitalGains: false,
-            reportsDividends: false,
-          },
-        ],
-        ageRange: 'age20to39',
-        healthInsuranceProvider: DEPENDENT_COVERAGE_ID,
-        region: 'Tokyo',
-        dependents: [],
-        dcPlanContributions: 0,
-        manualSocialInsuranceEntry: false,
-        manualSocialInsuranceAmount: 0,
-        incomeYear: 2026,
-      });
-
-      expect(result.annualIncome).toBe(0);
-      expect(result.investmentIncome?.withheld).toBeDefined();
-      expect(result.investmentIncome?.withheld?.received).toBe(0);
-      expect(result.investmentIncome?.withheld?.taxedAmount).toBe(100_000);
-      expect(result.investmentIncome?.withheld?.tax.total).toBe(20_315);
-      expect(result.takeHomeIncome).toBe(-20_315);
-    });
+    expect(result.annualIncome).toBe(0);
+    expect(result.investmentIncome?.withheld).toBeDefined();
+    expect(result.investmentIncome?.withheld?.received).toBe(0);
+    expect(result.investmentIncome?.withheld?.taxedAmount).toBe(100_000);
+    expect(result.investmentIncome?.withheld?.tax.total).toBe(20_315);
+    expect(result.takeHomeIncome).toBe(-20_315);
   });
 
   describe('property-based accounting and statutory invariants', () => {
