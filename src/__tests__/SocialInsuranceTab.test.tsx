@@ -10,7 +10,12 @@ import type { CommutingAllowanceIncomeStream, TakeHomeResults, TakeHomeInputs } 
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import { calculateTaxes } from '../utils/taxCalculations';
 import { makeDependent, makeSpouse } from './fixtures/dependents';
-import { makeResidenceTaxDetails, makeTakeHomeResults } from './fixtures/takeHomeResults';
+import {
+  makeLatterStageBreakdown,
+  makeNHIBreakdown,
+  makeResidenceTaxDetails,
+  makeTakeHomeResults,
+} from './fixtures/takeHomeResults';
 
 // Mock DetailedTooltip to render children directly for easier testing
 vi.mock('../components/ui/Tooltips', async () => {
@@ -234,8 +239,10 @@ describe('SocialInsuranceTab', () => {
       netBusinessAndMiscIncome: 25_000_000,
       totalNetIncome: 25_000_000,
       residenceTaxBasicDeduction: 150_000,
-      nhiMedicalPortion: 670_000,
-      nhiElderlySupportPortion: 260_000,
+      nhiBreakdown: makeNHIBreakdown({
+        medicalPortion: 670_000,
+        elderlySupportPortion: 260_000,
+      }),
     };
 
     render(<SocialInsuranceTab inputs={inputs} results={results} />);
@@ -320,8 +327,10 @@ describe('SocialInsuranceTab', () => {
       netBusinessAndMiscIncome: 4_000_000,
       totalNetIncome: 4_000_000,
       pensionPayments: 0,
-      nhiMedicalPortion: 300_000,
-      nhiElderlySupportPortion: 100_000,
+      nhiBreakdown: makeNHIBreakdown({
+        medicalPortion: 300_000,
+        elderlySupportPortion: 100_000,
+      }),
     };
 
     render(<SocialInsuranceTab inputs={inputs} results={results} />);
@@ -412,8 +421,10 @@ describe('SocialInsuranceTab at ages 65 and over', () => {
     ageRange: 'age75plus',
     totalNetIncome: 4_000_000,
     residenceTaxBasicDeduction: 430_000,
-    latterStageMedicalPortion: 401_500,
-    latterStageChildSupportPortion: 7_000,
+    latterStageBreakdown: makeLatterStageBreakdown({
+      medicalPortion: 401_500,
+      childSupportPortion: 7_000,
+    }),
     longTermCareCategory1Premium: 150_000,
   });
 
@@ -597,8 +608,7 @@ describe('SocialInsuranceTab at ages 65 and over', () => {
       healthInsurance: 200_000,
       pensionPayments: 300_000,
       employmentInsurance: 18_000,
-      latterStageMedicalPortion: undefined,
-      latterStageChildSupportPortion: undefined,
+      latterStageBreakdown: undefined,
     };
 
     render(<SocialInsuranceTab inputs={inputs} results={results} />);

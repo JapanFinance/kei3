@@ -359,3 +359,42 @@ export interface LongTermCareCategory1FiscalYearEstimate {
   /** {@link annualBase} × {@link multiplier}, floored to ¥100 — this year's own annual premium. */
   premium: number;
 }
+
+/**
+ * Breakdown of National Health Insurance premium components: each portion for the calendar year
+ * and their total, in yen.
+ */
+export interface NationalHealthInsuranceBreakdown {
+  medicalPortion: number;
+  elderlySupportPortion: number;
+  longTermCarePortion: number;
+  childSupportPortion: number;
+  total: number;
+  /**
+   * Low-income reduction (均等割額・平等割額の軽減) ratio applied in each fiscal year of the
+   * calendar year (0 = no reduction, 0.7 = 7割軽減). The two can differ when the annual
+   * threshold revision moves the same income into a different tier across the April boundary.
+   */
+  reductionRatios: { prevFY: NHIPremiumReductionRatio; currFY: NHIPremiumReductionRatio };
+  /**
+   * Whether each portion has stopped rising with income: at its 賦課限度額 in every fiscal year
+   * that levies it. A portion no fiscal year levies is not capped.
+   */
+  medicalCapped: boolean;
+  elderlySupportCapped: boolean;
+  longTermCareCapped: boolean;
+  childSupportCapped: boolean;
+}
+
+/** Breakdown of 後期高齢者医療制度 premium components. */
+export interface LatterStageElderlyBreakdown {
+  medicalPortion: number;
+  childSupportPortion: number;
+  total: number;
+  /**
+   * Whether the medical portion has stopped rising with income. For a calendar year that
+   * blends two fiscal years this needs both of them to be at their 賦課限度額: while only the
+   * current one is capped, the previous fiscal year's third still grows.
+   */
+  medicalCapped: boolean;
+}

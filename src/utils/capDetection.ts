@@ -127,7 +127,7 @@ function checkHealthInsuranceCap(
       // current fiscal year capped, the previous fiscal year's third still grows with income,
       // so no badge is shown. calculateLatterStageElderlyPremium decides this, where both
       // fiscal years' caps are already at hand.
-      return { capped: results.latterStageMedicalCapped === true };
+      return { capped: results.latterStageBreakdown?.medicalCapped === true };
     case NATIONAL_HEALTH_INSURANCE_ID: {
       if (results.nhiHousehold?.paymentAttribution === 'none') {
         return { capped: false };
@@ -135,10 +135,10 @@ function checkHealthInsuranceCap(
       // Whether a portion has stopped rising with income is decided where the premium is
       // calculated, which holds both fiscal years' 賦課限度額 (see
       // calculateNationalHealthInsurancePremiumWithBreakdown), as it is for 後期高齢者医療.
-      const medicalCapped = results.nhiMedicalCapped === true;
-      const supportCapped = results.nhiElderlySupportCapped === true;
-      const ltcCapped = results.nhiLongTermCareCapped === true;
-      const childSupportCapped = results.nhiChildSupportCapped === true;
+      const medicalCapped = results.nhiBreakdown?.medicalCapped === true;
+      const supportCapped = results.nhiBreakdown?.elderlySupportCapped === true;
+      const ltcCapped = results.nhiBreakdown?.longTermCareCapped === true;
+      const childSupportCapped = results.nhiBreakdown?.childSupportCapped === true;
 
       return {
         capped: medicalCapped || supportCapped || ltcCapped || childSupportCapped,

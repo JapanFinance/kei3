@@ -407,14 +407,14 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
                   />
                 ) : undefined
               }
-              value={formatJPY(results.latterStageMedicalPortion ?? 0)}
+              value={formatJPY(results.latterStageBreakdown?.medicalPortion ?? 0)}
               type="indented"
             />
-            {results.latterStageChildSupportPortion !== undefined &&
-              results.latterStageChildSupportPortion > 0 && (
+            {results.latterStageBreakdown !== undefined &&
+              results.latterStageBreakdown.childSupportPortion > 0 && (
                 <ResultRow
                   label="Child Support Portion"
-                  value={formatJPY(results.latterStageChildSupportPortion)}
+                  value={formatJPY(results.latterStageBreakdown.childSupportPortion)}
                   type="indented"
                 />
               )}
@@ -455,7 +455,7 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
                   )}
                 </Box>
               }
-              value={formatJPY(results.nhiMedicalPortion ?? 0)}
+              value={formatJPY(results.nhiBreakdown?.medicalPortion ?? 0)}
               type="indented"
             />
             <ResultRow
@@ -474,11 +474,11 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
                   )}
                 </Box>
               }
-              value={formatJPY(results.nhiElderlySupportPortion ?? 0)}
+              value={formatJPY(results.nhiBreakdown?.elderlySupportPortion ?? 0)}
               type="indented"
             />
             {(results.nhiHousehold?.householdPortions.longTermCare ??
-              results.nhiLongTermCarePortion ??
+              results.nhiBreakdown?.longTermCarePortion ??
               0) > 0 && (
               <ResultRow
                 label="Long-term Care Portion"
@@ -496,12 +496,12 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
                     )}
                   </Box>
                 }
-                value={formatJPY(results.nhiLongTermCarePortion ?? 0)}
+                value={formatJPY(results.nhiBreakdown?.longTermCarePortion ?? 0)}
                 type="indented"
               />
             )}
             {(results.nhiHousehold?.householdPortions.childSupport ??
-              results.nhiChildSupportPortion ??
+              results.nhiBreakdown?.childSupportPortion ??
               0) > 0 && (
               <ResultRow
                 label="Child Support Portion"
@@ -519,7 +519,7 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
                     )}
                   </Box>
                 }
-                value={formatJPY(results.nhiChildSupportPortion ?? 0)}
+                value={formatJPY(results.nhiBreakdown?.childSupportPortion ?? 0)}
                 type="indented"
               />
             )}

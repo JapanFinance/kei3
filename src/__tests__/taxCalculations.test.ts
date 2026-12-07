@@ -231,7 +231,7 @@ describe('calculateTaxes', () => {
     expect(result.residenceTax.nonTaxableLimit).toBe(450_000);
     expect(result.residenceTax.basicDeduction).toBe(430_000);
     expect(result.residenceTaxBasicDeduction).toBe(430_000);
-    expect(result.nhiMedicalPortion).toBeGreaterThan(0);
+    expect(result.nhiBreakdown?.medicalPortion).toBeGreaterThan(0);
   });
 
   it('treats negative salary income the same as zero salary income', () => {
@@ -280,7 +280,7 @@ describe('calculateTaxes', () => {
     // 7割軽減 in both fiscal years of the calendar-2026 blend (see the NHI reduction tests):
     // medical 14,253 + support 5,208 + child support 393 = 19,854
     expect(result.healthInsurance).toBe(19_854);
-    expect(result.nhiReductionRatios).toEqual({ prevFY: 0.7, currFY: 0.7 });
+    expect(result.nhiBreakdown?.reductionRatios).toEqual({ prevFY: 0.7, currFY: 0.7 });
     expect(result.pensionPayments).toBe(213_810);
     expect(result.takeHomeIncome).toBe(-233_664);
 
@@ -355,7 +355,7 @@ describe('calculateTaxes', () => {
     // Net income 100,000 is within the 7割軽減 tier (≤ 430,000) for both FY2025 and FY2026.
     // 30% of per-capita amounts: (FY2025 19,230 × 0.3) + (FY2026 20,122 × 0.7) = 19,854
     expect(result.healthInsurance).toBe(19_854);
-    expect(result.nhiReductionRatios).toEqual({ prevFY: 0.7, currFY: 0.7 });
+    expect(result.nhiBreakdown?.reductionRatios).toEqual({ prevFY: 0.7, currFY: 0.7 });
 
     // National pension for calendar 2026: 17,510 × 3 (FY2025) + 17,920 × 9 (FY2026) = 213,810
     expect(result.pensionPayments).toBe(213_810);
