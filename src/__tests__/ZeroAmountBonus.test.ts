@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
-import { calculateEmploymentInsurance } from '../utils/employmentInsuranceCalculator';
+import { calculateEmploymentInsuranceBreakdown } from '../utils/employmentInsuranceCalculator';
 import { calculateHealthInsuranceBreakdown } from '../utils/healthInsuranceCalculator';
 import { calculatePensionBreakdown } from '../utils/pensionCalculator';
 
@@ -12,25 +12,30 @@ describe('Zero Amount Bonus Handling', () => {
   const zeroAmountBonus = { amount: 0, type: 'bonus' as const, month: 6, id: '1' };
   const validBonus = { amount: 500000, type: 'bonus' as const, month: 6, id: '2' };
 
-  describe('calculateEmploymentInsurance', () => {
+  describe('calculateEmploymentInsuranceBreakdown', () => {
     it('should handle zero amount bonus correctly', () => {
       // Should be 0 if salary is 0 and bonus is 0
-      const result = calculateEmploymentInsurance(0, TEST_INCOME_YEAR, [zeroAmountBonus]);
+      const result = calculateEmploymentInsuranceBreakdown(0, [zeroAmountBonus], TEST_INCOME_YEAR);
 
-      expect(result).toBe(0);
+      expect(result).toEqual({ total: 0, bonusPortion: 0 });
     });
 
     it('should handle mixed zero and non-zero bonuses', () => {
       // Salary 0, one valid bonus
-      const resultWithValid = calculateEmploymentInsurance(0, TEST_INCOME_YEAR, [validBonus]);
+      const resultWithValid = calculateEmploymentInsuranceBreakdown(
+        0,
+        [validBonus],
+        TEST_INCOME_YEAR,
+      );
 
       // Salary 0, one valid bonus and one zero bonus
-      const resultWithMixed = calculateEmploymentInsurance(0, TEST_INCOME_YEAR, [
-        validBonus,
-        zeroAmountBonus,
-      ]);
+      const resultWithMixed = calculateEmploymentInsuranceBreakdown(
+        0,
+        [validBonus, zeroAmountBonus],
+        TEST_INCOME_YEAR,
+      );
 
-      expect(resultWithMixed).toBe(resultWithValid);
+      expect(resultWithMixed).toEqual(resultWithValid);
     });
   });
 

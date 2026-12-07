@@ -800,14 +800,10 @@ function calculateTaxesCore(
     throw new Error('Foreign tax cannot be negative.');
   }
   const foreignTax = creditableForeignTax + manualForeignTax;
-  const otherForeignSourceIncomeForPension = calculateTotalNetIncome(
-    incomeBreakdown.aggregateForeignSourceIncome,
-    incomeBreakdown.separateForeignSourceIncome,
-  );
   const netForeignPension = foreignPensionSourceIncome(
     grossForeignPublicPensionIncome,
     inputs.ageRange,
-    otherForeignSourceIncomeForPension,
+    incomeBreakdown.foreignSourceIncome,
     incomeYear,
   );
   const foreignSourceIncome = calculateTotalNetIncome(

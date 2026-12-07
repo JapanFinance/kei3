@@ -10,7 +10,6 @@ import {
   DEFAULT_REPORTED_DIVIDENDS_TAXATION,
   type IncomeStream,
   type PersonalCircumstancesInput,
-  type RealEstateIncomeStream,
   type ReportedDividendsTaxation,
   type WithholdingOnlyInvestmentIncome,
 } from '../types/tax';
@@ -59,8 +58,8 @@ export interface IncomeBreakdown {
   totalBonusIncome: number;
   /**
    * 給与等の収入金額: salary, bonuses and stock compensation. A commuting allowance is wholly
-   * non-taxable up to {@link COMMUTING_ALLOWANCE_NONTAXABLE_MONTHLY_CAP}, which is the most this
-   * calculator accepts, so none of it is employment income.
+   * non-taxable up to {@link import("../constants/taxThresholds").COMMUTING_ALLOWANCE_NONTAXABLE_MONTHLY_CAP},
+   * which is the most this calculator accepts, so none of it is employment income.
    */
   grossEmploymentIncome: number;
   netBusinessAndMiscIncomeBeforeBlueFilerDeduction: number;
@@ -99,10 +98,11 @@ export interface IncomeBreakdown {
    */
   withheldBase: Omit<WithholdingOnlyInvestmentIncome, 'tax'>;
   /**
-   * Foreign-source income (所法95条④六・七) on the reported entries: interest paid outside Japan
-   * and dividends from foreign companies and funds, gross. A reported loss netted against the
-   * dividends does not reduce it: the loss is not foreign-source, so it lowers 所得総額 instead.
-   * The foreign pensions are apart, in {@link grossForeignPublicPensionIncome}.
+   * Foreign-source income (所法95条④) on the reported entries excluding foreign pensions: foreign
+   * real estate (net of allowable losses / pro-rata blue-filer deduction), interest paid outside
+   * Japan, and dividends from foreign companies and funds. A reported domestic capital loss netted
+   * against dividends does not reduce it: the loss is not foreign-source, so it lowers 所得総額
+   * instead. Foreign pensions are held separately in {@link grossForeignPublicPensionIncome}.
    */
   foreignSourceIncome: number;
   /** Foreign-source income on reported aggregate (総合課税) entries, net of allowable foreign real estate losses. */
@@ -176,7 +176,6 @@ export const calculateIncomeBreakdown = (
   let aggregateForeignSourceIncome = 0;
   let creditableForeignTax = 0;
   let processedBusinessStream: BusinessIncomeStream | undefined;
-  const realEstateStreams: RealEstateIncomeStream[] = [];
   let hasTemporaryIncomeStream = false;
   let temporaryGrossReceipts = 0;
   let temporaryDirectExpenses = 0;
@@ -228,10 +227,9 @@ export const calculateIncomeBreakdown = (
         processedBusinessStream = income;
         break;
       }
-      case 'realEstate': {
-        realEstateStreams.push(income);
+      case 'realEstate':
+        // Aggregated alongside business income in calculateRealEstateAndBusinessAllocation below.
         break;
-      }
       case 'miscellaneous':
         miscIncome += income.amount;
         break;
@@ -298,7 +296,7 @@ export const calculateIncomeBreakdown = (
       case 'capitalGains':
         // 措法37条の11の5① grants 申告不要 only to a 源泉徴収選択口座 (a
         // WithholdingAccountIncomeStream), so a sale here is always reported. Negative
-        // (譲渡損失) is expected: see classifyReportedInvestmentIncome's 損益通算.
+        // (譲渡損失) is expected: see calculateReportedSeparateInvestmentIncomeTaxationBase's 損益通算.
         reportedCapitalGains += income.amount;
         if (income.amount < 0 && income.account !== 'foreign') {
           reportedQualifyingCapitalLosses -= income.amount;
@@ -356,8 +354,8 @@ export const calculateIncomeBreakdown = (
     grossRealEstateIncome,
     realEstateDisallowedLandDebtInterest,
     disallowedForeignDepreciationLoss,
-    effectiveForeignRealEstateAmount,
-    domesticRealEstateGrossAmount,
+    foreignRealEstateSourceIncome,
+    foreignRealEstateCreditableTax,
     grossBusinessIncome,
     realEstateBlueFilerDeduction,
     businessBlueFilerDeduction,
@@ -369,48 +367,8 @@ export const calculateIncomeBreakdown = (
   const netRealEstateIncomeBeforeBlueFilerDeduction = grossRealEstateIncome;
   const netBusinessIncomeBeforeBlueFilerDeduction = grossBusinessIncome;
 
-  // Foreign real estate source income and creditable foreign tax (所法95条 / 所令221条の2〜222条)
-  const foreignRealEstateStreams = realEstateStreams.filter(s => s.location === 'foreign');
-  if (foreignRealEstateStreams.length > 0) {
-    creditableForeignTax += foreignRealEstateStreams.reduce((sum, s) => sum + s.foreignTax, 0);
-
-    let foreignRealEstateSourceIncome = 0;
-    if (effectiveForeignRealEstateAmount > 0) {
-      if (domesticRealEstateGrossAmount > 0) {
-        // Both domestic and foreign are positive: allocate blue-filer deduction pro-rata under 所令222条
-        const foreignBlueFiler = Math.round(
-          realEstateBlueFilerDeduction *
-            (effectiveForeignRealEstateAmount /
-              (domesticRealEstateGrossAmount + effectiveForeignRealEstateAmount)),
-        );
-        foreignRealEstateSourceIncome = Math.max(
-          0,
-          effectiveForeignRealEstateAmount - foreignBlueFiler,
-        );
-      } else {
-        // Domestic was non-positive; entire real estate blue-filer deduction is absorbed by foreign
-        foreignRealEstateSourceIncome = Math.max(
-          0,
-          effectiveForeignRealEstateAmount - realEstateBlueFilerDeduction,
-        );
-      }
-    } else if (effectiveForeignRealEstateAmount < 0) {
-      // Under 所令221条の6① and 所法69条①, an allowable foreign real estate loss offsets other aggregate
-      // foreign-source income (interest, aggregate dividends, foreign pension), but cannot offset separate
-      // foreign dividends or take total foreign-source income below zero (所令221条の2).
-      // Under 措法41条の4, the portion of the foreign loss attributable to foreign land debt interest is disallowed.
-      const foreignLoss = -effectiveForeignRealEstateAmount;
-      const foreignLandInterest = foreignRealEstateStreams.reduce(
-        (sum, s) => sum + Math.max(0, s.landDebtInterest ?? 0),
-        0,
-      );
-      const foreignDisallowedLandInterest = Math.min(foreignLoss, foreignLandInterest);
-      const foreignAllowableLoss = foreignLoss - foreignDisallowedLandInterest;
-      foreignRealEstateSourceIncome = foreignAllowableLoss === 0 ? 0 : -foreignAllowableLoss;
-    }
-
-    aggregateForeignSourceIncome += foreignRealEstateSourceIncome;
-  }
+  creditableForeignTax += foreignRealEstateCreditableTax;
+  aggregateForeignSourceIncome += foreignRealEstateSourceIncome;
 
   const foreignSourceIncome = calculateTotalNetIncome(
     aggregateForeignSourceIncome,
