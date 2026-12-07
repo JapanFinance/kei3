@@ -329,8 +329,9 @@ export interface TemporaryIncomeStream {
  *    register it in `STREAM_FORM_COMPONENTS` (`IncomeStreamForm.tsx`).
  * 4. Add card summary handling in `getStreamDescription` and `getStreamCardPrimaryAmount`
  *    (`IncomeDetailsModal.tsx`).
- * 5. Handle calculation in `calculateIncomeBreakdown` (`taxCalculations.ts`) and
- *    charting in `generateChartData` (`chartConfig.ts`).
+ * 5. Handle calculation in `calculateIncomeBreakdown` (`incomeBreakdown.ts`),
+ *    wire into `taxCalculations.ts` if needed, and handle charting in
+ *    `generateChartData` (`chartConfig.ts`).
  */
 export type IncomeStream =
   | SalaryIncomeStream
@@ -596,7 +597,7 @@ export interface StatutoryForeignTaxCreditResult {
   foreignTax: number;
   /**
    * The foreign-source income of the reported entries and the foreign pensions — see
-   * {@link import("../utils/taxCalculations").foreignPensionSourceIncome} for the pensions' part.
+   * {@link import("../utils/incomeBreakdown").foreignPensionSourceIncome} for the pensions' part.
    */
   foreignSourceIncome: number;
   /** A, 調整国外所得金額: {@link foreignSourceIncome} capped at {@link totalIncome}. */

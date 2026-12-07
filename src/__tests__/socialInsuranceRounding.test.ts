@@ -11,12 +11,12 @@ import {
 } from '../data/employeesHealthInsurance/providerRates';
 import { perMille } from '../data/employmentInsurance';
 import { Rate, percentTo } from '../data/rate';
+import { calculateMonthlyEmploymentInsurancePremium } from '../utils/employmentInsuranceCalculator';
 import {
   calculateEmployeesHealthInsuranceBonusBreakdown,
   calculateHealthInsuranceBreakdown,
 } from '../utils/healthInsuranceCalculator';
 import { calculatePensionBonusBreakdown } from '../utils/pensionCalculator';
-import { calculateMonthlyEmploymentInsurancePremium } from '../utils/taxCalculations';
 
 describe('Social Insurance Rounding', () => {
   describe('Rate.premiumOn', () => {

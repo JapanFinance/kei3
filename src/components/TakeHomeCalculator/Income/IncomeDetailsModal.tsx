@@ -45,8 +45,8 @@ import {
   getCommutingAllowanceAnnualAmount,
   totalAnnualIncomeFromStreams,
 } from '../../../utils/incomeStreams';
+import { calculateRealEstateAndBusinessAllocation } from '../../../utils/realEstateAndBusiness';
 import { isMinimumTaxApplicable } from '../../../utils/reportingPlanner';
-import { calculateRealEstateAndBusinessAllocation } from '../../../utils/taxCalculations';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import type { DialogTransitionSlotProps } from '../../ui/ModalLoadingDialog';
 import { DetailedTooltip } from '../../ui/Tooltips';

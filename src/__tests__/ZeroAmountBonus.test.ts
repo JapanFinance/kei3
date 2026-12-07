@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
+import { calculateEmploymentInsurance } from '../utils/employmentInsuranceCalculator';
 import { calculateHealthInsuranceBreakdown } from '../utils/healthInsuranceCalculator';
 import { calculatePensionBreakdown } from '../utils/pensionCalculator';
-import { calculateEmploymentInsurance } from '../utils/taxCalculations';
 
 const TEST_INCOME_YEAR = 2026;
 

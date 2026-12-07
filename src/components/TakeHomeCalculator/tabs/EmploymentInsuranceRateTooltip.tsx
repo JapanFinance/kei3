@@ -6,8 +6,8 @@ import React from 'react';
 
 import { getEmploymentInsuranceRate } from '../../../data/employmentInsurance';
 import type { BonusIncomeStream } from '../../../types/tax';
+import { calculateMonthlyEmploymentInsurancePremium } from '../../../utils/employmentInsuranceCalculator';
 import { formatJPY, formatMonthShort } from '../../../utils/formatters';
-import { calculateMonthlyEmploymentInsurancePremium } from '../../../utils/taxCalculations';
 import { DetailedTooltip } from '../../ui/Tooltips';
 
 const cellStyle = { padding: '2px 8px 2px 0' } as const;

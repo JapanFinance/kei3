@@ -66,6 +66,7 @@ import {
 import { requestInputModals } from '../../utils/deferredModules';
 import { countDependentsWithinEligibilityIncome } from '../../utils/dependentDeductions';
 import { formatJPY } from '../../utils/formatters';
+import { calculateNetIncomeComponents } from '../../utils/incomeBreakdown';
 import {
   dependentTestAnnualIncome,
   totalCommutingAllowanceFromStreams,
@@ -75,7 +76,6 @@ import {
   NATIONAL_PENSION_FULL_EXEMPTION_BASE,
   NATIONAL_PENSION_FULL_EXEMPTION_PER_PERSON,
 } from '../../utils/pensionCalculator';
-import { calculateNetIncomeComponents } from '../../utils/taxCalculations';
 import { AdditionalDeductionsModal, DependentsModal, IncomeDetailsModal } from '../deferredModals';
 import { SIMPLE_TOOLTIP_ICON } from '../ui/constants';
 import SourceLinks, { type Source } from '../ui/SourceLinks';
