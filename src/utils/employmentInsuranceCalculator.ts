@@ -1,12 +1,33 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+/**
+ * Employee-portion employment insurance (雇用保険, 労働者負担) premium calculations for general
+ * businesses (一般の事業).
+ *
+ * Employment insurance premiums are assessed directly on wages paid (gross salary, commuting
+ * allowance, and bonuses) with no Standard Monthly Remuneration (標準報酬月額) bracket or cap.
+ * Rates are revised on the Japanese fiscal year (April–March), so a calendar year can span two
+ * rate periods:
+ * - Monthly wages are modelled as one twelfth of annual salary + commuting allowance, looked up
+ *   per calendar month (0 = Jan … 11 = Dec), rounded each month, and summed across 12 months.
+ * - Bonuses use the rate effective in the bonus payment month and are rounded per bonus payment.
+ * - Payroll-deducted (源泉控除) fractions follow the standard social-insurance rounding rule:
+ *   0.50 yen or less rounds down, more than 0.50 yen rounds up (50銭以下切り捨て・50銭超切り上げ),
+ *   evaluated with exact rational arithmetic via {@link Rate.premiumOn}.
+ *
+ * Statutory & official source basis:
+ * - Employee share & payroll withholding: 労働保険の保険料の徴収等に関する法律 第31条・第32条
+ * - Official fiscal-year rate tables (general businesses, published in per-mille):
+ *   https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000108634.html (MHLW; data in `src/data/employmentInsurance.ts`)
+ */
+
 import { getEmploymentInsuranceRate } from '../data/employmentInsurance';
 import type { Rate } from '../data/rate';
 import type { BonusIncomeStream } from '../types/tax';
 
 /**
- * Breakdown of Employment Insurance premium components
+ * Breakdown of annual employee employment insurance premium components (in yen).
  */
 export interface EmploymentInsuranceBreakdown {
   total: number;
@@ -25,8 +46,13 @@ export const calculateMonthlyEmploymentInsurancePremium = (
 ): number => rate.premiumOn(annualWage, 12);
 
 /**
- * Calculates employment insurance premiums breakdown based on income.
- * The rate may vary by month within a calendar year (fiscal year changes in April).
+ * Calculates the employee's annual employment insurance premium breakdown across monthly wages
+ * and bonuses for a given calendar year.
+ *
+ * Rates are looked up per month from the MHLW time series (fiscal-year boundary in April), with
+ * payroll-deduction rounding (≤ 0.50 yen down, > 0.50 yen up) applied per month and per bonus.
+ *
+ * @see https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000108634.html
  */
 export const calculateEmploymentInsuranceBreakdown = (
   salaryIncome: number,
@@ -67,26 +93,4 @@ export const calculateEmploymentInsuranceBreakdown = (
   }
 
   return { total: Math.max(annualPremium, 0), bonusPortion };
-};
-
-/**
- * Calculates employment insurance premiums based on income
- * Source: Ministry of Health, Labour and Welfare (MHLW)
- * https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000108634.html
- * Note: Only calculates the employee portion of the premium.
- *
- * The premium is calculated monthly with special rounding rules:
- * - Rate is looked up per month from the time-series data (rate changes in April each fiscal year)
- * - Rounding:
- *   - If decimal is 0.50 yen or less → round down
- *   - If decimal is 0.51 yen or more → round up
- * - Annual total is the sum of 12 monthly premiums
- */
-// Only exported for testing
-export const calculateEmploymentInsurance = (
-  salaryIncome: number,
-  year: number,
-  bonuses: BonusIncomeStream[] = [],
-): number => {
-  return calculateEmploymentInsuranceBreakdown(salaryIncome, bonuses, year).total;
 };

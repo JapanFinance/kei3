@@ -12,8 +12,10 @@ export interface RealEstateAndBusinessAllocation {
   disallowedForeignDepreciationLoss: number;
   combinedRealEstateAmount: number;
   netRealEstateBeforeDeduction: number;
-  effectiveForeignRealEstateAmount: number;
-  domesticRealEstateGrossAmount: number;
+  /** Foreign-source real estate income (or allowable foreign loss) under 所法95条 / 所令221条の2〜222条. */
+  foreignRealEstateSourceIncome: number;
+  /** Total creditable foreign tax paid across foreign real estate streams. */
+  foreignRealEstateCreditableTax: number;
   grossBusinessIncome: number;
   realEstateBlueFilerDeduction: number;
   businessBlueFilerDeduction: number;
@@ -38,6 +40,7 @@ export const calculateRealEstateAndBusinessAllocation = (
   const realEstateStreams = incomeStreams.filter(
     (s): s is RealEstateIncomeStream => s.type === 'realEstate',
   );
+  const foreignRealEstateStreams = realEstateStreams.filter(s => s.location === 'foreign');
   const businessStream = incomeStreams.find(
     (s): s is BusinessIncomeStream => s.type === 'business',
   );
@@ -55,7 +58,6 @@ export const calculateRealEstateAndBusinessAllocation = (
 
   if (realEstateStreams.length > 0) {
     const domesticRealEstateStreams = realEstateStreams.filter(s => s.location === 'domestic');
-    const foreignRealEstateStreams = realEstateStreams.filter(s => s.location === 'foreign');
 
     // 1. Foreign real estate aggregation and 措法41条の4の3 (国外中古建物の減価償却費等の特例)
     // Loss attributable to foreign used building depreciation is deemed not to exist ("生じなかったものとみなす").
@@ -145,14 +147,58 @@ export const calculateRealEstateAndBusinessAllocation = (
     });
   }
 
+  // 8. Foreign real estate source income and creditable foreign tax (所法95条 / 所令221条の2〜222条)
+  let foreignRealEstateCreditableTax = 0;
+  let foreignRealEstateSourceIncome = 0;
+  if (foreignRealEstateStreams.length > 0) {
+    foreignRealEstateCreditableTax = foreignRealEstateStreams.reduce(
+      (sum, s) => sum + s.foreignTax,
+      0,
+    );
+
+    if (effectiveForeignRealEstateAmount > 0) {
+      if (domesticRealEstateGrossAmount > 0) {
+        // Both domestic and foreign are positive: allocate blue-filer deduction pro-rata under 所令222条
+        const foreignBlueFiler = Math.round(
+          realEstateBlueFilerDeduction *
+            (effectiveForeignRealEstateAmount /
+              (domesticRealEstateGrossAmount + effectiveForeignRealEstateAmount)),
+        );
+        foreignRealEstateSourceIncome = Math.max(
+          0,
+          effectiveForeignRealEstateAmount - foreignBlueFiler,
+        );
+      } else {
+        // Domestic was non-positive; entire real estate blue-filer deduction is absorbed by foreign
+        foreignRealEstateSourceIncome = Math.max(
+          0,
+          effectiveForeignRealEstateAmount - realEstateBlueFilerDeduction,
+        );
+      }
+    } else if (effectiveForeignRealEstateAmount < 0) {
+      // Under 所令221条の6① and 所法69条①, an allowable foreign real estate loss offsets other aggregate
+      // foreign-source income (interest, aggregate dividends, foreign pension), but cannot offset separate
+      // foreign dividends or take total foreign-source income below zero (所令221条の2).
+      // Under 措法41条の4, the portion of the foreign loss attributable to foreign land debt interest is disallowed.
+      const foreignLoss = -effectiveForeignRealEstateAmount;
+      const foreignLandInterest = foreignRealEstateStreams.reduce(
+        (sum, s) => sum + Math.max(0, s.landDebtInterest ?? 0),
+        0,
+      );
+      const foreignDisallowedLandInterest = Math.min(foreignLoss, foreignLandInterest);
+      const foreignAllowableLoss = foreignLoss - foreignDisallowedLandInterest;
+      foreignRealEstateSourceIncome = foreignAllowableLoss === 0 ? 0 : -foreignAllowableLoss;
+    }
+  }
+
   return {
     grossRealEstateIncome,
     realEstateDisallowedLandDebtInterest,
     disallowedForeignDepreciationLoss,
     combinedRealEstateAmount,
     netRealEstateBeforeDeduction,
-    effectiveForeignRealEstateAmount,
-    domesticRealEstateGrossAmount,
+    foreignRealEstateSourceIncome,
+    foreignRealEstateCreditableTax,
     grossBusinessIncome,
     realEstateBlueFilerDeduction,
     businessBlueFilerDeduction,
