@@ -3,7 +3,7 @@
 
 import { render, screen } from '@testing-library/react';
 
-import HealthInsuranceBonusTooltip from '../components/TakeHomeCalculator/tabs/HealthInsuranceBonusTooltip';
+import HealthInsuranceBonusTooltip from '../components/TakeHomeCalculator/tabs/SocialInsurance/HealthInsuranceBonusTooltip';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER_REGION, CUSTOM_PROVIDER_ID } from '../types/healthInsurance';
 import type { TakeHomeInputs } from '../types/tax';

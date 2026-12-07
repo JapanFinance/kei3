@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 
-import ResidenceTaxCreditTooltip from '../components/TakeHomeCalculator/tabs/ResidenceTaxCreditTooltip';
+import ResidenceTaxCreditTooltip from '../components/TakeHomeCalculator/tabs/Taxes/ResidenceTaxCreditTooltip';
 import type { ForeignTaxCreditResult } from '../types/deductionsAndCredits';
 import { formatJPY } from '../utils/formatters';
 

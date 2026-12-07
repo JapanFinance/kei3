@@ -14,7 +14,7 @@ import {
   buildResidenceBasicDeductionRows,
   buildNationalIncomeTaxBracketRows,
   buildFurusatoSpecialDeductionRateRows,
-} from '../components/TakeHomeCalculator/tabs/referenceTableHighlight';
+} from '../components/TakeHomeCalculator/tabs/shared/referenceTableHighlight';
 import { getNationalBasicDeductionTiers } from '../data/nationalBasicDeduction';
 import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDeduction';
 

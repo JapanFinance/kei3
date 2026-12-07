@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import {
   NHIPortionTooltip,
   NHICalculationBaseTooltip,
-} from '../components/TakeHomeCalculator/tabs/HealthInsurancePremiumTooltip';
+} from '../components/TakeHomeCalculator/tabs/SocialInsurance/HealthInsurancePremiumTooltip';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import type { ResidenceTaxDetails } from '../types/residenceTax';

@@ -4,7 +4,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
-import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
+import TaxesTab from '../components/TakeHomeCalculator/tabs/Taxes/TaxesTab';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
 import type { TakeHomeInputs } from '../types/tax';

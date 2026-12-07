@@ -12,7 +12,7 @@ import {
   IncomeTaxCreditTooltip,
   ResidenceSideCreditContent,
   SurtaxCreditTooltip,
-} from '../components/TakeHomeCalculator/tabs/ForeignTaxCreditTooltips';
+} from '../components/TakeHomeCalculator/tabs/Taxes/ForeignTaxCreditTooltips';
 import type { ForeignTaxCreditResult } from '../types/deductionsAndCredits';
 import { formatJPY } from '../utils/formatters';
 

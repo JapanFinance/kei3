@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import NetRealEstateIncomeTooltip from '../components/TakeHomeCalculator/tabs/NetRealEstateIncomeTooltip';
+import NetRealEstateIncomeTooltip from '../components/TakeHomeCalculator/tabs/shared/IncomeOverview/NetRealEstateIncomeTooltip';
 
 // Render the DetailedTooltip body inline so the breakdown is queryable directly.
 vi.mock('../components/ui/Tooltips', () => ({
