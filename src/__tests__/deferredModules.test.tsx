@@ -68,7 +68,7 @@ describe('deferredModules', () => {
     vi.doMock('../components/TakeHomeCalculator/TakeHomeResults', () => resultsLoader());
     vi.doMock('../components/TakeHomeCalculator/TakeHomeChart', () => chartLoader());
     vi.doMock('../components/TakeHomeCalculator/inputModals', () => inputModalsLoader());
-    vi.doMock('../components/ChangelogModal', () => changelogLoader());
+    vi.doMock('../components/Changelog/ChangelogModal', () => changelogLoader());
   });
 
   afterEach(() => {

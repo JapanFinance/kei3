@@ -4,10 +4,10 @@
 import Box from '@mui/material/Box';
 import { useReducer, useDeferredValue, useMemo, useCallback, Suspense } from 'react';
 
-import ChangelogButton from './components/ChangelogButton';
+import ChangelogButton from './components/Changelog/ChangelogButton';
 import { ChangelogModal } from './components/deferredModals';
 import SiteHeader, { SITE_TITLE } from './components/SiteHeader';
-import { TakeHomeInputForm } from './components/TakeHomeCalculator/InputForm';
+import { TakeHomeInputForm } from './components/TakeHomeCalculator/InputForm/InputForm';
 import { useChangelogModal } from './hooks/useChangelogModal';
 import { takeHomeFormReducer, normalizeInitialFormState } from './state/takeHomeFormReducer';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from './types/deductionsAndCredits';

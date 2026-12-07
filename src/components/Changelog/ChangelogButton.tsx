@@ -17,9 +17,9 @@ interface ChangelogButtonProps {
 
 /**
  * Presentational only — no changelog-data imports, so the loading fallback in
- * {@link import('../Root').Root} can render the identical (disabled) button
+ * {@link import('../../Root').Root} can render the identical (disabled) button
  * before the app and the changelog content have loaded. The unread-dot state
- * lives in {@link import('../hooks/useChangelogModal').useChangelogModal}.
+ * lives in {@link import('../../hooks/useChangelogModal').useChangelogModal}.
  *
  * The hover hint is a native title attribute rather than a MUI Tooltip:
  * Tooltip pulls the popper positioning engine, which nothing else needs

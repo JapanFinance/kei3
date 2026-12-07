@@ -5,7 +5,7 @@ import { render, screen, waitForElementToBeRemoved, within } from '@testing-libr
 import userEvent from '@testing-library/user-event';
 import { useReducer } from 'react';
 
-import { TakeHomeInputForm } from '../components/TakeHomeCalculator/InputForm';
+import { TakeHomeInputForm } from '../components/TakeHomeCalculator/InputForm/InputForm';
 import { PROVIDER_DEFINITIONS } from '../data/employeesHealthInsurance/providerRateData';
 import { calculateNetEmploymentIncome } from '../data/netEmploymentIncome';
 import { takeHomeFormReducer } from '../state/takeHomeFormReducer';

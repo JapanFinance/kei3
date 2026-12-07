@@ -8,7 +8,7 @@ import { isChangelogHash } from '../hooks/useChangelogModal';
 type ResultsModule = typeof import('../components/TakeHomeCalculator/TakeHomeResults');
 type ChartModule = typeof import('../components/TakeHomeCalculator/TakeHomeChart');
 export type InputModalsModule = typeof import('../components/TakeHomeCalculator/inputModals');
-export type ChangelogModule = typeof import('../components/ChangelogModal');
+export type ChangelogModule = typeof import('../components/Changelog/ChangelogModal');
 
 export interface DeferredModuleStore<T> {
   /** Returns the resolved module synchronously if already loaded, otherwise `undefined`. */
@@ -139,7 +139,7 @@ const changelogLoader = createDeferredLoader<ChangelogModule>(
     isChangelogHash(window.location.hash)
       ? Promise.resolve()
       : Promise.race([inputModalsLoader.settled.then(whenBrowserIdle), requested]),
-  () => import('../components/ChangelogModal'),
+  () => import('../components/Changelog/ChangelogModal'),
 );
 
 export const inputModalsStore = inputModalsLoader.store;

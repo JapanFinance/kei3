@@ -6,7 +6,7 @@ import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider, keyframes } from '@mui/material/styles';
 import { Suspense, lazy } from 'react';
 
-import ChangelogButton from './components/ChangelogButton';
+import ChangelogButton from './components/Changelog/ChangelogButton';
 import SiteHeader, { SITE_TITLE } from './components/SiteHeader';
 import { theme } from './theme';
 
