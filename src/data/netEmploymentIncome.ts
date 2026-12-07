@@ -233,7 +233,7 @@ export const calculateNetEmploymentIncome = (grossEmploymentIncome: number, year
  * This returns the amount as a pure function of salary only; ELIGIBILITY (the taxpayer being a
  * 特別障害者, or having a qualifying dependent) is checked separately — see
  * `hasIncomeAdjustmentDeductionDependent` in `dependentDeductions.ts` — with the parts combined in
- * `taxCalculations.ts`.
+ * `incomeBreakdown.ts`.
  *
  * Why it affects residence tax too: this is an adjustment to 給与所得 itself, NOT an 所得控除. The
  * residence-tax 総所得金額 is computed "following the income-tax calculation" (地方税法§313②/§32②:

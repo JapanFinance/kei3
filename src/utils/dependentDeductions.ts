@@ -160,7 +160,7 @@ export function countDependentsWithinEligibilityIncome(
  *    disability whose 合計所得金額 is within the threshold (any age).
  *
  * The third condition — イ, the taxpayer being a 特別障害者 themselves — is about the taxpayer, not
- * a dependent, and is applied alongside this predicate in `taxCalculations.ts`.
+ * a dependent, and is applied alongside this predicate in `incomeBreakdown.ts`.
  *
  * Note: a spouse is never a 扶養親族, so condition ロ cannot apply to a spouse; a spouse qualifies
  * only via ハ (a 特別障害者 同一生計配偶者).
