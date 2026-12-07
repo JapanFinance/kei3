@@ -13,12 +13,12 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import React, { type Dispatch } from 'react';
 
-import { HEALTH_INSURANCE_RATE_PERCENT_DECIMALS } from '../../data/employeesHealthInsurance/providerRateData';
+import { HEALTH_INSURANCE_RATE_PERCENT_DECIMALS } from '../../../data/employeesHealthInsurance/providerRateData';
 import {
   availableProvidersFor,
   regionOptionsFor,
   type FormAction,
-} from '../../state/takeHomeFormReducer';
+} from '../../../state/takeHomeFormReducer';
 import {
   CUSTOM_PROVIDER_ID,
   DEFAULT_PROVIDER_REGION,
@@ -26,22 +26,22 @@ import {
   isDependentCoverageEligible,
   NATIONAL_HEALTH_INSURANCE_ID,
   type LongTermCareCategory1Estimate,
-} from '../../types/healthInsurance';
-import type { TakeHomeFormState } from '../../types/tax';
-import { isLongTermCareCategory1Insured } from '../../types/taxpayerAge';
-import { countDependentsWithinEligibilityIncome } from '../../utils/dependentDeductions';
-import { formatJPY } from '../../utils/formatters';
-import { dependentTestAnnualIncome } from '../../utils/incomeStreams';
+} from '../../../types/healthInsurance';
+import type { TakeHomeFormState } from '../../../types/tax';
+import { isLongTermCareCategory1Insured } from '../../../types/taxpayerAge';
+import { countDependentsWithinEligibilityIncome } from '../../../utils/dependentDeductions';
+import { formatJPY } from '../../../utils/formatters';
+import { dependentTestAnnualIncome } from '../../../utils/incomeStreams';
 import {
   calculateNationalPensionFullExemptionThreshold,
   NATIONAL_PENSION_FULL_EXEMPTION_BASE,
   NATIONAL_PENSION_FULL_EXEMPTION_PER_PERSON,
-} from '../../utils/pensionCalculator';
-import { SIMPLE_TOOLTIP_ICON } from '../ui/constants';
-import { SpinnerNumberField } from '../ui/SpinnerNumberField';
-import { DetailedTooltip, SimpleTooltip } from '../ui/Tooltips';
+} from '../../../utils/pensionCalculator';
+import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
+import { SpinnerNumberField } from '../../ui/SpinnerNumberField';
+import { DetailedTooltip, SimpleTooltip } from '../../ui/Tooltips';
+import LongTermCareCategory1PremiumTooltip from '../tabs/LongTermCareCategory1PremiumTooltip';
 import { fieldLabelSx, sharedInputSx } from './inputFormStyles';
-import LongTermCareCategory1PremiumTooltip from './tabs/LongTermCareCategory1PremiumTooltip';
 
 interface SocialInsuranceConfigSectionProps {
   inputs: TakeHomeFormState;

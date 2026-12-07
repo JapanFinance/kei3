@@ -4,8 +4,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { getPersonalDeductionInfo } from '../components/TakeHomeCalculator/additionalDeductionInfo';
-import { AdditionalDeductionsModal } from '../components/TakeHomeCalculator/AdditionalDeductionsModal';
+import { getPersonalDeductionInfo } from '../components/TakeHomeCalculator/AdditionalDeductions/additionalDeductionInfo';
+import { AdditionalDeductionsModal } from '../components/TakeHomeCalculator/AdditionalDeductions/AdditionalDeductionsModal';
 import type { PersonalCircumstancesInput } from '../types/deductionsAndCredits';
 import {
   EMPTY_ADDITIONAL_DEDUCTION_INPUTS,

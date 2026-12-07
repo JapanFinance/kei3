@@ -14,12 +14,12 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import React, { type Dispatch } from 'react';
 
-import type { FormAction } from '../../state/takeHomeFormReducer';
-import type { IncomeMode } from '../../types/incomeStreams';
-import type { TakeHomeFormState } from '../../types/tax';
-import { formatJPY } from '../../utils/formatters';
-import { totalCommutingAllowanceFromStreams } from '../../utils/incomeStreams';
-import { SpinnerNumberField } from '../ui/SpinnerNumberField';
+import type { FormAction } from '../../../state/takeHomeFormReducer';
+import type { IncomeMode } from '../../../types/incomeStreams';
+import type { TakeHomeFormState } from '../../../types/tax';
+import { formatJPY } from '../../../utils/formatters';
+import { totalCommutingAllowanceFromStreams } from '../../../utils/incomeStreams';
+import { SpinnerNumberField } from '../../ui/SpinnerNumberField';
 import { sharedInputSx } from './inputFormStyles';
 
 interface IncomeInputCardProps {

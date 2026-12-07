@@ -19,7 +19,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useEffect, useId, useMemo, useState } from 'react';
 
-import changelogContent from '../../CHANGELOG.md?raw';
+import changelogContent from '../../../CHANGELOG.md?raw';
 import {
   CHANGELOG_CATEGORIES,
   formatChangelogDateShort,
@@ -29,10 +29,10 @@ import {
   splitChangelogEntries,
   type ChangelogCategory,
   type ParsedChangelog,
-} from '../utils/changelogUtils';
+} from '../../utils/changelogUtils';
+import type { DialogTransitionSlotProps } from '../ui/ModalLoadingDialog';
 import { CATEGORY_META } from './ChangelogEntryContent';
 import { AtomFeedLink, EarlierAccordionItem, ReleaseCard } from './ChangelogReleaseCards';
-import type { DialogTransitionSlotProps } from './ui/ModalLoadingDialog';
 
 interface ChangelogModalProps {
   open: boolean;

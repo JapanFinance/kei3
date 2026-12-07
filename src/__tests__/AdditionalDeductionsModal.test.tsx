@@ -3,7 +3,7 @@
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { AdditionalDeductionsModal } from '../components/TakeHomeCalculator/AdditionalDeductionsModal';
+import { AdditionalDeductionsModal } from '../components/TakeHomeCalculator/AdditionalDeductions/AdditionalDeductionsModal';
 import type { ForeignTaxCreditInput, ForeignTaxCreditResult } from '../types/deductionsAndCredits';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 

@@ -7,7 +7,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { useReducer } from 'react';
 import { vi } from 'vitest';
 
-import { TakeHomeInputForm } from '../components/TakeHomeCalculator/InputForm';
+import { TakeHomeInputForm } from '../components/TakeHomeCalculator/InputForm/InputForm';
 import { takeHomeFormReducer } from '../state/takeHomeFormReducer';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER, DEFAULT_PROVIDER_REGION } from '../types/healthInsurance';

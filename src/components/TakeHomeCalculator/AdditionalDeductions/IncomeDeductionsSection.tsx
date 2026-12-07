@@ -34,7 +34,7 @@ import { formatJPY } from '../../../utils/formatters';
 import { getPersonalCircumstanceWarnings } from '../../../utils/personalDeductions';
 import { SpinnerNumberField } from '../../ui/SpinnerNumberField';
 import { SimpleTooltip } from '../../ui/Tooltips';
-import { ADDITIONAL_DEDUCTION_INFO, getPersonalDeductionInfo } from '../additionalDeductionInfo';
+import { ADDITIONAL_DEDUCTION_INFO, getPersonalDeductionInfo } from './additionalDeductionInfo';
 import { cardTitleSx, DeductionCalcTooltip, readoutSx, SectionHeader } from './shared';
 
 /**
@@ -427,15 +427,7 @@ export const IncomeDeductionsSection: React.FC<IncomeDeductionsSectionProps> = (
       {/* Personal Circumstances (障害者控除・寡婦控除・ひとり親控除) */}
       <Card variant="outlined" sx={{ mt: 2 }}>
         <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-          <Typography
-            sx={{
-              fontSize: '0.95rem',
-              fontWeight: 600,
-              mb: 1,
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
+          <Typography sx={cardTitleSx}>
             Personal Circumstances (人的控除)
             <SimpleTooltip>
               Deductions for the taxpayer's own status: disability (障害者控除), widowhood

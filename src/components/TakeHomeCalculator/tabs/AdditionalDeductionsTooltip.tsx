@@ -17,7 +17,10 @@ import type {
 } from '../../../types/deductionsAndCredits';
 import { formatJPY } from '../../../utils/formatters';
 import { DetailedTooltip } from '../../ui/Tooltips';
-import { ADDITIONAL_DEDUCTION_INFO, getPersonalDeductionInfo } from '../additionalDeductionInfo';
+import {
+  ADDITIONAL_DEDUCTION_INFO,
+  getPersonalDeductionInfo,
+} from '../AdditionalDeductions/additionalDeductionInfo';
 
 interface AdditionalDeductionsTooltipProps {
   deductions: AdditionalDeductionsResult;

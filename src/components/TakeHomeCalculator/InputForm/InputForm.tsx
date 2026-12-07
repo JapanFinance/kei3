@@ -14,7 +14,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useState, type Dispatch } from 'react';
 
-import type { FormAction } from '../../state/takeHomeFormReducer';
+import type { FormAction } from '../../../state/takeHomeFormReducer';
 import type {
   AdditionalDeductionsResult,
   EarthquakeInsuranceInput,
@@ -26,19 +26,26 @@ import type {
   MedicalExpensesInput,
   PersonalCircumstancesInput,
   PersonalDeductionsResult,
-} from '../../types/deductionsAndCredits';
-import type { LongTermCareCategory1Estimate } from '../../types/healthInsurance';
-import type { IncomeStream, ReportedDividendsTaxation } from '../../types/incomeStreams';
-import type { TakeHomeFormState, TakeHomeResults } from '../../types/tax';
-import { TAXPAYER_AGE_RANGES, TAXPAYER_AGE_RANGE_LABELS } from '../../types/taxpayerAge';
-import { requestInputModals } from '../../utils/deferredModules';
-import { formatJPY } from '../../utils/formatters';
-import { calculateNetIncomeComponents } from '../../utils/incomeBreakdown';
-import { AdditionalDeductionsModal, DependentsModal, IncomeDetailsModal } from '../deferredModals';
-import { SIMPLE_TOOLTIP_ICON } from '../ui/constants';
-import SourceLinks, { type Source } from '../ui/SourceLinks';
-import { DetailedTooltip, SimpleTooltip } from '../ui/Tooltips';
-import { ADDITIONAL_DEDUCTION_INFO, getPersonalDeductionInfo } from './additionalDeductionInfo';
+} from '../../../types/deductionsAndCredits';
+import type { LongTermCareCategory1Estimate } from '../../../types/healthInsurance';
+import type { IncomeStream, ReportedDividendsTaxation } from '../../../types/incomeStreams';
+import type { TakeHomeFormState, TakeHomeResults } from '../../../types/tax';
+import { TAXPAYER_AGE_RANGES, TAXPAYER_AGE_RANGE_LABELS } from '../../../types/taxpayerAge';
+import { requestInputModals } from '../../../utils/deferredModules';
+import { formatJPY } from '../../../utils/formatters';
+import { calculateNetIncomeComponents } from '../../../utils/incomeBreakdown';
+import {
+  AdditionalDeductionsModal,
+  DependentsModal,
+  IncomeDetailsModal,
+} from '../../deferredModals';
+import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
+import SourceLinks, { type Source } from '../../ui/SourceLinks';
+import { DetailedTooltip, SimpleTooltip } from '../../ui/Tooltips';
+import {
+  ADDITIONAL_DEDUCTION_INFO,
+  getPersonalDeductionInfo,
+} from '../AdditionalDeductions/additionalDeductionInfo';
 import { IncomeInputCard } from './IncomeInputCard';
 import { fieldLabelSx, sharedInputSx } from './inputFormStyles';
 import { SocialInsuranceConfigSection } from './SocialInsuranceConfigSection';

@@ -23,7 +23,7 @@ import {
   type ChangelogEntry,
   type ChangelogListItem,
   type ChangelogTableBlock,
-} from '../utils/changelogUtils';
+} from '../../utils/changelogUtils';
 
 type CategoryPaletteKey = 'success' | 'info' | 'warning' | 'secondary' | 'error';
 

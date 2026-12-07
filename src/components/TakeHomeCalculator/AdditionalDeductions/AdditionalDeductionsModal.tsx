@@ -27,11 +27,11 @@ import type {
   MedicalExpensesInput,
   PersonalCircumstancesInput,
   PersonalDeductionsResult,
-} from '../../types/deductionsAndCredits';
-import type { Dependent } from '../../types/dependents';
-import type { DialogTransitionSlotProps } from '../ui/ModalLoadingDialog';
-import { IncomeDeductionsSection } from './AdditionalDeductions/IncomeDeductionsSection';
-import { TaxCreditsSection } from './AdditionalDeductions/TaxCreditsSection';
+} from '../../../types/deductionsAndCredits';
+import type { Dependent } from '../../../types/dependents';
+import type { DialogTransitionSlotProps } from '../../ui/ModalLoadingDialog';
+import { IncomeDeductionsSection } from './IncomeDeductionsSection';
+import { TaxCreditsSection } from './TaxCreditsSection';
 
 interface AdditionalDeductionsModalProps {
   open: boolean;

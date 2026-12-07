@@ -7,7 +7,7 @@ import React from 'react';
 
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import { DetailedTooltip, SimpleTooltip } from '../../ui/Tooltips';
-import type { AdditionalDeductionInfo } from '../additionalDeductionInfo';
+import type { AdditionalDeductionInfo } from './additionalDeductionInfo';
 
 /** The recurring look of a deduction-card title: name plus its info tooltip on one line. */
 export const cardTitleSx = {

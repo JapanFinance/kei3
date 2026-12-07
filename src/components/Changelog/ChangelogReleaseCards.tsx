@@ -12,7 +12,7 @@ import { alpha, type Theme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 
-import { CHANGELOG_FEED_PATH, changelogEntryHash } from '../utils/changelogLinks';
+import { CHANGELOG_FEED_PATH, changelogEntryHash } from '../../utils/changelogLinks';
 import {
   formatChangelogDate,
   formatChangelogDateShort,
@@ -20,7 +20,7 @@ import {
   getChangelogEntryTitle,
   type ChangelogCategory,
   type ChangelogEntry,
-} from '../utils/changelogUtils';
+} from '../../utils/changelogUtils';
 import { CategoryBadge, EntryBody } from './ChangelogEntryContent';
 
 const VISUALLY_HIDDEN_SX = {
