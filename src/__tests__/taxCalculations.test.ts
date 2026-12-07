@@ -20,15 +20,14 @@ import {
   type TakeHomeInputs,
 } from '../types/tax';
 import type { TaxpayerAgeRange } from '../types/taxpayerAge';
+import { calculateEmploymentInsurance } from '../utils/employmentInsuranceCalculator';
 import { getFurusatoOutOfPocketCost } from '../utils/furusatoNozei';
+import { calculateNetIncomeComponents, foreignPensionSourceIncome } from '../utils/incomeBreakdown';
 import { calculateTotalNetIncome } from '../utils/netIncomeComponents';
 import {
   calculateTaxes,
-  calculateEmploymentInsurance,
   calculateNationalIncomeTaxBasicDeduction,
   calculateNationalIncomeTax,
-  calculateNetIncomeComponents,
-  foreignPensionSourceIncome,
   incomeTaxPaid,
   residenceTaxPaid,
   totalSocialInsurancePaid,

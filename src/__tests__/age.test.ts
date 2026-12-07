@@ -24,7 +24,7 @@ import {
   taxpayerAgeRangeBounds,
 } from '../types/taxpayerAge';
 import { calculateDependentNetIncomeComponents } from '../utils/dependentDeductions';
-import { calculateNetIncomeComponents } from '../utils/taxCalculations';
+import { calculateNetIncomeComponents } from '../utils/incomeBreakdown';
 
 const YEAR = 2026;
 const GROSS_PENSION = 1_300_000;

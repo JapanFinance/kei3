@@ -596,7 +596,7 @@ export interface StatutoryForeignTaxCreditResult {
   foreignTax: number;
   /**
    * The foreign-source income of the reported entries and the foreign pensions — see
-   * {@link import("../utils/taxCalculations").foreignPensionSourceIncome} for the pensions' part.
+   * {@link import("../utils/incomeBreakdown").foreignPensionSourceIncome} for the pensions' part.
    */
   foreignSourceIncome: number;
   /** A, 調整国外所得金額: {@link foreignSourceIncome} capped at {@link totalIncome}. */
