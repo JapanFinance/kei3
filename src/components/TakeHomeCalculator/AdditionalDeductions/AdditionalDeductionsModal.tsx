@@ -98,6 +98,14 @@ export const AdditionalDeductionsModal: React.FC<AdditionalDeductionsModalProps>
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
+  const [showOldLife, setShowOldLife] = React.useState(
+    !!(lifeInsurance.generalOld || lifeInsurance.pensionOld),
+  );
+  const handleToggleOldLife = (checked: boolean) => {
+    setShowOldLife(checked);
+    if (!checked) onLifeInsuranceChange({ ...lifeInsurance, generalOld: 0, pensionOld: 0 });
+  };
+
   return (
     <Dialog
       open={open}
@@ -157,6 +165,8 @@ export const AdditionalDeductionsModal: React.FC<AdditionalDeductionsModalProps>
           onDcPlanContributionsChange={onDcPlanContributionsChange}
           lifeInsurance={lifeInsurance}
           onLifeInsuranceChange={onLifeInsuranceChange}
+          showOldLife={showOldLife}
+          onToggleOldLife={handleToggleOldLife}
           earthquakeInsurance={earthquakeInsurance}
           onEarthquakeInsuranceChange={onEarthquakeInsuranceChange}
           medicalExpenses={medicalExpenses}

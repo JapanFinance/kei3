@@ -56,6 +56,8 @@ interface IncomeDeductionsSectionProps {
   onDcPlanContributionsChange: (value: number) => void;
   lifeInsurance: LifeInsuranceInput;
   onLifeInsuranceChange: (input: LifeInsuranceInput) => void;
+  showOldLife: boolean;
+  onToggleOldLife: (checked: boolean) => void;
   earthquakeInsurance: EarthquakeInsuranceInput;
   onEarthquakeInsuranceChange: (input: EarthquakeInsuranceInput) => void;
   medicalExpenses: MedicalExpensesInput;
@@ -74,6 +76,8 @@ export const IncomeDeductionsSection: React.FC<IncomeDeductionsSectionProps> = (
   onDcPlanContributionsChange,
   lifeInsurance,
   onLifeInsuranceChange,
+  showOldLife,
+  onToggleOldLife,
   earthquakeInsurance,
   onEarthquakeInsuranceChange,
   medicalExpenses,
@@ -102,13 +106,6 @@ export const IncomeDeductionsSection: React.FC<IncomeDeductionsSectionProps> = (
   const lifeInput = lifeInsurance;
   const updateLife = (patch: Partial<LifeInsuranceInput>) => {
     onLifeInsuranceChange({ ...lifeInput, ...patch });
-  };
-  const [showOldLife, setShowOldLife] = React.useState(
-    !!(lifeInsurance.generalOld || lifeInsurance.pensionOld),
-  );
-  const toggleOldLife = (checked: boolean) => {
-    setShowOldLife(checked);
-    if (!checked) updateLife({ generalOld: 0, pensionOld: 0 });
   };
 
   const earthquakeInput = earthquakeInsurance;
@@ -272,7 +269,7 @@ export const IncomeDeductionsSection: React.FC<IncomeDeductionsSectionProps> = (
               <Checkbox
                 size="small"
                 checked={showOldLife}
-                onChange={e => toggleOldLife(e.target.checked)}
+                onChange={e => onToggleOldLife(e.target.checked)}
                 sx={{ py: 0, mr: 0.5 }}
               />
             }
