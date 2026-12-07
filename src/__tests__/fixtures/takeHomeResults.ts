@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Rate } from '../../data/rate';
+import type { DependentDeductionResults } from '../../types/dependents';
 import { DEFAULT_PROVIDER } from '../../types/healthInsurance';
 import {
   ZERO_FURUSATO_CALCULATION_BREAKDOWN,
@@ -10,6 +11,28 @@ import {
   type TakeHomeResultsWithFurusato,
 } from '../../types/tax';
 import { calculateFurusatoTemporaryIncome } from '../../utils/furusatoNozei';
+
+export const EMPTY_DEPENDENT_DEDUCTIONS: DependentDeductionResults = {
+  nationalTax: {
+    spouseDeduction: 0,
+    spouseSpecialDeduction: 0,
+    dependentDeduction: 0,
+    specificRelativeDeduction: 0,
+    disabilityDeduction: 0,
+    total: 0,
+  },
+  residenceTax: {
+    spouseDeduction: 0,
+    spouseSpecialDeduction: 0,
+    dependentDeduction: 0,
+    specificRelativeDeduction: 0,
+    disabilityDeduction: 0,
+    total: 0,
+  },
+  qualifiedDependentsCount: 0,
+  statutoryDifference: 0,
+  breakdown: [],
+};
 
 /**
  * Builds a complete {@link ResidenceTaxDetails} with every amount zeroed, so a test can
@@ -97,6 +120,7 @@ export const makeTakeHomeResults = (
   totalNetIncome: 0,
   furusatoNozei: makeFurusatoNozeiDetails(),
   additionalDeductions: { national: 0, residence: 0, items: [] },
+  dependentDeductions: EMPTY_DEPENDENT_DEDUCTIONS,
   dcPlanContributions: 0,
   salaryIncome: 0,
   bonusIncome: 0,

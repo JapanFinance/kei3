@@ -23,7 +23,7 @@ import {
   TAXPAYER_AGE_RANGES,
   taxpayerAgeRangeBounds,
 } from '../types/taxpayerAge';
-import { calculateDependentNetPublicPensionIncome } from '../utils/dependentDeductions';
+import { calculateDependentNetIncomeComponents } from '../utils/dependentDeductions';
 import { calculateNetIncomeComponents } from '../utils/taxCalculations';
 
 const YEAR = 2026;
@@ -151,23 +151,18 @@ describe('the 65 boundary of the public pension deduction', () => {
     expect(taxpayerNetPension('age60to64')).toBe(NET_UNDER_65);
     expect(taxpayerNetPension('age65to69')).toBe(NET_65_PLUS);
 
-    expect(calculateDependentNetPublicPensionIncome(pensionOnly('23to39'), YEAR)).toBe(
-      NET_UNDER_65,
-    );
-    expect(calculateDependentNetPublicPensionIncome(pensionOnly('40to59'), YEAR)).toBe(
-      NET_UNDER_65,
-    );
-    expect(calculateDependentNetPublicPensionIncome(pensionOnly('60to64'), YEAR)).toBe(
-      NET_UNDER_65,
-    );
-    expect(calculateDependentNetPublicPensionIncome(pensionOnly('65to69'), YEAR)).toBe(NET_65_PLUS);
-    expect(calculateDependentNetPublicPensionIncome(pensionOnly('70to74'), YEAR)).toBe(NET_65_PLUS);
-    expect(calculateDependentNetPublicPensionIncome(pensionOnly('75plus'), YEAR)).toBe(NET_65_PLUS);
+    const dependentNetPension = (ageRange: Dependent['ageRange']) =>
+      calculateDependentNetIncomeComponents(pensionOnly(ageRange), YEAR).netPublicPensionIncome;
+
+    expect(dependentNetPension('23to39')).toBe(NET_UNDER_65);
+    expect(dependentNetPension('40to59')).toBe(NET_UNDER_65);
+    expect(dependentNetPension('60to64')).toBe(NET_UNDER_65);
+    expect(dependentNetPension('65to69')).toBe(NET_65_PLUS);
+    expect(dependentNetPension('70to74')).toBe(NET_65_PLUS);
+    expect(dependentNetPension('75plus')).toBe(NET_65_PLUS);
 
     // A spouse is read on the same band as a non-spouse dependent.
-    expect(calculateDependentNetPublicPensionIncome(pensionOnly('20to39'), YEAR)).toBe(
-      NET_UNDER_65,
-    );
+    expect(dependentNetPension('20to39')).toBe(NET_UNDER_65);
   });
 
   it('matches the deduction the calculation applies for the same gross amount', () => {

@@ -9,6 +9,7 @@ import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import type { TakeHomeResults, TakeHomeInputs, ResidenceTaxDetails } from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import { calculateNationalHealthInsurancePremiumWithBreakdown } from '../utils/healthInsuranceCalculator';
+import { EMPTY_DEPENDENT_DEDUCTIONS } from './fixtures/takeHomeResults';
 
 // Mock scrollTo (used by SMRTableTooltip)
 Element.prototype.scrollTo = vi.fn();
@@ -57,6 +58,7 @@ function buildNHIScenario(annualIncome: number, region: string, includeLTC: bool
     bonusIncome: 0,
     grossEmploymentIncome: 0,
     additionalDeductions: { national: 0, residence: 0, items: [] },
+    dependentDeductions: EMPTY_DEPENDENT_DEDUCTIONS,
   };
 
   const inputs: TakeHomeInputs = {

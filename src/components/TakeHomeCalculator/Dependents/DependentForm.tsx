@@ -698,7 +698,7 @@ export const DependentForm: React.FC<DependentFormProps> = ({
                         taxpayerPaysNationalPension,
                       };
 
-                      // Calculate all deductions for this dependent (non-spouse deductions do not depend on taxpayer income)
+                      // This form never edits a spouse; non-spouse deductions do not depend on taxpayer income.
                       const results = calculateDependentDeductions([tempDependent], incomeYear, 0);
                       const rows: React.ReactNode[] = [];
 

@@ -1870,9 +1870,7 @@ function calculateTaxesCore(
     ageRange: inputs.ageRange,
     customEHIRates: inputs.customEHIRates,
     // Dependent deductions (always include, even if zero)
-    ...(inputs.dependents.length > 0 && {
-      dependentDeductions,
-    }),
+    dependentDeductions,
   };
 
   if (furusatoScope === 'none') {

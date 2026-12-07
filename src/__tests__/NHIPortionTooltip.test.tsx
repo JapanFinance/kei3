@@ -18,6 +18,7 @@ import {
 } from '../utils/healthInsuranceCalculator';
 import { calculateTaxes } from '../utils/taxCalculations';
 import { makeDependent, makeSpouse } from './fixtures/dependents';
+import { EMPTY_DEPENDENT_DEDUCTIONS } from './fixtures/takeHomeResults';
 
 /**
  * Build minimal TakeHomeResults and TakeHomeInputs for a given NHI scenario,
@@ -64,6 +65,7 @@ function buildNHIScenario(annualIncome: number, region: string, includeLTC: bool
     bonusIncome: 0,
     grossEmploymentIncome: 0,
     additionalDeductions: { national: 0, residence: 0, items: [] },
+    dependentDeductions: EMPTY_DEPENDENT_DEDUCTIONS,
   };
 
   const inputs: TakeHomeInputs = {

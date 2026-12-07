@@ -327,7 +327,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
         totalSocialInsurance +
           results.dcPlanContributions +
           (results.nationalIncomeTaxBasicDeduction ?? 0) +
-          (results.dependentDeductions?.nationalTax.total ?? 0) +
+          results.dependentDeductions.nationalTax.total +
           results.additionalDeductions.national +
           (results.personalDeductions?.national ?? 0),
       )
@@ -518,7 +518,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
           type="detail"
         />
 
-        {results.dependentDeductions && results.dependentDeductions.nationalTax.total > 0 && (
+        {results.dependentDeductions.nationalTax.total > 0 && (
           <ResultRow
             label={
               <span>
@@ -1012,7 +1012,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
               type="detail"
             />
 
-            {results.dependentDeductions && results.dependentDeductions.residenceTax.total > 0 && (
+            {results.dependentDeductions.residenceTax.total > 0 && (
               <ResultRow
                 label={
                   <span>
@@ -1415,12 +1415,10 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
                 limit={
                   results.residenceTax.nonTaxableLimit ??
                   getResidenceTaxExemptionLimits(
-                    results.dependentDeductions?.qualifiedDependentsCount ?? 0,
+                    results.dependentDeductions.qualifiedDependentsCount,
                   ).perCapitaLimit
                 }
-                qualifiedDependentsCount={
-                  results.dependentDeductions?.qualifiedDependentsCount ?? 0
-                }
+                qualifiedDependentsCount={results.dependentDeductions.qualifiedDependentsCount}
               />
             ) : results.residenceTax.nonTaxableStatus ? (
               <SimpleTooltip>

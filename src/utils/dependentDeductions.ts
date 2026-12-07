@@ -24,10 +24,10 @@ import {
   SPECIFIC_RELATIVE_DEDUCTION_MAX_INCOME,
   SPECIFIC_RELATIVE_DEDUCTION_TIERS,
   SPOUSE_DEDUCTION_TAXPAYER_INCOME_TIERS,
-  SPOUSE_DEDUCTION_TAXPAYER_MAX_INCOME,
   SPOUSE_SPECIAL_DEDUCTION_MAX_INCOME,
   SPOUSE_SPECIAL_DEDUCTION_TABLE,
   type PersonalDeductionAmounts,
+  type SpouseSpecialDeductionBracket,
 } from '../data/personalDeductions';
 import type {
   Dependent,
@@ -82,18 +82,6 @@ function calculateDependentIncomeAdjustmentDeduction(dependent: DependentIncomeP
   return dependent.disability === 'special'
     ? calculateIncomeAdjustmentDeductionAmount(dependent.income.grossEmploymentIncome)
     : 0;
-}
-
-/**
- * Calculate net public pension income (公的年金等に係る雑所得) for a dependent, as
- * {@link calculateDependentNetIncomeComponents} composes it — the 公的年金等控除 is decided there
- * from the dependent's age and their total net income other than public pension income.
- */
-export function calculateDependentNetPublicPensionIncome(
-  dependent: DependentIncomeProfile,
-  year: number,
-): number {
-  return calculateDependentNetIncomeComponents(dependent, year).netPublicPensionIncome;
 }
 
 /**
@@ -299,36 +287,26 @@ function getSpouseSpecialDeduction(
   taxpayerNetIncome: number,
   eligibilityMax: number,
 ): PersonalDeductionAmounts {
-  if (
-    taxpayerNetIncome > SPOUSE_DEDUCTION_TAXPAYER_MAX_INCOME ||
-    spouseNetIncome <= eligibilityMax ||
-    spouseNetIncome > SPOUSE_SPECIAL_DEDUCTION_MAX_INCOME
-  ) {
+  if (spouseNetIncome <= eligibilityMax || spouseNetIncome > SPOUSE_SPECIAL_DEDUCTION_MAX_INCOME) {
     return ZERO_PERSONAL_DEDUCTION_AMOUNTS;
   }
 
-  const pickAmount = (
-    table:
-      | typeof SPOUSE_SPECIAL_DEDUCTION_TABLE.NATIONAL
-      | typeof SPOUSE_SPECIAL_DEDUCTION_TABLE.RESIDENCE,
-  ): number => {
+  const tierIndex = SPOUSE_DEDUCTION_TAXPAYER_INCOME_TIERS.findIndex(
+    t => taxpayerNetIncome <= t.maxTaxpayerNetIncome,
+  );
+  if (tierIndex === -1) {
+    return ZERO_PERSONAL_DEDUCTION_AMOUNTS;
+  }
+
+  const pickAmount = (table: readonly SpouseSpecialDeductionBracket[]): number => {
     const bracket = table.find(b => spouseNetIncome <= b.maxIncome);
-    if (!bracket) {
-      return 0;
-    }
-    if (taxpayerNetIncome <= 9_000_000) {
-      return bracket.amounts.under900;
-    }
-    if (taxpayerNetIncome <= 9_500_000) {
-      return bracket.amounts.bracket900_950;
-    }
-    return bracket.amounts.bracket950_1000;
+    return bracket?.amounts[tierIndex] ?? 0;
   };
 
   return {
     national: pickAmount(SPOUSE_SPECIAL_DEDUCTION_TABLE.NATIONAL),
     residence: pickAmount(SPOUSE_SPECIAL_DEDUCTION_TABLE.RESIDENCE),
-    // Local Tax Act Art. 314-6(7) ranges (< ¥550,000) are mutually exclusive with qualifying incomes.
+    // 314条の6第1号イ(7) ranges (< ¥550,000) are mutually exclusive with qualifying spouse incomes.
     statutoryDifference: 0,
   };
 }

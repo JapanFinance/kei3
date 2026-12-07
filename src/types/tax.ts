@@ -1157,7 +1157,7 @@ export interface TakeHomeResults {
   additionalDeductions: AdditionalDeductionsResult;
   /**
    * 障害者控除・寡婦控除・ひとり親控除 for the taxpayer themselves. Absent when none applies, so
-   * the display rows can key off its presence (as they do for {@link dependentDeductions}).
+   * the display rows can key off its presence.
    */
   personalDeductions?: PersonalDeductionsResult;
   /**
@@ -1176,7 +1176,7 @@ export interface TakeHomeResults {
   residenceTaxIncomeBasedBeforeForeignTaxCredit?: number | undefined;
   dcPlanContributions: number;
   // Dependent deductions
-  dependentDeductions?: DependentDeductionResults;
+  dependentDeductions: DependentDeductionResults;
   // Income tax breakdown
   nationalIncomeTaxBase?: number | undefined;
   /**
