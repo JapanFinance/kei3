@@ -30,7 +30,10 @@ export const FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE: Rate = percent(20);
 
 /**
  * Income ceiling rate for residence tax donation credit (寄附金税額控除の対象上限: 30% of 総所得金額等).
- * Statutory basis: Local Tax Act Arts. 37-2(1)(i) & 314-7(1)(i).
+ *
+ * Statutory basis: Local Tax Act Arts. 37-2(1) (道府県民税) & 314-7(1) (市町村民税), read with
+ * Suppl. Arts. 33-2(3)(iv) & 35-2-2(4) (附則第33条の2第3項第4号・第35条の2の2第4項) for
+ * 申告分離課税 listed investment income.
  */
 export const FURUSATO_INCOME_CEILING_RATE: Rate = percent(30);
 

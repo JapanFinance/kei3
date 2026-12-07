@@ -1027,7 +1027,7 @@ export const calculateNetIncomeComponents = (
     personalCircumstances,
   );
 
-interface PreFurusatoTaxContext {
+interface PostDeductionTaxContext {
   incomeYear: number;
   netIncome: number;
   aggregateNetIncome: number;
@@ -1072,7 +1072,7 @@ interface PostDeductionTaxResult {
  * income deductions, and pre-credit residence tax when only the donation amount changes.
  */
 function evaluatePostDeductionTaxes(
-  ctx: PreFurusatoTaxContext,
+  ctx: PostDeductionTaxContext,
   furusatoDonationAmount: number,
   precomputedFurusatoCredit?: FurusatoResidenceCreditDetails,
 ): PostDeductionTaxResult {
@@ -1631,7 +1631,7 @@ function calculateTaxesCore(
     incomeBreakdown.separateForeignSourceIncome,
   );
 
-  const postDeductionTaxContext: PreFurusatoTaxContext = {
+  const postDeductionTaxContext: PostDeductionTaxContext = {
     incomeYear,
     netIncome,
     aggregateNetIncome,
@@ -1878,15 +1878,13 @@ function calculateTaxesCore(
     ? calculateFurusatoLimit(
         nationalTaxableClasses.aggregate,
         preCreditResidenceTax,
+        incomeYear,
         nationalIncomeTaxBasicDeduction,
         netIncome,
         hasSeparateReportedInvestment
           ? {
-              nationalTaxable: {
-                dividends: nationalTaxableClasses.dividends,
-                capitalGains: nationalTaxableClasses.capitalGains,
-              },
-              year: incomeYear,
+              dividends: nationalTaxableClasses.dividends,
+              capitalGains: nationalTaxableClasses.capitalGains,
             }
           : undefined,
       )

@@ -22,7 +22,6 @@ import {
   TEMPORARY_INCOME_SPECIAL_DEDUCTION,
 } from '../data/temporaryIncome';
 import {
-  DEFAULT_INCOME_YEAR,
   ZERO_FURUSATO_CALCULATION_BREAKDOWN,
   type AdditionalDeductionsResult,
   type FurusatoNozeiDetails,
@@ -302,7 +301,15 @@ function usesSeparateTaxationSpecialRate(
   return separateNationalRate !== undefined && (taxableIncome <= 0 || adjustedTaxableIncome < 0);
 }
 
-function getDeclarationSpecialCreditRatioFromAdjustedIncome(adjustedTaxableIncome: number): Rate {
+/**
+ * Returns the 申告特例控除割合 applied to each side's 特例控除額 under the Furusato Nozei
+ * One-Stop Exception system (Local Tax Act Supplementary Provisions Arts. 7-2 & 7-3)
+ * for a given `adjustedTaxableIncome` (課税総所得金額 − 人的控除差調整額).
+ *
+ * @see calculateFurusatoAdjustedTaxableIncome
+ * @see DECLARATION_SPECIAL_CREDIT_RATIOS
+ */
+export function getDeclarationSpecialCreditRatio(adjustedTaxableIncome: number): Rate {
   for (const band of DECLARATION_SPECIAL_CREDIT_RATIOS) {
     if (adjustedTaxableIncome <= band.maxAdjustedTaxableIncomeInclusive) {
       return band.ratio;
@@ -401,27 +408,6 @@ export function getSpecialDeductionMultiplier(
   }
 
   return computeSpecialDeductionRate(incomeTaxRate);
-}
-
-/**
- * Returns the 申告特例控除割合 applied to each side's 特例控除額 under the Furusato Nozei
- * One-Stop Exception system (Local Tax Act Supplementary Provisions Arts. 7-2 & 7-3).
- *
- * Uses the same `adjustedTaxableIncome` as {@link getSpecialDeductionMultiplier}.
- * @see DECLARATION_SPECIAL_CREDIT_RATIOS
- */
-export function getDeclarationSpecialCreditRatio(
-  taxableIncome: number,
-  personalDeductionDifference: number,
-  nationalBasicDeduction: number,
-): Rate {
-  return getDeclarationSpecialCreditRatioFromAdjustedIncome(
-    calculateFurusatoAdjustedTaxableIncome(
-      taxableIncome,
-      personalDeductionDifference,
-      nationalBasicDeduction,
-    ),
-  );
 }
 
 function computeFurusatoCalculationBreakdown(
@@ -571,8 +557,15 @@ export function calculateFurusatoResidenceCreditFromBreakdown(
 }
 
 /**
- * Calculates One-Stop Exception residence tax credits from an already-computed
- * {@link FurusatoResidenceTaxCalculationBreakdown}.
+ * Calculates One-Stop Exception residence tax credits (basic, special, and declaration special
+ * credits) from an already-computed {@link FurusatoResidenceTaxCalculationBreakdown}.
+ *
+ * Statutory basis: Local Tax Act Supplementary Provisions Arts. 7-2(1)-(2), (4)-(5) and 7-3.
+ * Each side's 申告特例控除額 equals that side's 特例控除額 multiplied by the statutory ratio
+ * and ceiled to whole yen (1円未満切り上げ).
+ *
+ * @see computeFurusatoBasicAndSpecialParts
+ * @see getDeclarationSpecialCreditRatio
  */
 export function calculateFurusatoOneStopResidenceCreditFromBreakdown(
   donationAmount: number,
@@ -592,7 +585,7 @@ export function calculateFurusatoOneStopResidenceCreditFromBreakdown(
     prefectureSpecial,
   } = computeFurusatoBasicAndSpecialParts(donationAmount, residenceTaxDetailsForCap, breakdown);
 
-  const ratio = getDeclarationSpecialCreditRatioFromAdjustedIncome(breakdown.adjustedTaxableIncome);
+  const ratio = getDeclarationSpecialCreditRatio(breakdown.adjustedTaxableIncome);
   const cityDeclarationSpecial = ratio.ceilOn(citySpecial);
   const prefectureDeclarationSpecial = ratio.ceilOn(prefectureSpecial);
   const declarationSpecialCredit = cityDeclarationSpecial + prefectureDeclarationSpecial;
@@ -605,45 +598,6 @@ export function calculateFurusatoOneStopResidenceCreditFromBreakdown(
     city: cityBasic + citySpecial + cityDeclarationSpecial,
     prefecture: prefectureBasic + prefectureSpecial + prefectureDeclarationSpecial,
   };
-}
-
-/**
- * Calculates the residence tax credits (basic, special, and declaration special credits) under
- * the Furusato Nozei One-Stop Exception system (ワンストップ特例制度).
- *
- * Statutory basis: Local Tax Act Supplementary Provisions Arts. 7-2(1)-(2), (4)-(5) and 7-3.
- * Each side's 申告特例控除額 equals that side's 特例控除額 multiplied by the statutory ratio
- * and ceiled to whole yen (1円未満切り上げ).
- *
- * @see computeFurusatoBasicAndSpecialParts
- * @see getDeclarationSpecialCreditRatio
- */
-export function calculateFurusatoOneStopResidenceCredit(
-  donationAmount: number,
-  residenceTaxDetailsForCap: ResidenceTaxDetails,
-  year: number,
-  nationalBasicDeduction: number,
-  totalNetIncome: number,
-): FurusatoOneStopResidenceCreditDetails {
-  if (donationAmount <= FURUSATO_OUT_OF_POCKET_COST) {
-    return ZERO_FURUSATO_ONE_STOP_RESIDENCE_CREDIT;
-  }
-
-  const breakdown = computeFurusatoCalculationBreakdown(
-    residenceTaxDetailsForCap,
-    year,
-    nationalBasicDeduction,
-    totalNetIncome,
-  );
-  if (!breakdown) {
-    return ZERO_FURUSATO_ONE_STOP_RESIDENCE_CREDIT;
-  }
-
-  return calculateFurusatoOneStopResidenceCreditFromBreakdown(
-    donationAmount,
-    residenceTaxDetailsForCap,
-    breakdown,
-  );
 }
 
 /**
@@ -685,14 +639,15 @@ export function calculateFurusatoResidenceCredit(
 export function calculateFurusatoLimit(
   taxableIncomeForNationalIncomeTax: number,
   residenceTaxDetailsForCap: ResidenceTaxDetails,
+  year: number,
   nationalBasicDeduction: number,
   totalNetIncome: number,
-  reported?: { nationalTaxable: SeparateNetIncome; year: number },
+  reportedNationalTaxable?: SeparateNetIncome,
 ): FurusatoLimitDetails {
   const nationalClasses: IncomeClassAmounts = {
     aggregate: taxableIncomeForNationalIncomeTax,
-    dividends: reported?.nationalTaxable.dividends ?? 0,
-    capitalGains: reported?.nationalTaxable.capitalGains ?? 0,
+    dividends: reportedNationalTaxable?.dividends ?? 0,
+    capitalGains: reportedNationalTaxable?.capitalGains ?? 0,
   };
   const noLimit: FurusatoLimitDetails = {
     finalLimit: 0,
@@ -705,7 +660,7 @@ export function calculateFurusatoLimit(
 
   const breakdown = computeFurusatoCalculationBreakdown(
     residenceTaxDetailsForCap,
-    reported?.year ?? DEFAULT_INCOME_YEAR,
+    year,
     nationalBasicDeduction,
     totalNetIncome,
   );

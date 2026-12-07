@@ -17,6 +17,7 @@ import {
   type HomeLoanTaxCreditResult,
   type TakeHomeInputs,
 } from '../types/tax';
+import { calculateDependentDeductions } from '../utils/dependentDeductions';
 import {
   calculateFurusatoTemporaryIncome,
   evaluateOneStopIneligibilityReasons,
@@ -25,6 +26,7 @@ import {
   isHighOutOfPocketCost,
   type OneStopEligibilityDerived,
 } from '../utils/furusatoNozei';
+import { calculateResidenceTax } from '../utils/residenceTax';
 import {
   calculateTaxes,
   simulateFurusatoNozei,
@@ -1037,7 +1039,146 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
       if (scenario.label === 'high-income minimum tax cliff crossed by furusato donation') {
         expect(full.highIncomeMinimumTax).toBeUndefined();
         expect(direct.highIncomeMinimumTax).toBeDefined();
+        expect(full.furusatoNozei.incomeTaxReduction).toBe(0);
+        expect(full.furusatoNozei.residenceTaxReduction).toBe(0);
       }
     }
+  });
+
+  it('matches direct furusatoDonation calculation for an over-limit planned donation', () => {
+    const baseline = calculateTaxes(salary5MInputs);
+    const overLimitDonation = 150_000;
+    const simulated = simulateFurusatoNozei(salary5MInputs, { donationAmount: overLimitDonation });
+    const direct = calculateTaxes({
+      ...salary5MInputs,
+      furusatoDonation: overLimitDonation,
+    });
+
+    expect(overLimitDonation).toBeGreaterThan(simulated.limit);
+    expect(simulated.incomeTaxReduction).toBe(
+      Math.max(0, baseline.nationalIncomeTax - direct.nationalIncomeTax),
+    );
+    expect(simulated.residenceTaxReduction).toBe(
+      Math.max(0, baseline.residenceTax.totalResidenceTax - direct.residenceTax.totalResidenceTax),
+    );
+  });
+
+  it('matches direct calculateResidenceTax for One-Stop residenceTaxReduction including home loan spillover', () => {
+    const scenarios: Array<{ label: string; inputs: TakeHomeInputs }> = [
+      { label: 'standard salary', inputs: salary5MInputs },
+      {
+        label: 'Year 2+ home loan spillover',
+        inputs: {
+          ...salary5MInputs,
+          homeLoanTaxCredit: {
+            moveInYear: 2024,
+            creditAmount: 200_000,
+          },
+        },
+      },
+    ];
+
+    for (const scenario of scenarios) {
+      const full = calculateTaxes(scenario.inputs, { furusato: 'full' });
+      const oneStop = full.furusatoNozei.oneStop;
+
+      expect(oneStop?.eligible, scenario.label).toBe(true);
+
+      if (!oneStop?.eligible) continue;
+
+      const dependentDeductions = calculateDependentDeductions(
+        scenario.inputs.dependents,
+        scenario.inputs.incomeYear,
+        full.totalNetIncome,
+      );
+      const directOneStopResidenceTax = calculateResidenceTax(
+        full.totalNetIncome,
+        totalSocialInsurancePaid(full) +
+          scenario.inputs.dcPlanContributions +
+          full.additionalDeductions.residence,
+        dependentDeductions,
+        scenario.inputs.incomeYear,
+        scenario.inputs.ageRange,
+        scenario.inputs.personalCircumstances,
+        {
+          homeLoan: full.homeLoanTaxCredit?.appliedToResidenceTax ?? 0,
+          furusato: {
+            city: oneStop.municipalTaxCredit,
+            prefecture: oneStop.prefecturalTaxCredit,
+          },
+        },
+      );
+
+      expect(oneStop.residenceTaxReduction, scenario.label).toBe(
+        Math.max(
+          0,
+          full.residenceTax.totalResidenceTax - directOneStopResidenceTax.totalResidenceTax,
+        ),
+      );
+    }
+  });
+
+  it('uses full-reported social insurance as the baseline for temporaryIncomeEffect on the minimum-tax fallback path', () => {
+    // NHI taxpayer below the NHI cap at baseline (only ¥5M salary is reported while capital gains
+    // remain unreported). A Furusato donation crosses the High-Income Minimum Tax cliff, forcing
+    // full reporting and pushing NHI to the cap in both the with-Furusato and
+    // with-Furusato-and-gift-temp-income passes.
+    const inputs: TakeHomeInputs = {
+      ...salary5MInputs,
+      healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
+      incomeStreams: [
+        { id: 's1', type: 'salary', amount: 5_000_000, frequency: 'annual' },
+        {
+          id: 'wa1',
+          type: 'withholdingAccount',
+          capitalGains: 1_023_900_000,
+          dividends: 0,
+          foreignDividends: 0,
+          foreignTax: 0,
+          reportsCapitalGains: false,
+          reportsDividends: false,
+        },
+      ],
+    };
+
+    const baseline = calculateTaxes(inputs);
+    const donationAmount = 500_000;
+    const giftEconomicBenefit = 600_000;
+    const simulated = simulateFurusatoNozei(inputs, { donationAmount, giftEconomicBenefit });
+    const directWithFurusato = calculateTaxes({
+      ...inputs,
+      furusatoDonation: donationAmount,
+    });
+    const directWithFurusatoAndGift = calculateTaxes({
+      ...inputs,
+      furusatoDonation: donationAmount,
+      incomeStreams: [
+        ...inputs.incomeStreams,
+        {
+          id: 'gift',
+          type: 'temporary',
+          grossReceipts: giftEconomicBenefit,
+          directExpenses: 0,
+        },
+      ],
+    });
+
+    expect(baseline.highIncomeMinimumTax).toBeUndefined();
+    expect(directWithFurusato.highIncomeMinimumTax).toBeDefined();
+    expect(totalSocialInsurancePaid(directWithFurusato)).toBeGreaterThan(
+      totalSocialInsurancePaid(baseline),
+    );
+    expect(simulated.temporaryIncomeEffect).toBeDefined();
+    expect(simulated.temporaryIncomeEffect?.socialInsurance ?? 0).toBe(
+      totalSocialInsurancePaid(directWithFurusatoAndGift) -
+        totalSocialInsurancePaid(directWithFurusato),
+    );
+    expect(simulated.temporaryIncomeEffect?.nationalIncomeTax).toBe(
+      directWithFurusatoAndGift.nationalIncomeTax - directWithFurusato.nationalIncomeTax,
+    );
+    expect(simulated.temporaryIncomeEffect?.residenceTax).toBe(
+      directWithFurusatoAndGift.residenceTax.totalResidenceTax -
+        directWithFurusato.residenceTax.totalResidenceTax,
+    );
   });
 });
