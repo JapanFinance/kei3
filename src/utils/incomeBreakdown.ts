@@ -480,7 +480,6 @@ export const composeTaxpayerNetIncomeComponents = (
   ageRange: TaxpayerAgeRange,
   dependents: Dependent[],
   personalCircumstances: PersonalCircumstancesInput,
-  furusatoGiftTemporaryIncome: number = 0,
 ): NetIncomeComponents => {
   const {
     grossEmploymentIncome,
@@ -503,7 +502,7 @@ export const composeTaxpayerNetIncomeComponents = (
     aggregateDividendIncome: breakdown.aggregateDividends,
     aggregateInterestIncome: breakdown.aggregateInterest,
     separateNetIncome: breakdown.separateBase.netIncome,
-    grossTemporaryIncome: breakdown.temporaryNetBeforeDeduction + furusatoGiftTemporaryIncome,
+    grossTemporaryIncome: breakdown.temporaryNetBeforeDeduction,
     year,
   });
 };

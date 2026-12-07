@@ -48,10 +48,10 @@ import type { TaxpayerAgeRange } from './taxpayerAge';
 export const DEFAULT_INCOME_YEAR = 2026;
 
 /**
- * UI form state. Inherits all calculation inputs except engine-only `furusatoDonation`, narrowing
- * fields backed by controlled form inputs to required non-undefined values.
+ * UI form state. Inherits all calculation inputs, narrowing fields backed by controlled form
+ * inputs to required non-undefined values.
  */
-export interface TakeHomeFormState extends Omit<TakeHomeInputs, 'furusatoDonation'> {
+export interface TakeHomeFormState extends TakeHomeInputs {
   annualIncome: number;
   incomeMode: IncomeMode;
   savedIncomeStreams: IncomeStream[];
@@ -133,13 +133,6 @@ export interface TakeHomeInputs {
   earthquakeInsurance: EarthquakeInsuranceInput;
   medicalExpenses: MedicalExpensesInput;
   personalCircumstances: PersonalCircumstancesInput;
-  /**
-   * Annual Furusato Nozei donation amount (ふるさと納税の寄附金額) in yen. When positive, the
-   * engine derives and applies both the national income tax donation deduction (寄附金控除) and
-   * the residence tax donation credit (寄附金税額控除: 基本控除 + 特例控除). Absent or 0 means no
-   * donation.
-   */
-  furusatoDonation?: number | undefined;
   /** How household NHI premiums are attributed to the taxpayer */
   nhiPaymentAttribution?: NHIPaymentAttribution | undefined;
   /** Region used for household NHI when taxpayer is on non-NHI provider */
