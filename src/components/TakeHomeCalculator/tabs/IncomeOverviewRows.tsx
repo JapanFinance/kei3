@@ -3,7 +3,8 @@
 
 import React from 'react';
 
-import type { RealEstateIncomeStream, TakeHomeInputs, TakeHomeResults } from '../../../types/tax';
+import type { RealEstateIncomeStream } from '../../../types/incomeStreams';
+import type { TakeHomeInputs, TakeHomeResults } from '../../../types/tax';
 import { formatJPY } from '../../../utils/formatters';
 import { ResultRow } from '../ResultRow';
 import NetAggregateInvestmentIncomeTooltip from './NetAggregateInvestmentIncomeTooltip';

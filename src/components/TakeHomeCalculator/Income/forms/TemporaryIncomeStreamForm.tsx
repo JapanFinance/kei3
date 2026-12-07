@@ -6,7 +6,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 
-import type { TemporaryIncomeStream } from '../../../../types/tax';
+import type { TemporaryIncomeStream } from '../../../../types/incomeStreams';
 import { formatJPY } from '../../../../utils/formatters';
 import { validateIncomeStream } from '../../../../utils/incomeStreams';
 import SourceLinks from '../../../ui/SourceLinks';

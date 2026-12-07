@@ -6,7 +6,7 @@ import type {
   SeparateNetIncome,
   SeparateTaxationReportedIncome,
   WithheldInvestmentTax,
-} from '../types/tax';
+} from '../types/incomeStreams';
 
 /** How the reported amounts net against each other before any of them is taxed. */
 export type ReportedSeparateTaxationBase = Omit<

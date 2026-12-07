@@ -13,7 +13,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useMemo, useState } from 'react';
 
-import type { WithholdingAccountIncomeStream } from '../../../../types/tax';
+import type { WithholdingAccountIncomeStream } from '../../../../types/incomeStreams';
 import { validateIncomeStream } from '../../../../utils/incomeStreams';
 import { withholdingAccountDividendsMustBeReported } from '../../../../utils/investmentReporting';
 import { SpinnerNumberField } from '../../../ui/SpinnerNumberField';

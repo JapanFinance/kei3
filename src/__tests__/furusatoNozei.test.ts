@@ -5,18 +5,17 @@ import { describe, expect, it } from 'vitest';
 
 import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../data/furusatoNozei';
 import {
+  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+  type HighIncomeMinimumTaxResult,
+  type HomeLoanTaxCreditResult,
+} from '../types/deductionsAndCredits';
+import {
   DEFAULT_PROVIDER,
   DEPENDENT_COVERAGE_ID,
   LATTER_STAGE_ELDERLY_ID,
   NATIONAL_HEALTH_INSURANCE_ID,
 } from '../types/healthInsurance';
-import {
-  DEFAULT_INCOME_YEAR,
-  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-  type HighIncomeMinimumTaxResult,
-  type HomeLoanTaxCreditResult,
-  type TakeHomeInputs,
-} from '../types/tax';
+import { DEFAULT_INCOME_YEAR, type TakeHomeInputs } from '../types/tax';
 import { calculateDependentDeductions } from '../utils/dependentDeductions';
 import {
   calculateFurusatoTemporaryIncome,

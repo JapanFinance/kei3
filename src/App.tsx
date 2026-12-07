@@ -10,13 +10,11 @@ import SiteHeader, { SITE_TITLE } from './components/SiteHeader';
 import { TakeHomeInputForm } from './components/TakeHomeCalculator/InputForm';
 import { useChangelogModal } from './hooks/useChangelogModal';
 import { takeHomeFormReducer, normalizeInitialFormState } from './state/takeHomeFormReducer';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from './types/deductionsAndCredits';
 import { DEFAULT_PROVIDER } from './types/healthInsurance';
+import { DEFAULT_REPORTED_DIVIDENDS_TAXATION } from './types/incomeStreams';
 import type { TakeHomeFormState } from './types/tax';
-import {
-  DEFAULT_INCOME_YEAR,
-  DEFAULT_REPORTED_DIVIDENDS_TAXATION,
-  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-} from './types/tax';
+import { DEFAULT_INCOME_YEAR } from './types/tax';
 import { DEFAULT_TAXPAYER_AGE_RANGE } from './types/taxpayerAge';
 import {
   TakeHomeChart,

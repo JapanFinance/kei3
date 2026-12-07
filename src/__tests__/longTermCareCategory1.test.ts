@@ -4,8 +4,8 @@
 import { describe, it, expect } from 'vitest';
 
 import { getLongTermCareCategory1ParamsForMonth } from '../data/longTermCareCategory1Params';
+import { EMPTY_PERSONAL_CIRCUMSTANCES } from '../types/deductionsAndCredits';
 import type { Dependent, OtherDependent, Spouse } from '../types/dependents';
-import { EMPTY_PERSONAL_CIRCUMSTANCES } from '../types/tax';
 import { countDependentsWithinEligibilityIncome } from '../utils/dependentDeductions';
 import {
   estimateLongTermCareCategory1Premium,

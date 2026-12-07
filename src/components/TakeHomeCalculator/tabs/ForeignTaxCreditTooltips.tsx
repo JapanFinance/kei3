@@ -6,7 +6,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
-import type { ForeignTaxCreditResult } from '../../../types/tax';
+import type { ForeignTaxCreditResult } from '../../../types/deductionsAndCredits';
 import {
   MUNICIPAL_LIMIT_PERCENT,
   PREFECTURAL_LIMIT_PERCENT,

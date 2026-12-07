@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 
 import { calculateLifeInsuranceDeduction } from '../data/insuranceDeductions';
-import type { LifeInsuranceInput } from '../types/tax';
+import type { LifeInsuranceInput } from '../types/deductionsAndCredits';
 
 const life = (o: Partial<LifeInsuranceInput>): LifeInsuranceInput => ({
   generalNew: 0,

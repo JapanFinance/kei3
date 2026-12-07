@@ -3,16 +3,16 @@
 
 import { calculateIncomeAdjustmentDeductionAmount } from '../data/netEmploymentIncome';
 import { calculateNetPublicPensionIncome } from '../data/publicPensionDeduction';
+import type { PersonalCircumstancesInput } from '../types/deductionsAndCredits';
 import type { Dependent } from '../types/dependents';
 import {
   type BonusIncomeStream,
   type BusinessIncomeStream,
   DEFAULT_REPORTED_DIVIDENDS_TAXATION,
   type IncomeStream,
-  type PersonalCircumstancesInput,
   type ReportedDividendsTaxation,
   type WithholdingOnlyInvestmentIncome,
-} from '../types/tax';
+} from '../types/incomeStreams';
 import { type TaxpayerAgeRange, taxpayerAgeRangeBounds } from '../types/taxpayerAge';
 import { hasIncomeAdjustmentDeductionDependent } from './dependentDeductions';
 import { annualIncomeStreamAmount, validateIncomeStream } from './incomeStreams';

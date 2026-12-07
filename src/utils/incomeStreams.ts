@@ -16,7 +16,7 @@ import type {
   SalaryIncomeStream,
   StockCompensationIncomeStream,
   WithholdingAccountIncomeStream,
-} from '../types/tax';
+} from '../types/incomeStreams';
 import { formatJPY } from './formatters';
 import {
   dividendMustBeReported,

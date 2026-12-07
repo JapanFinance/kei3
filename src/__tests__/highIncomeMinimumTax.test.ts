@@ -9,12 +9,12 @@ import {
 } from '../data/highIncomeMinimumTax';
 import { RECONSTRUCTION_SURTAX_RATE } from '../data/nationalIncomeTaxBrackets';
 import { percentTo } from '../data/rate';
-import { DEFAULT_PROVIDER } from '../types/healthInsurance';
 import {
   EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
   EMPTY_PERSONAL_CIRCUMSTANCES,
-  type TakeHomeInputs,
-} from '../types/tax';
+} from '../types/deductionsAndCredits';
+import { DEFAULT_PROVIDER } from '../types/healthInsurance';
+import type { TakeHomeInputs } from '../types/tax';
 import {
   calculateHighIncomeBaselineIncome,
   calculateHighIncomeMinimumTax,

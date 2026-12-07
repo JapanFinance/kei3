@@ -7,7 +7,7 @@ import type {
   DividendsIncomeStream,
   IncomeStream,
   WithholdingAccountIncomeStream,
-} from '../types/tax';
+} from '../types/incomeStreams';
 import {
   dividendMustBeReported,
   withAllInvestmentReported,

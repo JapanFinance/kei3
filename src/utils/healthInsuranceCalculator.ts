@@ -35,7 +35,8 @@ import {
   type NonLatterStageProviderId,
   type ProviderRegion,
 } from '../types/healthInsurance';
-import type { BonusIncomeStream, CustomEmployeesHealthInsuranceRates } from '../types/tax';
+import type { BonusIncomeStream } from '../types/incomeStreams';
+import type { CustomEmployeesHealthInsuranceRates } from '../types/tax';
 
 /** The portions (区分) a National Health Insurance premium is made of. */
 export type NationalHealthInsurancePortionKey =

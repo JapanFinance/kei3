@@ -21,8 +21,8 @@
  * tables like `data/homeLoanTaxCredit.ts`.
  */
 
+import type { EarthquakeInsuranceInput, LifeInsuranceInput } from '../types/deductionsAndCredits';
 import type { DeductionAmount } from '../types/dependents';
-import type { EarthquakeInsuranceInput, LifeInsuranceInput } from '../types/tax';
 
 /**
  * A premium band: every premium up to and including `upTo` (yen) uses `amount` to compute

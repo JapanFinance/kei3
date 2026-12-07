@@ -15,7 +15,8 @@ import {
   isEmployeeHealthProvider,
   type HealthInsuranceProviderId,
 } from '../types/healthInsurance';
-import type { IncomeStream, TakeHomeFormState } from '../types/tax';
+import type { IncomeStream } from '../types/incomeStreams';
+import type { TakeHomeFormState } from '../types/tax';
 import { isLatterStageElderly } from '../types/taxpayerAge';
 import { dependentTestAnnualIncome, totalAnnualIncomeFromStreams } from '../utils/incomeStreams';
 

@@ -5,7 +5,8 @@ import type { StandardMonthlyRemunerationBracket } from '../data/employeesHealth
 import { getNationalPensionAnnualTotal } from '../data/nationalPensionContribution';
 import { perMilleTo } from '../data/rate';
 import { isDependentSubjectToNationalPension, type Dependent } from '../types/dependents';
-import type { BonusIncomeStream, FamilyNationalPensionItem } from '../types/tax';
+import type { BonusIncomeStream } from '../types/incomeStreams';
+import type { FamilyNationalPensionItem } from '../types/tax';
 
 export type { StandardMonthlyRemunerationBracket };
 

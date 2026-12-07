@@ -4,7 +4,7 @@
 import { getHighIncomeMinimumTaxParams } from '../data/highIncomeMinimumTax';
 import { getInvestmentIncomeTaxRates } from '../data/investmentIncomeTaxRates';
 import { RECONSTRUCTION_SURTAX_RATE } from '../data/nationalIncomeTaxBrackets';
-import type { HighIncomeMinimumTaxResult } from '../types/tax';
+import type { HighIncomeMinimumTaxResult } from '../types/deductionsAndCredits';
 import { floorTaxableIncome } from './investmentIncome';
 import { calculateTotalNetIncome } from './netIncomeComponents';
 

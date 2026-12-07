@@ -6,9 +6,9 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
 import type { TakeHomeInputs } from '../types/tax';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import { calculateTaxes } from '../utils/taxCalculations';
 import { makeSpouse } from './fixtures/dependents';
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { percentTo } from '../data/rate';
 import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDeduction';
 import type { DependentDeductionResults, Dependent } from '../types/dependents';
-import { NO_RESIDENCE_TAX_CREDITS, type ResidenceTaxCredits } from '../types/tax';
+import { NO_RESIDENCE_TAX_CREDITS, type ResidenceTaxCredits } from '../types/residenceTax';
 import { calculateDependentDeductions } from '../utils/dependentDeductions';
 import {
   applyResidenceTaxCredits,

@@ -3,9 +3,10 @@
 
 import { describe, it, expect } from 'vitest';
 
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import type { Dependent } from '../types/dependents';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS, type TakeHomeInputs } from '../types/tax';
+import type { TakeHomeInputs } from '../types/tax';
 import {
   generateChartData,
   heldIncomeInSweep,

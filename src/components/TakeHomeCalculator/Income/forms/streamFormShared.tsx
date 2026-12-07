@@ -8,7 +8,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
-import type { IncomeStream, IncomeStreamType } from '../../../../types/tax';
+import type { IncomeStream, IncomeStreamType } from '../../../../types/incomeStreams';
 import { SpinnerNumberField } from '../../../ui/SpinnerNumberField';
 import { getIncomeCategory, INCOME_STREAM_CATALOG } from '../incomeStreamCatalog';
 

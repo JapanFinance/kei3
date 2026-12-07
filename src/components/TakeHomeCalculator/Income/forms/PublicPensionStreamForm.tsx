@@ -10,7 +10,10 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 
-import type { PublicPensionIncomeStream, PublicPensionTreatyCredit } from '../../../../types/tax';
+import type {
+  PublicPensionIncomeStream,
+  PublicPensionTreatyCredit,
+} from '../../../../types/incomeStreams';
 import { validateIncomeStream } from '../../../../utils/incomeStreams';
 import { SIMPLE_TOOLTIP_ICON } from '../../../ui/constants';
 import SourceLinks from '../../../ui/SourceLinks';

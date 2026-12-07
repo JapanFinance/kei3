@@ -17,7 +17,8 @@ import {
   CUSTOM_PROVIDER_ID,
   LATTER_STAGE_ELDERLY_ID,
 } from '../../../types/healthInsurance';
-import type { BonusIncomeStream, TakeHomeInputs, TakeHomeResults } from '../../../types/tax';
+import type { BonusIncomeStream } from '../../../types/incomeStreams';
+import type { TakeHomeInputs, TakeHomeResults } from '../../../types/tax';
 import {
   isLongTermCareCategory2Insured,
   isSubjectToEmployeesPension,

@@ -6,9 +6,12 @@ import userEvent from '@testing-library/user-event';
 
 import { getPersonalDeductionInfo } from '../components/TakeHomeCalculator/additionalDeductionInfo';
 import { AdditionalDeductionsModal } from '../components/TakeHomeCalculator/AdditionalDeductionsModal';
+import type { PersonalCircumstancesInput } from '../types/deductionsAndCredits';
+import {
+  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+  EMPTY_PERSONAL_CIRCUMSTANCES,
+} from '../types/deductionsAndCredits';
 import type { Dependent } from '../types/dependents';
-import type { PersonalCircumstancesInput } from '../types/tax';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS, EMPTY_PERSONAL_CIRCUMSTANCES } from '../types/tax';
 import { calculatePersonalDeductions } from '../utils/personalDeductions';
 import { makeDependent } from './fixtures/dependents';
 

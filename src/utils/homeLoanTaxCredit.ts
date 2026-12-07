@@ -21,7 +21,10 @@ import {
   getHomeLoanTaxCreditCohort,
   HOME_LOAN_TAX_CREDIT_COHORTS,
 } from '../data/homeLoanTaxCredit';
-import type { HomeLoanTaxCreditInput, HomeLoanTaxCreditResult } from '../types/tax';
+import type {
+  HomeLoanTaxCreditInput,
+  HomeLoanTaxCreditResult,
+} from '../types/deductionsAndCredits';
 import { formatJPY } from './formatters';
 
 const EMPTY_RESULT: HomeLoanTaxCreditResult = {

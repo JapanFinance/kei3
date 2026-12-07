@@ -21,19 +21,21 @@ import {
   TEMPORARY_INCOME_INCLUSION_DIVISOR,
   TEMPORARY_INCOME_SPECIAL_DEDUCTION,
 } from '../data/temporaryIncome';
+import type {
+  AdditionalDeductionsResult,
+  HighIncomeMinimumTaxResult,
+  HomeLoanTaxCreditResult,
+} from '../types/deductionsAndCredits';
 import {
   ZERO_FURUSATO_CALCULATION_BREAKDOWN,
-  type AdditionalDeductionsResult,
   type FurusatoNozeiDetails,
   type FurusatoResidenceTaxCalculationBreakdown,
   type FurusatoTemporaryIncome,
-  type HighIncomeMinimumTaxResult,
-  type HomeLoanTaxCreditResult,
   type OneStopIneligibilityReason,
-  type ResidenceTaxDetails,
-  type SeparateNetIncome,
-  type TakeHomeInputs,
-} from '../types/tax';
+} from '../types/furusatoNozei';
+import type { SeparateNetIncome } from '../types/incomeStreams';
+import type { ResidenceTaxDetails } from '../types/residenceTax';
+import type { TakeHomeInputs } from '../types/tax';
 import type { IncomeClassAmounts } from './investmentIncome';
 import { CITY_RESIDENCE_TAX_RATE, PREFECTURAL_RESIDENCE_TAX_RATE } from './residenceTax';
 

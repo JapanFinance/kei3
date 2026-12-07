@@ -7,10 +7,11 @@ import {
   getSingleParentChildIncomeLimit,
   WIDOW_SINGLE_PARENT_INCOME_LIMIT,
 } from '../data/personalDeductions';
+import type { PersonalCircumstancesInput } from '../types/deductionsAndCredits';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import type { Dependent } from '../types/dependents';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
-import type { PersonalCircumstancesInput, TakeHomeInputs } from '../types/tax';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import type { TakeHomeInputs } from '../types/tax';
 import {
   calculatePersonalDeductions,
   getPersonalCircumstanceWarnings,

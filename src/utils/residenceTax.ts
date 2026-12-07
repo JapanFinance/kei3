@@ -5,21 +5,22 @@ import { getInvestmentIncomeTaxRates } from '../data/investmentIncomeTaxRates';
 import { BASIC_DEDUCTION_STATUTORY_DIFFERENCE } from '../data/personalDeductions';
 import { percentTo, Rate } from '../data/rate';
 import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDeduction';
+import type { PersonalCircumstancesInput } from '../types/deductionsAndCredits';
+import { EMPTY_PERSONAL_CIRCUMSTANCES } from '../types/deductionsAndCredits';
 import {
   DEPENDENT_AGE_BANDS,
   type Dependent,
   type DependentDeductionResults,
   dependentAgeCoversBand,
 } from '../types/dependents';
+import type { SeparateNetIncome } from '../types/incomeStreams';
 import type {
   NonTaxableResidenceTaxStatus,
-  PersonalCircumstancesInput,
   ResidenceTaxCredits,
   ResidenceTaxDetails,
   ResidenceTaxSeparateDetails,
-  SeparateNetIncome,
-} from '../types/tax';
-import { EMPTY_PERSONAL_CIRCUMSTANCES, NO_RESIDENCE_TAX_CREDITS } from '../types/tax';
+} from '../types/residenceTax';
+import { NO_RESIDENCE_TAX_CREDITS } from '../types/residenceTax';
 import type { TaxpayerAgeRange } from '../types/taxpayerAge';
 import { calculateDependentTotalNetIncome } from './dependentDeductions';
 import {

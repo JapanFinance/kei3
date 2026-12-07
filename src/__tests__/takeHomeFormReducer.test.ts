@@ -8,6 +8,7 @@ import {
   availableProvidersFor,
   regionOptionsFor,
 } from '../state/takeHomeFormReducer';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import {
   DEFAULT_PROVIDER,
   DEFAULT_PROVIDER_REGION,
@@ -17,12 +18,9 @@ import {
   DEPENDENT_INCOME_THRESHOLD,
   LATTER_STAGE_ELDERLY_ID,
 } from '../types/healthInsurance';
+import { DEFAULT_REPORTED_DIVIDENDS_TAXATION } from '../types/incomeStreams';
 import type { TakeHomeFormState } from '../types/tax';
-import {
-  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-  DEFAULT_INCOME_YEAR,
-  DEFAULT_REPORTED_DIVIDENDS_TAXATION,
-} from '../types/tax';
+import { DEFAULT_INCOME_YEAR } from '../types/tax';
 import { resolveEffectiveNHIRegion } from '../utils/nhiHousehold';
 
 const baseState: TakeHomeFormState = {

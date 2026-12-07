@@ -27,12 +27,12 @@ import {
   WIDOW_AND_SINGLE_PARENT_DEDUCTION_AMOUNTS,
   WIDOW_SINGLE_PARENT_INCOME_LIMIT,
 } from '../data/personalDeductions';
-import type { Dependent } from '../types/dependents';
 import type {
   PersonalCircumstancesInput,
   PersonalDeductionItem,
   PersonalDeductionsResult,
-} from '../types/tax';
+} from '../types/deductionsAndCredits';
+import type { Dependent } from '../types/dependents';
 import {
   calculateDependentTotalNetIncome,
   getDependentEligibilityMax,

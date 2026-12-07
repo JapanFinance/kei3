@@ -7,14 +7,10 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import FurusatoNozeiTab from '../components/TakeHomeCalculator/tabs/FurusatoNozeiTab';
 import SocialInsuranceTab from '../components/TakeHomeCalculator/tabs/SocialInsuranceTab';
 import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
-import type {
-  SeparateTaxationReportedIncome,
-  TakeHomeInputs,
-  TakeHomeResults,
-  TakeHomeResultsWithFurusato,
-} from '../types/tax';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import type { SeparateTaxationReportedIncome } from '../types/incomeStreams';
+import type { TakeHomeInputs, TakeHomeResults, TakeHomeResultsWithFurusato } from '../types/tax';
 import {
   CITY_TAX_PROPORTION,
   PREFECTURAL_TAX_PROPORTION,

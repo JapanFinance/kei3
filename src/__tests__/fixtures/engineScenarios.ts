@@ -1,9 +1,10 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../../types/deductionsAndCredits';
 import type { DependentIncome } from '../../types/dependents';
 import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../../types/healthInsurance';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS, type TakeHomeInputs } from '../../types/tax';
+import type { TakeHomeInputs } from '../../types/tax';
 import { scaleIncomeStreamsToIncome } from '../../utils/chartConfig';
 import { calculateTaxes, type CalculateTaxesOptions } from '../../utils/taxCalculations';
 import type { EngineScenarioName } from './engineScenarioNames';

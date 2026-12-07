@@ -13,7 +13,7 @@ import {
   ResidenceSideCreditContent,
   SurtaxCreditTooltip,
 } from '../components/TakeHomeCalculator/tabs/ForeignTaxCreditTooltips';
-import type { ForeignTaxCreditResult } from '../types/tax';
+import type { ForeignTaxCreditResult } from '../types/deductionsAndCredits';
 import { formatJPY } from '../utils/formatters';
 
 vi.mock('../components/ui/Tooltips', () => ({

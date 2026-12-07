@@ -6,7 +6,10 @@ import Typography from '@mui/material/Typography';
 import React from 'react';
 
 import { ONE_STOP_MAX_MUNICIPALITIES } from '../../../data/furusatoNozei';
-import type { FurusatoOneStopDetails, OneStopIneligibilityReason } from '../../../types/tax';
+import type {
+  FurusatoOneStopDetails,
+  OneStopIneligibilityReason,
+} from '../../../types/furusatoNozei';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import SourceLinks, { type Source } from '../../ui/SourceLinks';
 import { DetailedTooltip } from '../../ui/Tooltips';
