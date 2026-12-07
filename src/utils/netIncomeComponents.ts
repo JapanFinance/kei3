@@ -8,7 +8,7 @@ import {
   TEMPORARY_INCOME_SPECIAL_DEDUCTION,
 } from '../data/temporaryIncome';
 import type { AgeRange } from '../types/age';
-import type { SeparateNetIncome } from '../types/tax';
+import type { SeparateNetIncome } from '../types/incomeStreams';
 import { NO_SEPARATE_NET_INCOME } from './investmentIncome';
 
 /**

@@ -3,12 +3,12 @@
 
 import { describe, it, expect } from 'vitest';
 
-import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import {
-  DEFAULT_REPORTED_DIVIDENDS_TAXATION,
   EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
   EMPTY_PERSONAL_CIRCUMSTANCES,
-} from '../types/tax';
+} from '../types/deductionsAndCredits';
+import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
+import { DEFAULT_REPORTED_DIVIDENDS_TAXATION } from '../types/incomeStreams';
 import { calculateNetIncomeComponents } from '../utils/incomeBreakdown';
 import { calculateTaxes } from '../utils/taxCalculations';
 

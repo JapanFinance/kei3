@@ -3,8 +3,9 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
-import { DEFAULT_INCOME_YEAR, EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import { DEFAULT_INCOME_YEAR } from '../types/tax';
 import { taxpayerAgeRangeBounds } from '../types/taxpayerAge';
 import { composeNetIncomeComponents } from '../utils/netIncomeComponents';
 import { calculateTaxes } from '../utils/taxCalculations';

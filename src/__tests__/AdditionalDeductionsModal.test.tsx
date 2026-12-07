@@ -4,8 +4,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { AdditionalDeductionsModal } from '../components/TakeHomeCalculator/AdditionalDeductionsModal';
-import type { ForeignTaxCreditInput, ForeignTaxCreditResult } from '../types/tax';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import type { ForeignTaxCreditInput, ForeignTaxCreditResult } from '../types/deductionsAndCredits';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 
 const FOREIGN_TAX_LABEL = 'Foreign Tax Paid with a Tax Return (外国所得税)';
 

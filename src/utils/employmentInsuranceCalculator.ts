@@ -24,7 +24,7 @@
 
 import { getEmploymentInsuranceRate } from '../data/employmentInsurance';
 import type { Rate } from '../data/rate';
-import type { BonusIncomeStream } from '../types/tax';
+import type { BonusIncomeStream } from '../types/incomeStreams';
 
 /**
  * Breakdown of annual employee employment insurance premium components (in yen).

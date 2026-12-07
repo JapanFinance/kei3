@@ -3,6 +3,10 @@
 
 import { describe, it, expect } from 'vitest';
 
+import {
+  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+  EMPTY_PERSONAL_CIRCUMSTANCES,
+} from '../types/deductionsAndCredits';
 import type { Dependent } from '../types/dependents';
 import {
   DEFAULT_PROVIDER,
@@ -11,11 +15,7 @@ import {
   DEPENDENT_COVERAGE_ID,
   LATTER_STAGE_ELDERLY_ID,
 } from '../types/healthInsurance';
-import {
-  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-  EMPTY_PERSONAL_CIRCUMSTANCES,
-  type TakeHomeInputs,
-} from '../types/tax';
+import type { TakeHomeInputs } from '../types/tax';
 import { calculateNetIncomeComponents } from '../utils/incomeBreakdown';
 import {
   calculateTaxes,

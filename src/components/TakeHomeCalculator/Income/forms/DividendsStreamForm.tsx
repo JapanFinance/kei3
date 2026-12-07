@@ -12,7 +12,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useMemo, useState } from 'react';
 
-import type { DividendsIncomeStream } from '../../../../types/tax';
+import type { DividendsIncomeStream } from '../../../../types/incomeStreams';
 import { foreignTaxEntryError, validateIncomeStream } from '../../../../utils/incomeStreams';
 import { SIMPLE_TOOLTIP_ICON } from '../../../ui/constants';
 import SourceLinks from '../../../ui/SourceLinks';

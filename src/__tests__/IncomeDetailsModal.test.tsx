@@ -7,11 +7,9 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { IncomeDetailsModal } from '../components/TakeHomeCalculator/Income/IncomeDetailsModal';
 import { MINIMUM_TAX_REPORTING_NOTE } from '../components/TakeHomeCalculator/Income/IncomeStreamForm';
-import {
-  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-  type IncomeStream,
-  type TakeHomeInputs,
-} from '../types/tax';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
+import type { IncomeStream } from '../types/incomeStreams';
+import type { TakeHomeInputs } from '../types/tax';
 
 describe('IncomeDetailsModal - Business & Real Estate Income', () => {
   it('allows adding business income', async () => {

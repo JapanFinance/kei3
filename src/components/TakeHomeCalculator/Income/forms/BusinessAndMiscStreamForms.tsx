@@ -4,7 +4,10 @@
 import Box from '@mui/material/Box';
 import React, { useState } from 'react';
 
-import type { BusinessIncomeStream, MiscellaneousIncomeStream } from '../../../../types/tax';
+import type {
+  BusinessIncomeStream,
+  MiscellaneousIncomeStream,
+} from '../../../../types/incomeStreams';
 import {
   createStreamId,
   IncomeStreamFormShell,

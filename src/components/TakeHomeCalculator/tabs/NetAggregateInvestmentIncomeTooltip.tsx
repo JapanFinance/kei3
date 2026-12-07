@@ -5,7 +5,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
-import type { AggregateTaxationInvestmentIncome } from '../../../types/tax';
+import type { AggregateTaxationInvestmentIncome } from '../../../types/incomeStreams';
 import { formatJPY } from '../../../utils/formatters';
 import type { Source } from '../../ui/SourceLinks';
 import SourceLinks from '../../ui/SourceLinks';

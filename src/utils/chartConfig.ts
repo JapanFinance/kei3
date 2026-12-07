@@ -3,7 +3,8 @@
 
 import type { ChartData, ChartOptions, Chart, TooltipItem, Scale, Plugin } from 'chart.js';
 
-import type { TakeHomeInputs, ChartRange, IncomeStream } from '../types/tax';
+import type { IncomeStream } from '../types/incomeStreams';
+import type { TakeHomeInputs, ChartRange } from '../types/tax';
 import { detectCaps, type CapStatus } from './capDetection';
 import { formatJPY, formatYenCompact } from './formatters';
 import {

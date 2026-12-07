@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 
 import ResidenceTaxCreditTooltip from '../components/TakeHomeCalculator/tabs/ResidenceTaxCreditTooltip';
-import type { ForeignTaxCreditResult } from '../types/tax';
+import type { ForeignTaxCreditResult } from '../types/deductionsAndCredits';
 import { formatJPY } from '../utils/formatters';
 
 // Render the DetailedTooltip body inline so the content is queryable without hovering.

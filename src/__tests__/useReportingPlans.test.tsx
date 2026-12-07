@@ -8,13 +8,10 @@ import {
   useReportingPlans,
   type UseReportingPlansOptions,
 } from '../components/TakeHomeCalculator/Income/useReportingPlans';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
-import {
-  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-  type IncomeStream,
-  type TakeHomeInputs,
-  type WithholdingAccountIncomeStream,
-} from '../types/tax';
+import type { IncomeStream, WithholdingAccountIncomeStream } from '../types/incomeStreams';
+import type { TakeHomeInputs } from '../types/tax';
 import { countPlans, deriveReportingUnits, samePlan } from '../utils/reportingPlanner';
 
 const account = (

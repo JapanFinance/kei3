@@ -5,7 +5,7 @@ import type {
   DividendsIncomeStream,
   IncomeStream,
   WithholdingAccountIncomeStream,
-} from '../types/tax';
+} from '../types/incomeStreams';
 
 /** 措法37条の11の6⑩: a reported loss that reduced the account's dividend withholding drags the dividends onto the return. */
 export const withholdingAccountDividendsMustBeReported = (

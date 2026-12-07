@@ -1,7 +1,11 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { BusinessIncomeStream, IncomeStream, RealEstateIncomeStream } from '../types/tax';
+import type {
+  BusinessIncomeStream,
+  IncomeStream,
+  RealEstateIncomeStream,
+} from '../types/incomeStreams';
 
 /**
  * Result of allocating real estate disallowances and the shared blue-filer deduction.

@@ -6,10 +6,9 @@ import {
   type DividendsIncomeStream,
   type IncomeStream,
   type ReportedDividendsTaxation,
-  type TakeHomeInputs,
-  type TakeHomeResultsWithFurusatoLimit,
   type WithholdingAccountIncomeStream,
-} from '../types/tax';
+} from '../types/incomeStreams';
+import type { TakeHomeInputs, TakeHomeResultsWithFurusatoLimit } from '../types/tax';
 import { formatJPY } from './formatters';
 import { withRequiredReporting } from './investmentReporting';
 import {

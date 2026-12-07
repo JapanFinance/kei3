@@ -3,13 +3,14 @@
 
 import { describe, it, expect } from 'vitest';
 
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import {
   DEFAULT_PROVIDER,
   NATIONAL_HEALTH_INSURANCE_ID,
   DEPENDENT_COVERAGE_ID,
   LATTER_STAGE_ELDERLY_ID,
 } from '../types/healthInsurance';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS, type TakeHomeInputs } from '../types/tax';
+import type { TakeHomeInputs } from '../types/tax';
 import type { TaxpayerAgeRange } from '../types/taxpayerAge';
 import { getFurusatoOutOfPocketCost } from '../utils/furusatoNozei';
 import { calculateTaxes, incomeTaxPaid, residenceTaxPaid } from '../utils/taxCalculations';

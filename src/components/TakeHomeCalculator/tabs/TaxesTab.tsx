@@ -18,12 +18,9 @@ import React, { useState } from 'react';
 
 import { getNationalBasicDeductionTiers } from '../../../data/nationalBasicDeduction';
 import type { DependentDeductionResults } from '../../../types/dependents';
-import type {
-  NonTaxableResidenceTaxStatus,
-  TakeHomeResults,
-  TakeHomeInputs,
-  WithholdingOnlyInvestmentIncome,
-} from '../../../types/tax';
+import type { WithholdingOnlyInvestmentIncome } from '../../../types/incomeStreams';
+import type { NonTaxableResidenceTaxStatus } from '../../../types/residenceTax';
+import type { TakeHomeResults, TakeHomeInputs } from '../../../types/tax';
 import { formatJPY } from '../../../utils/formatters';
 import { applyDeductionSpillover } from '../../../utils/investmentIncome';
 import {

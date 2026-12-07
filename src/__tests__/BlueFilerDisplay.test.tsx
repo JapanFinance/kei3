@@ -6,9 +6,10 @@ import { describe, it, expect, vi } from 'vitest';
 
 import SocialInsuranceTab from '../components/TakeHomeCalculator/tabs/SocialInsuranceTab';
 import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
-import type { TakeHomeResults, TakeHomeInputs, ResidenceTaxDetails } from '../types/tax';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import type { ResidenceTaxDetails } from '../types/residenceTax';
+import type { TakeHomeResults, TakeHomeInputs } from '../types/tax';
 import { EMPTY_DEPENDENT_DEDUCTIONS, makeNHIBreakdown } from './fixtures/takeHomeResults';
 
 // Mock dependencies

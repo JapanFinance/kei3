@@ -11,7 +11,10 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
-import type { AdditionalDeductionsResult, PersonalDeductionsResult } from '../../../types/tax';
+import type {
+  AdditionalDeductionsResult,
+  PersonalDeductionsResult,
+} from '../../../types/deductionsAndCredits';
 import { formatJPY } from '../../../utils/formatters';
 import { DetailedTooltip } from '../../ui/Tooltips';
 import { ADDITIONAL_DEDUCTION_INFO, getPersonalDeductionInfo } from '../additionalDeductionInfo';

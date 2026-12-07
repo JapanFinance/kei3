@@ -9,6 +9,7 @@ import {
   calculateNetPublicPensionIncome,
 } from '../data/publicPensionDeduction';
 import { assertAgeRangesDoNotCrossBands, ageRangeCoversBand } from '../types/age';
+import { EMPTY_PERSONAL_CIRCUMSTANCES } from '../types/deductionsAndCredits';
 import type { Dependent } from '../types/dependents';
 import {
   DEPENDENT_AGE_BANDS,
@@ -17,7 +18,6 @@ import {
   dependentAgeRangeBounds,
   isDependentSubjectToNationalPension,
 } from '../types/dependents';
-import { EMPTY_PERSONAL_CIRCUMSTANCES } from '../types/tax';
 import {
   STATUTORY_AGE_BANDS,
   TAXPAYER_AGE_RANGES,

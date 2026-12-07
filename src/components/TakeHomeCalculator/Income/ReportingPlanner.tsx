@@ -15,7 +15,8 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { IncomeStream, ReportedDividendsTaxation, TakeHomeInputs } from '../../../types/tax';
+import type { IncomeStream, ReportedDividendsTaxation } from '../../../types/incomeStreams';
+import type { TakeHomeInputs } from '../../../types/tax';
 import { formatJPY, formatNumber } from '../../../utils/formatters';
 import type { PlanFigures } from '../../../utils/reportingPlanner';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';

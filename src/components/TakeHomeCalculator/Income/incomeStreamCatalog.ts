@@ -4,7 +4,7 @@
 import type { ChipProps } from '@mui/material/Chip';
 
 import { COMMUTING_ALLOWANCE_NONTAXABLE_MONTHLY_CAP } from '../../../constants/taxThresholds';
-import type { IncomeStream, IncomeStreamType } from '../../../types/tax';
+import type { IncomeStream, IncomeStreamType } from '../../../types/incomeStreams';
 import { formatJPY } from '../../../utils/formatters';
 
 /**

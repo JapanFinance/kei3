@@ -1,7 +1,10 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { ForeignTaxCreditAmounts, StatutoryForeignTaxCreditResult } from '../types/tax';
+import type {
+  ForeignTaxCreditAmounts,
+  StatutoryForeignTaxCreditResult,
+} from '../types/deductionsAndCredits';
 
 /**
  * The 道府県民税 limit as a percentage of the 所得税 limit (地方税法施行令7条の19③). A resident of

@@ -3,7 +3,7 @@
 
 import { describe, it, expect } from 'vitest';
 
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import {
   calculateAdditionalDeductions,
   calculateMedicalExpenseDeduction,

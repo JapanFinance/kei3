@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography';
 import React from 'react';
 
 import { getEmploymentInsuranceRate } from '../../../data/employmentInsurance';
-import type { BonusIncomeStream } from '../../../types/tax';
+import type { BonusIncomeStream } from '../../../types/incomeStreams';
 import { calculateMonthlyEmploymentInsurancePremium } from '../../../utils/employmentInsuranceCalculator';
 import { formatJPY, formatMonthShort } from '../../../utils/formatters';
 import { DetailedTooltip } from '../../ui/Tooltips';

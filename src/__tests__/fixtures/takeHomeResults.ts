@@ -4,16 +4,16 @@
 import { Rate } from '../../data/rate';
 import type { DependentDeductionResults } from '../../types/dependents';
 import {
+  ZERO_FURUSATO_CALCULATION_BREAKDOWN,
+  type FurusatoNozeiDetails,
+} from '../../types/furusatoNozei';
+import {
   DEFAULT_PROVIDER,
   type LatterStageElderlyBreakdown,
   type NationalHealthInsuranceBreakdown,
 } from '../../types/healthInsurance';
-import {
-  ZERO_FURUSATO_CALCULATION_BREAKDOWN,
-  type FurusatoNozeiDetails,
-  type ResidenceTaxDetails,
-  type TakeHomeResultsWithFurusato,
-} from '../../types/tax';
+import type { ResidenceTaxDetails } from '../../types/residenceTax';
+import type { TakeHomeResultsWithFurusato } from '../../types/tax';
 import { calculateFurusatoTemporaryIncome } from '../../utils/furusatoNozei';
 
 export const EMPTY_DEPENDENT_DEDUCTIONS: DependentDeductionResults = {

@@ -10,7 +10,7 @@ import {
   FURUSATO_OUT_OF_POCKET_COST,
 } from '../../../data/furusatoNozei';
 import { Rate } from '../../../data/rate';
-import type { FurusatoNozeiDetails } from '../../../types/tax';
+import type { FurusatoNozeiDetails } from '../../../types/furusatoNozei';
 import { formatJPY } from '../../../utils/formatters';
 import ReferenceTable from '../../ui/ReferenceTable';
 import SourceLinks, { type Source } from '../../ui/SourceLinks';

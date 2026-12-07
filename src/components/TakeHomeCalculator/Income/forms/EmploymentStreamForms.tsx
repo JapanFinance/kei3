@@ -21,7 +21,7 @@ import type {
   CommutingAllowanceIncomeStream,
   SalaryIncomeStream,
   StockCompensationIncomeStream,
-} from '../../../../types/tax';
+} from '../../../../types/incomeStreams';
 import { formatJPY, formatMonthLong } from '../../../../utils/formatters';
 import {
   getFrequencyAnnualMultiplier,

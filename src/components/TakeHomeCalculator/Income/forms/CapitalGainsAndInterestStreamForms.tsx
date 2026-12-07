@@ -13,7 +13,10 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 
-import type { CapitalGainsIncomeStream, InterestIncomeStream } from '../../../../types/tax';
+import type {
+  CapitalGainsIncomeStream,
+  InterestIncomeStream,
+} from '../../../../types/incomeStreams';
 import { foreignTaxEntryError, validateIncomeStream } from '../../../../utils/incomeStreams';
 import { SIMPLE_TOOLTIP_ICON } from '../../../ui/constants';
 import SourceLinks from '../../../ui/SourceLinks';

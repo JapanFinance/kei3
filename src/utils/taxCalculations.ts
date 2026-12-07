@@ -8,6 +8,16 @@ import {
   RECONSTRUCTION_SURTAX_RATE,
 } from '../data/nationalIncomeTaxBrackets';
 import { summarizeTemporaryIncome } from '../data/temporaryIncome';
+import type {
+  ForeignTaxCreditResult,
+  HighIncomeMinimumTaxResult,
+  HomeLoanTaxCreditResult,
+} from '../types/deductionsAndCredits';
+import {
+  type FurusatoNozeiDetails,
+  type FurusatoNozeiPlan,
+  ZERO_FURUSATO_NOZEI_DETAILS,
+} from '../types/furusatoNozei';
 import {
   CUSTOM_PROVIDER_ID,
   DEPENDENT_COVERAGE_ID,
@@ -20,21 +30,19 @@ import {
 } from '../types/healthInsurance';
 import {
   DEFAULT_REPORTED_DIVIDENDS_TAXATION,
-  type FamilyNationalPensionItem,
-  type ForeignTaxCreditResult,
-  type FurusatoNozeiDetails,
-  type FurusatoNozeiPlan,
-  type HighIncomeMinimumTaxResult,
-  type HomeLoanTaxCreditResult,
+  type SeparateNetIncome,
+} from '../types/incomeStreams';
+import {
   NO_RESIDENCE_TAX_CREDITS,
   type ResidenceTaxCredits,
   type ResidenceTaxDetails,
-  type SeparateNetIncome,
-  type TakeHomeInputs,
-  type TakeHomeResults,
-  type TakeHomeResultsWithFurusato,
-  type TakeHomeResultsWithFurusatoLimit,
-  ZERO_FURUSATO_NOZEI_DETAILS,
+} from '../types/residenceTax';
+import type {
+  FamilyNationalPensionItem,
+  TakeHomeInputs,
+  TakeHomeResults,
+  TakeHomeResultsWithFurusato,
+  TakeHomeResultsWithFurusatoLimit,
 } from '../types/tax';
 import {
   isLongTermCareCategory1Insured,

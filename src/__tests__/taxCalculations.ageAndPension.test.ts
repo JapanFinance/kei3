@@ -4,12 +4,12 @@
 import { describe, it, expect } from 'vitest';
 
 import { getNationalPensionAnnualTotal } from '../data/nationalPensionContribution';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import {
   DEFAULT_PROVIDER,
   NATIONAL_HEALTH_INSURANCE_ID,
   LATTER_STAGE_ELDERLY_ID,
 } from '../types/healthInsurance';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
 import type { TaxpayerAgeRange } from '../types/taxpayerAge';
 import { calculateTaxes } from '../utils/taxCalculations';
 import { makeSpouse } from './fixtures/dependents';

@@ -12,8 +12,8 @@ import type {
   ForeignTaxCreditResult,
   HighIncomeMinimumTaxResult,
   HomeLoanTaxCreditResult,
-  TakeHomeResultsWithFurusato,
-} from '../types/tax';
+} from '../types/deductionsAndCredits';
+import type { TakeHomeResultsWithFurusato } from '../types/tax';
 import {
   makeFurusatoNozeiDetails,
   makeResidenceTaxDetails,

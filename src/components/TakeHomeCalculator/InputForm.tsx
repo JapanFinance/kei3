@@ -33,19 +33,7 @@ import {
   regionOptionsFor,
   type FormAction,
 } from '../../state/takeHomeFormReducer';
-import {
-  DEFAULT_PROVIDER_REGION,
-  CUSTOM_PROVIDER_ID,
-  NATIONAL_HEALTH_INSURANCE_ID,
-  isDependentCoverageEligible,
-  getDependentIncomeThreshold,
-  type LongTermCareCategory1Estimate,
-} from '../../types/healthInsurance';
 import type {
-  TakeHomeFormState,
-  TakeHomeResults,
-  IncomeMode,
-  IncomeStream,
   ForeignTaxCreditInput,
   ForeignTaxCreditResult,
   HomeLoanTaxCreditInput,
@@ -56,8 +44,21 @@ import type {
   AdditionalDeductionsResult,
   PersonalCircumstancesInput,
   PersonalDeductionsResult,
+} from '../../types/deductionsAndCredits';
+import {
+  DEFAULT_PROVIDER_REGION,
+  CUSTOM_PROVIDER_ID,
+  NATIONAL_HEALTH_INSURANCE_ID,
+  isDependentCoverageEligible,
+  getDependentIncomeThreshold,
+  type LongTermCareCategory1Estimate,
+} from '../../types/healthInsurance';
+import type {
+  IncomeMode,
+  IncomeStream,
   ReportedDividendsTaxation,
-} from '../../types/tax';
+} from '../../types/incomeStreams';
+import type { TakeHomeFormState, TakeHomeResults } from '../../types/tax';
 import {
   TAXPAYER_AGE_RANGES,
   TAXPAYER_AGE_RANGE_LABELS,

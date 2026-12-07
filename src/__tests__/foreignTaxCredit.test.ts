@@ -8,7 +8,7 @@ import type {
   InterestIncomeStream,
   PublicPensionIncomeStream,
   WithholdingAccountIncomeStream,
-} from '../types/tax';
+} from '../types/incomeStreams';
 import { calculateForeignTaxCredit } from '../utils/foreignTaxCredit';
 import { foreignTaxEntryError } from '../utils/incomeStreams';
 

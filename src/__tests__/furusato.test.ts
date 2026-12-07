@@ -4,9 +4,10 @@
 import { describe, it, expect } from 'vitest';
 
 import { percentTo } from '../data/rate';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
+import type { FurusatoNozeiDetails } from '../types/furusatoNozei';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
-import type { FurusatoNozeiDetails, TakeHomeInputs } from '../types/tax';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import type { TakeHomeInputs } from '../types/tax';
 import {
   calculateFurusatoAdjustedTaxableIncome,
   calculateFurusatoOneStopResidenceCreditFromBreakdown,

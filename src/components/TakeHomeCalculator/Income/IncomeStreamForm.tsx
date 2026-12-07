@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import type { IncomeStream, IncomeStreamType } from '../../../types/tax';
+import type { IncomeStream, IncomeStreamType } from '../../../types/incomeStreams';
 import { BusinessStreamForm, MiscellaneousStreamForm } from './forms/BusinessAndMiscStreamForms';
 import {
   CapitalGainsStreamForm,

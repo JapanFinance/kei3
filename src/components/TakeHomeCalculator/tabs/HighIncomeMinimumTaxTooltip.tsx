@@ -5,7 +5,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 
-import type { HighIncomeMinimumTaxResult } from '../../../types/tax';
+import type { HighIncomeMinimumTaxResult } from '../../../types/deductionsAndCredits';
 import { formatJPY } from '../../../utils/formatters';
 import SourceLinks from '../../ui/SourceLinks';
 import { DetailedTooltip } from '../../ui/Tooltips';

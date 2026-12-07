@@ -12,12 +12,10 @@ import {
   type ReportingRow,
   type UseReportingPlansResult,
 } from '../components/TakeHomeCalculator/Income/useReportingPlans';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER } from '../types/healthInsurance';
-import {
-  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
-  type IncomeStream,
-  type TakeHomeInputs,
-} from '../types/tax';
+import type { IncomeStream } from '../types/incomeStreams';
+import type { TakeHomeInputs } from '../types/tax';
 import type { EvaluatedPlan, PlanFigures } from '../utils/reportingPlanner';
 
 vi.mock('../components/TakeHomeCalculator/Income/useReportingPlans', async importOriginal => ({

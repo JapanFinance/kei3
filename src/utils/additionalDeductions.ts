@@ -16,14 +16,14 @@ import {
   calculateEarthquakeInsuranceDeduction,
   calculateLifeInsuranceDeduction,
 } from '../data/insuranceDeductions';
-import type { Dependent } from '../types/dependents';
 import type {
   AdditionalDeductionItem,
   AdditionalDeductionsResult,
   EarthquakeInsuranceInput,
   LifeInsuranceInput,
   MedicalExpensesInput,
-} from '../types/tax';
+} from '../types/deductionsAndCredits';
+import type { Dependent } from '../types/dependents';
 import { hasDependentRelativeUnder23 } from './dependentDeductions';
 
 /** Medical expense deduction floor: the lower of ¥100,000 and 5% of total net income. */

@@ -9,9 +9,10 @@ import { vi } from 'vitest';
 
 import { TakeHomeInputForm } from '../components/TakeHomeCalculator/InputForm';
 import { takeHomeFormReducer } from '../state/takeHomeFormReducer';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER, DEFAULT_PROVIDER_REGION } from '../types/healthInsurance';
-import type { TakeHomeFormState, IncomeStream } from '../types/tax';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import type { IncomeStream } from '../types/incomeStreams';
+import type { TakeHomeFormState } from '../types/tax';
 
 // Mock child components to keep the test focused on InputForm logic
 vi.mock('../components/TakeHomeCalculator/Dependents/DependentsModal', () => ({

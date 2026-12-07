@@ -3,17 +3,17 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { DEFAULT_PROVIDER, NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import {
   DEFAULT_REPORTED_DIVIDENDS_TAXATION,
-  EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
   type CapitalGainsIncomeStream,
   type DividendsIncomeStream,
   type IncomeStream,
   type InterestIncomeStream,
-  type TakeHomeInputs,
   type WithholdingAccountIncomeStream,
-} from '../types/tax';
+} from '../types/incomeStreams';
+import type { TakeHomeInputs } from '../types/tax';
 import {
   allReportedPlan,
   countPlans,

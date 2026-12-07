@@ -22,11 +22,8 @@ import {
   FURUSATO_OUT_OF_POCKET_COST,
   ONE_STOP_MAX_MUNICIPALITIES,
 } from '../../../data/furusatoNozei';
-import type {
-  FurusatoNozeiDetails,
-  FurusatoNozeiPlan,
-  TakeHomeResultsWithFurusato,
-} from '../../../types/tax';
+import type { FurusatoNozeiDetails, FurusatoNozeiPlan } from '../../../types/furusatoNozei';
+import type { TakeHomeResultsWithFurusato } from '../../../types/tax';
 import { formatJPY } from '../../../utils/formatters';
 import {
   calculateFurusatoTemporaryIncome,

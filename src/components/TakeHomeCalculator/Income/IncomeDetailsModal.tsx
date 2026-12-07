@@ -33,11 +33,10 @@ import {
   type IncomeStream,
   type IncomeStreamType,
   type ReportedDividendsTaxation,
-  type TakeHomeInputs,
-  type TakeHomeResults,
   type TemporaryIncomeStream,
   type WithholdingOnlyInvestmentIncome,
-} from '../../../types/tax';
+} from '../../../types/incomeStreams';
+import type { TakeHomeInputs, TakeHomeResults } from '../../../types/tax';
 import { formatJPY, formatMonthLong } from '../../../utils/formatters';
 import {
   annualIncomeStreamAmount,

@@ -6,7 +6,10 @@ import {
   getSingleParentChildIncomeLimit,
   WIDOW_SINGLE_PARENT_INCOME_LIMIT,
 } from '../../data/personalDeductions';
-import type { AdditionalDeductionItem, PersonalDeductionItem } from '../../types/tax';
+import type {
+  AdditionalDeductionItem,
+  PersonalDeductionItem,
+} from '../../types/deductionsAndCredits';
 import { formatJPY } from '../../utils/formatters';
 
 /**

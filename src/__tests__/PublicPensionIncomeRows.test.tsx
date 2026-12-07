@@ -6,9 +6,10 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 
 import SocialInsuranceTab from '../components/TakeHomeCalculator/tabs/SocialInsuranceTab';
 import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
-import type { IncomeStream, TakeHomeInputs, TakeHomeResults } from '../types/tax';
-import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import type { IncomeStream } from '../types/incomeStreams';
+import type { TakeHomeInputs, TakeHomeResults } from '../types/tax';
 import { makeTakeHomeResults } from './fixtures/takeHomeResults';
 
 vi.mock('../components/ui/Tooltips', async () => {

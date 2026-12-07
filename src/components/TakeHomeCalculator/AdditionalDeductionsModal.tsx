@@ -35,8 +35,6 @@ import {
   getSingleParentChildIncomeLimit,
   WIDOW_SINGLE_PARENT_INCOME_LIMIT,
 } from '../../data/personalDeductions';
-import type { Dependent } from '../../types/dependents';
-import { DISABILITY_LEVELS } from '../../types/dependents';
 import type {
   ForeignTaxCreditInput,
   ForeignTaxCreditResult,
@@ -49,7 +47,9 @@ import type {
   PersonalCircumstancesInput,
   PersonalDeductionsResult,
   WidowOrSingleParentStatus,
-} from '../../types/tax';
+} from '../../types/deductionsAndCredits';
+import type { Dependent } from '../../types/dependents';
+import { DISABILITY_LEVELS } from '../../types/dependents';
 import { getDependentEligibilityMax } from '../../utils/dependentDeductions';
 import { formatJPY } from '../../utils/formatters';
 import {
