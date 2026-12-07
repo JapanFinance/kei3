@@ -35,7 +35,7 @@ describe('Adjustment Credit - Spouse Deduction (配偶者控除)', () => {
     it('taxpayer income ≤ 900万円 → 5万円 statutory difference', () => {
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([spouse], 2026);
+      const dependents = calculateDependentDeductions([spouse], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -63,7 +63,7 @@ describe('Adjustment Credit - Spouse Deduction (配偶者控除)', () => {
     it('taxpayer income 900-950万円 → 4万円 statutory difference', () => {
       const taxpayerIncome = 9_200_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([spouse], 2026);
+      const dependents = calculateDependentDeductions([spouse], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -80,7 +80,7 @@ describe('Adjustment Credit - Spouse Deduction (配偶者控除)', () => {
     it('taxpayer income 950-1000万円 → 2万円 statutory difference', () => {
       const taxpayerIncome = 9_700_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([spouse], 2026);
+      const dependents = calculateDependentDeductions([spouse], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -97,7 +97,7 @@ describe('Adjustment Credit - Spouse Deduction (配偶者控除)', () => {
     it('taxpayer income > 1000万円 → 0 statutory difference (no spouse deduction)', () => {
       const taxpayerIncome = 11_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([spouse], 2026);
+      const dependents = calculateDependentDeductions([spouse], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -127,7 +127,7 @@ describe('Adjustment Credit - Spouse Deduction (配偶者控除)', () => {
     it('taxpayer income ≤ 900万円 → 10万円 statutory difference', () => {
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([elderlySpouse], 2026);
+      const dependents = calculateDependentDeductions([elderlySpouse], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -144,7 +144,7 @@ describe('Adjustment Credit - Spouse Deduction (配偶者控除)', () => {
     it('taxpayer income 900-950万円 → 6万円 statutory difference', () => {
       const taxpayerIncome = 9_200_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([elderlySpouse], 2026);
+      const dependents = calculateDependentDeductions([elderlySpouse], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -161,7 +161,7 @@ describe('Adjustment Credit - Spouse Deduction (配偶者控除)', () => {
     it('taxpayer income 950-1000万円 → 3万円 statutory difference', () => {
       const taxpayerIncome = 9_700_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([elderlySpouse], 2026);
+      const dependents = calculateDependentDeductions([elderlySpouse], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -193,7 +193,7 @@ describe('Adjustment Credit - Spouse Special Deduction (配偶者特別控除)',
     it('statutory difference is 0 (mutually exclusive income ranges)', () => {
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([spouse], 2026);
+      const dependents = calculateDependentDeductions([spouse], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -234,7 +234,7 @@ describe('Adjustment Credit - Spouse Special Deduction (配偶者特別控除)',
 
         const taxpayerIncome = 8_000_000;
         const socialInsurance = 1_000_000;
-        const dependents = calculateDependentDeductions([spouse], 2026);
+        const dependents = calculateDependentDeductions([spouse], 2026, taxpayerIncome);
 
         const result = calculateResidenceTax(
           taxpayerIncome,
@@ -263,7 +263,7 @@ describe('Adjustment Credit - Dependent Deductions (扶養控除)', () => {
 
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([dependent], 2026);
+      const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -287,7 +287,7 @@ describe('Adjustment Credit - Dependent Deductions (扶養控除)', () => {
 
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([dependent], 2026);
+      const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -313,7 +313,7 @@ describe('Adjustment Credit - Dependent Deductions (扶養控除)', () => {
 
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([dependent], 2026);
+      const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -339,7 +339,7 @@ describe('Adjustment Credit - Dependent Deductions (扶養控除)', () => {
 
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([dependent], 2026);
+      const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -363,7 +363,7 @@ describe('Adjustment Credit - Dependent Deductions (扶養控除)', () => {
 
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([dependent], 2026);
+      const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -391,7 +391,7 @@ describe('Adjustment Credit - Dependent Deductions (扶養控除)', () => {
 
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([dependent], 2026);
+      const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
       // Sanity check: the deduction actually granted is the plain elderly amount (48万/38万).
       expect(dependents.breakdown).toHaveLength(1);
@@ -428,8 +428,8 @@ describe('Adjustment Credit - Dependent Deductions (扶養控除)', () => {
     const socialInsurance = 400_000;
 
     it('cohabiting elderly parent is 同居老親等; cohabiting elderly "other" is not', () => {
-      const parent = calculateDependentDeductions([makeElderly('parent')], 2025);
-      const other = calculateDependentDeductions([makeElderly('other')], 2025);
+      const parent = calculateDependentDeductions([makeElderly('parent')], 2025, taxpayerIncome);
+      const other = calculateDependentDeductions([makeElderly('other')], 2025, taxpayerIncome);
 
       // The breakdown type reflects the 同居老親等 determination made where the amount is chosen.
       expect(parent.breakdown[0]!.deductionType).toBe(DEDUCTION_TYPES.ELDERLY_COHABITING_DEPENDENT);
@@ -444,14 +444,14 @@ describe('Adjustment Credit - Dependent Deductions (扶養控除)', () => {
       const parentResult = calculateResidenceTax(
         taxpayerIncome,
         socialInsurance,
-        calculateDependentDeductions([makeElderly('parent')], 2025),
+        calculateDependentDeductions([makeElderly('parent')], 2025, taxpayerIncome),
         2025,
         'age20to39',
       );
       const otherResult = calculateResidenceTax(
         taxpayerIncome,
         socialInsurance,
-        calculateDependentDeductions([makeElderly('other')], 2025),
+        calculateDependentDeductions([makeElderly('other')], 2025, taxpayerIncome),
         2025,
         'age20to39',
       );
@@ -492,7 +492,7 @@ describe('Adjustment Credit - Disability Deductions (障害者控除)', () => {
 
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([dependent], 2026);
+      const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -519,7 +519,7 @@ describe('Adjustment Credit - Disability Deductions (障害者控除)', () => {
 
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([dependent], 2026);
+      const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -544,7 +544,7 @@ describe('Adjustment Credit - Disability Deductions (障害者控除)', () => {
 
       const taxpayerIncome = 8_000_000;
       const socialInsurance = 1_000_000;
-      const dependents = calculateDependentDeductions([dependent], 2026);
+      const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
       const result = calculateResidenceTax(
         taxpayerIncome,
@@ -590,7 +590,7 @@ describe('Adjustment Credit - Combined Scenarios', () => {
 
     const taxpayerIncome = 8_000_000;
     const socialInsurance = 1_000_000;
-    const dependents = calculateDependentDeductions([spouse, child1, child2], 2026);
+    const dependents = calculateDependentDeductions([spouse, child1, child2], 2026, taxpayerIncome);
 
     const result = calculateResidenceTax(
       taxpayerIncome,
@@ -632,7 +632,7 @@ describe('Adjustment Credit - Combined Scenarios', () => {
 
     const taxpayerIncome = 8_000_000;
     const socialInsurance = 1_000_000;
-    const dependents = calculateDependentDeductions([spouse, parent], 2026);
+    const dependents = calculateDependentDeductions([spouse, parent], 2026, taxpayerIncome);
 
     const result = calculateResidenceTax(
       taxpayerIncome,
@@ -673,7 +673,7 @@ describe('Adjustment Credit - Combined Scenarios', () => {
     // Test with taxpayer income in 950-1000万円 bracket
     const taxpayerIncome = 9_700_000;
     const socialInsurance = 1_000_000;
-    const dependents = calculateDependentDeductions([spouse, child], 2026);
+    const dependents = calculateDependentDeductions([spouse, child], 2026, taxpayerIncome);
 
     const result = calculateResidenceTax(
       taxpayerIncome,
@@ -715,7 +715,7 @@ describe('Adjustment Credit - Combined Scenarios', () => {
 
     const taxpayerIncome = 8_000_000;
     const socialInsurance = 1_000_000;
-    const dependentResults = calculateDependentDeductions(dependents, 2026);
+    const dependentResults = calculateDependentDeductions(dependents, 2026, taxpayerIncome);
 
     const result = calculateResidenceTax(
       taxpayerIncome,
@@ -773,7 +773,7 @@ describe('Specific Relative Special Deduction (特定親族特別控除)', () =>
 
     const taxpayerIncome = 8_000_000;
     const socialInsurance = 1_000_000;
-    const dependents = calculateDependentDeductions([dependent], 2026);
+    const dependents = calculateDependentDeductions([dependent], 2026, taxpayerIncome);
 
     expect(dependents.breakdown).toHaveLength(1);
     expect(dependents.breakdown[0]!.deductionType).toBe(DEDUCTION_TYPES.SPECIFIC_RELATIVE_SPECIAL);

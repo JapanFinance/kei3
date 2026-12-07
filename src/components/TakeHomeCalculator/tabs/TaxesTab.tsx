@@ -24,7 +24,6 @@ import type {
   TakeHomeInputs,
   WithholdingOnlyInvestmentIncome,
 } from '../../../types/tax';
-import { countDependentsWithinEligibilityIncome } from '../../../utils/dependentDeductions';
 import { formatJPY } from '../../../utils/formatters';
 import { applyDeductionSpillover } from '../../../utils/investmentIncome';
 import {
@@ -328,7 +327,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
         totalSocialInsurance +
           results.dcPlanContributions +
           (results.nationalIncomeTaxBasicDeduction ?? 0) +
-          (results.dependentDeductions?.nationalTax.total ?? 0) +
+          results.dependentDeductions.nationalTax.total +
           results.additionalDeductions.national +
           (results.personalDeductions?.national ?? 0),
       )
@@ -519,7 +518,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
           type="detail"
         />
 
-        {results.dependentDeductions && results.dependentDeductions.nationalTax.total > 0 && (
+        {results.dependentDeductions.nationalTax.total > 0 && (
           <ResultRow
             label={
               <span>
@@ -1013,7 +1012,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
               type="detail"
             />
 
-            {results.dependentDeductions && results.dependentDeductions.residenceTax.total > 0 && (
+            {results.dependentDeductions.residenceTax.total > 0 && (
               <ResultRow
                 label={
                   <span>
@@ -1416,13 +1415,10 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
                 limit={
                   results.residenceTax.nonTaxableLimit ??
                   getResidenceTaxExemptionLimits(
-                    countDependentsWithinEligibilityIncome(inputs.dependents, inputs.incomeYear),
+                    results.dependentDeductions.qualifiedDependentsCount,
                   ).perCapitaLimit
                 }
-                qualifiedDependentsCount={countDependentsWithinEligibilityIncome(
-                  inputs.dependents,
-                  inputs.incomeYear,
-                )}
+                qualifiedDependentsCount={results.dependentDeductions.qualifiedDependentsCount}
               />
             ) : results.residenceTax.nonTaxableStatus ? (
               <SimpleTooltip>

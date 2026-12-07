@@ -583,6 +583,20 @@ export interface DependentDeductionResults {
     total: number;
   };
 
+  /**
+   * Number of claimed dependents (spouse included, under-16 included) whose 合計所得金額 is
+   * within the year's eligibility threshold (扶養親族等の数, 国民年金法施行令第6条の7 /
+   * 地方税法施行令第47条の3第1号).
+   */
+  qualifiedDependentsCount: number;
+
+  /**
+   * Sum of statutory personal deduction differences (人的控除額の差, 地方税法第314条の6)
+   * contributed by all claimed dependent deductions (excluding the taxpayer's own basic and
+   * personal deductions).
+   */
+  statutoryDifference: number;
+
   // Breakdown by dependent
   breakdown: DependentDeductionBreakdown[];
 }

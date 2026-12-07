@@ -25,11 +25,7 @@ import {
   SPOUSE_AGE_RANGES,
 } from '../../../types/dependents';
 import type { HealthInsuranceProviderId } from '../../../types/healthInsurance';
-import {
-  calculateDependentNetIncomeComponents,
-  calculateDependentNetPublicPensionIncome,
-  calculateDependentTotalNetIncome,
-} from '../../../utils/dependentDeductions';
+import { calculateDependentNetIncomeComponents } from '../../../utils/dependentDeductions';
 import { formatJPY } from '../../../utils/formatters';
 import { getAutoHealthInsuranceLabel } from '../../../utils/nhiHousehold';
 import { getEffectiveFamilyNationalPensionAmount } from '../../../utils/pensionCalculator';
@@ -102,14 +98,21 @@ export default function SpouseSection({
     onChange({ ...spouse, ...updates });
   };
 
-  const { netEmploymentIncome, incomeAdjustmentDeduction, pensionIncomeAdjustmentDeduction } =
-    spouse
-      ? calculateDependentNetIncomeComponents(spouse, incomeYear)
-      : {
-          netEmploymentIncome: 0,
-          incomeAdjustmentDeduction: 0,
-          pensionIncomeAdjustmentDeduction: 0,
-        };
+  const {
+    netEmploymentIncome,
+    netPublicPensionIncome,
+    incomeAdjustmentDeduction,
+    pensionIncomeAdjustmentDeduction,
+    totalNetIncome,
+  } = spouse
+    ? calculateDependentNetIncomeComponents(spouse, incomeYear)
+    : {
+        netEmploymentIncome: 0,
+        netPublicPensionIncome: 0,
+        incomeAdjustmentDeduction: 0,
+        pensionIncomeAdjustmentDeduction: 0,
+        totalNetIncome: 0,
+      };
   const incomeAdjustmentNote = describeIncomeAdjustmentDeduction(
     incomeAdjustmentDeduction,
     pensionIncomeAdjustmentDeduction,
@@ -406,9 +409,7 @@ export default function SpouseSection({
                           </TableCell>
                           <TableCell align="right">
                             <Typography variant="body2" sx={{ fontSize: 'inherit' }}>
-                              {formatJPY(
-                                calculateDependentNetPublicPensionIncome(spouse, incomeYear),
-                              )}
+                              {formatJPY(netPublicPensionIncome)}
                             </Typography>
                           </TableCell>
                         </TableRow>
@@ -461,7 +462,7 @@ export default function SpouseSection({
                               variant="body2"
                               sx={{ fontWeight: 'bold', fontSize: 'inherit' }}
                             >
-                              {formatJPY(calculateDependentTotalNetIncome(spouse, incomeYear))}
+                              {formatJPY(totalNetIncome)}
                             </Typography>
                           </TableCell>
                         </TableRow>

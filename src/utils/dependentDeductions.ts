@@ -18,12 +18,24 @@
 
 import { getDependentEligibilityMax } from '../data/dependentDeductionThresholds';
 import { calculateIncomeAdjustmentDeductionAmount } from '../data/netEmploymentIncome';
+import {
+  DEPENDENT_DEDUCTION_AMOUNTS,
+  DISABILITY_DEDUCTION_AMOUNTS,
+  SPECIFIC_RELATIVE_DEDUCTION_MAX_INCOME,
+  SPECIFIC_RELATIVE_DEDUCTION_TIERS,
+  SPOUSE_DEDUCTION_TAXPAYER_INCOME_TIERS,
+  SPOUSE_SPECIAL_DEDUCTION_MAX_INCOME,
+  SPOUSE_SPECIAL_DEDUCTION_TABLE,
+  type PersonalDeductionAmounts,
+  type SpouseSpecialDeductionBracket,
+} from '../data/personalDeductions';
 import type {
   Dependent,
   DisabilityLevel,
   DependentDeductionResults,
   DeductionAmount,
   DeductionType,
+  SpouseAgeRange,
 } from '../types/dependents';
 import {
   DEDUCTION_TYPES,
@@ -36,6 +48,12 @@ import { composeNetIncomeComponents, type NetIncomeComponents } from './netIncom
 
 export { getDependentEligibilityMax };
 
+const ZERO_PERSONAL_DEDUCTION_AMOUNTS: PersonalDeductionAmounts = {
+  national: 0,
+  residence: 0,
+  statutoryDifference: 0,
+};
+
 /**
  * Whether a dependent is claimed for tax deductions (扶養控除 / 配偶者控除 / 障害者控除 等).
  * When false, the person is not claimed as a tax dependent by the taxpayer (e.g. child claimed
@@ -44,16 +62,6 @@ export { getDependentEligibilityMax };
 export function isClaimedTaxDependent(dependent: Dependent): boolean {
   return dependent.isClaimedAsDependent;
 }
-
-/** Maximum total net income (合計所得金額) for spouse special deduction eligibility (配偶者特別控除).
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1195.htm
- */
-const SPOUSE_SPECIAL_DEDUCTION_MAX_INCOME = 1_330_000;
-
-/** Maximum total net income (合計所得金額) for specific relative special deduction (特定親族特別控除).
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1177.htm
- */
-const SPECIFIC_RELATIVE_DEDUCTION_MAX_INCOME = 1_230_000;
 
 /** The subset of a {@link Dependent} needed to derive its income measures. */
 type DependentIncomeProfile = Pick<Dependent, 'income' | 'ageRange' | 'disability'>;
@@ -74,18 +82,6 @@ function calculateDependentIncomeAdjustmentDeduction(dependent: DependentIncomeP
   return dependent.disability === 'special'
     ? calculateIncomeAdjustmentDeductionAmount(dependent.income.grossEmploymentIncome)
     : 0;
-}
-
-/**
- * Calculate net public pension income (公的年金等に係る雑所得) for a dependent, as
- * {@link calculateDependentNetIncomeComponents} composes it — the 公的年金等控除 is decided there
- * from the dependent's age and their total net income other than public pension income.
- */
-export function calculateDependentNetPublicPensionIncome(
-  dependent: DependentIncomeProfile,
-  year: number,
-): number {
-  return calculateDependentNetIncomeComponents(dependent, year).netPublicPensionIncome;
 }
 
 /**
@@ -111,8 +107,8 @@ export function calculateDependentNetIncomeComponents(
 }
 
 /**
- * Calculate total net income (合計所得金額) for a dependent
- * This is used to determine eligibility for various dependent deductions
+ * Calculate total net income (合計所得金額) for a dependent.
+ * This is used to determine eligibility for various dependent deductions.
  *
  * @param dependent The dependent's income breakdown and age range (the age range selects
  *                  the public pension deduction table)
@@ -141,10 +137,16 @@ export function countDependentsWithinEligibilityIncome(
   year: number,
 ): number {
   const eligibilityMax = getDependentEligibilityMax(year);
-  return dependents
-    .filter(isClaimedTaxDependent)
-    .filter(dependent => calculateDependentTotalNetIncome(dependent, year) <= eligibilityMax)
-    .length;
+  let count = 0;
+  for (const dependent of dependents) {
+    if (
+      isClaimedTaxDependent(dependent) &&
+      calculateDependentTotalNetIncome(dependent, year) <= eligibilityMax
+    ) {
+      count++;
+    }
+  }
+  return count;
 }
 
 /**
@@ -170,21 +172,21 @@ export function hasIncomeAdjustmentDeductionDependent(
   year: number,
 ): boolean {
   const eligibilityMax = getDependentEligibilityMax(year);
-  return dependents.filter(isClaimedTaxDependent).some(dependent => {
-    // 扶養親族 / 同一生計配偶者 status requires 合計所得金額 within the threshold.
-    if (calculateDependentTotalNetIncome(dependent, year) > eligibilityMax) {
+  return dependents.some(dependent => {
+    if (!isClaimedTaxDependent(dependent)) {
       return false;
     }
     const isSpecialDisability = dependent.disability === 'special'; // ハ
-    if (dependent.relationship === 'spouse') {
-      return isSpecialDisability;
+    const qualifiesByCategory =
+      dependent.relationship === 'spouse'
+        ? isSpecialDisability
+        : dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.dependentUnder23) ||
+          isSpecialDisability;
+    if (!qualifiesByCategory) {
+      return false;
     }
-    // ロ
-    const isUnder23 = dependentAgeCoversBand(
-      dependent.ageRange,
-      DEPENDENT_AGE_BANDS.dependentUnder23,
-    );
-    return isUnder23 || isSpecialDisability;
+    // 扶養親族 / 同一生計配偶者 status requires 合計所得金額 within the threshold.
+    return calculateDependentTotalNetIncome(dependent, year) <= eligibilityMax;
   });
 }
 
@@ -196,232 +198,39 @@ export function hasIncomeAdjustmentDeductionDependent(
  */
 export function hasDependentRelativeUnder23(dependents: Dependent[], year: number): boolean {
   const eligibilityMax = getDependentEligibilityMax(year);
-  return dependents.filter(isClaimedTaxDependent).some(dependent => {
-    if (dependent.relationship === 'spouse') return false; // a spouse is never a 扶養親族
-    if (calculateDependentTotalNetIncome(dependent, year) > eligibilityMax) return false;
-    return dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.dependentUnder23);
+  return dependents.some(dependent => {
+    if (!isClaimedTaxDependent(dependent) || dependent.relationship === 'spouse') {
+      return false; // a spouse is never a 扶養親族
+    }
+    if (!dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.dependentUnder23)) {
+      return false;
+    }
+    return calculateDependentTotalNetIncome(dependent, year) <= eligibilityMax;
   });
 }
 
 /**
- * Check if dependent is eligible for Dependent Deduction (扶養控除).
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1180.htm
+ * Resolves the statutory 障害者控除 amounts and Art. 314-6 difference for a disability level.
  */
-function isEligibleForDependentDeduction(dependent: Dependent, year: number): boolean {
-  if (dependent.relationship === 'spouse') {
-    // Spouse is a special case because of the spouse deduction and spouse special deduction.
-    return false;
+function getDisabilityDeductionAmounts(
+  disability: DisabilityLevel,
+  isSameHousehold: boolean,
+): PersonalDeductionAmounts {
+  switch (disability) {
+    case 'regular':
+      return DISABILITY_DEDUCTION_AMOUNTS.regular;
+    case 'special':
+      return isSameHousehold
+        ? DISABILITY_DEDUCTION_AMOUNTS.specialCohabiting
+        : DISABILITY_DEDUCTION_AMOUNTS.special;
+    case 'none':
+    default:
+      return ZERO_PERSONAL_DEDUCTION_AMOUNTS;
   }
-
-  // Dependents under 16 are not eligible for the dependent deduction (扶養控除)
-  // They are eligible for disability deduction if applicable, but that is handled separately.
-  // Note: Child Allowance (児童手当) replaces the tax deduction for this age group.
-  if (!dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.dependentDeduction)) {
-    return false;
-  }
-
-  const totalNetIncome = calculateDependentTotalNetIncome(dependent, year);
-  return totalNetIncome <= getDependentEligibilityMax(year);
 }
 
 /**
- * Check if dependent is a special dependent (特定扶養親族)
- * Eligible for the Dependent Deduction and is age 19-22 on December 31st.
- * 控除対象扶養親族のうち、その年12月31日現在の年齢が19歳以上23歳未満の方をいいます。
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/yogo/senmon.htm#word9
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1180.htm
- */
-function isSpecialDependent(dependent: Dependent, year: number): boolean {
-  return (
-    isEligibleForDependentDeduction(dependent, year) &&
-    dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.specialDependent)
-  );
-}
-
-/**
- * Check if dependent is an elderly dependent (老人扶養親族)
- * Eligible for the Dependent Deduction and is age 70+ on December 31st.
- * 控除対象扶養親族のうち、その年12月31日現在の年齢が70歳以上の方をいいます。
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/yogo/senmon.htm#word10
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1180.htm
- */
-function isElderlyDependent(dependent: Dependent, year: number): boolean {
-  return (
-    isEligibleForDependentDeduction(dependent, year) &&
-    dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.elderlyDependent)
-  );
-}
-
-/**
- * Check if dependent is a 同居老親等: a cohabiting elderly (70+) 直系尊属 (parent or grandparent).
- * Only a 直系尊属 qualifies for the higher 同居老親等 deduction (¥580,000 national / ¥450,000
- * residence) and its larger statutory personal-deduction difference (¥130,000); a cohabiting
- * elderly 'other' ("Other Relative") is not a 直系尊属 and receives the plain elderly amounts.
- *
- * This predicate is the single source of the 同居老親等 determination. It is consumed both here
- * (to choose the deduction amount) and, via the ELDERLY_COHABITING_DEPENDENT breakdown type, by the
- * residence-tax adjustment-credit code (地方税法314条の6) — so the two sides can never diverge, as
- * they previously did when the determination was duplicated.
- *
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1180.htm
- * @see https://laws.e-gov.go.jp/law/325AC0000000226#Mp-Ch_3-Se_1-Ss_2-At_314_6
- */
-function isCohabitingElderlyDependent(dependent: Dependent, year: number): boolean {
-  return (
-    isElderlyDependent(dependent, year) &&
-    dependent.isSameHousehold &&
-    dependent.relationship === 'parent'
-  );
-}
-
-/**
- * Check if dependent is eligible for Spouse Deduction (配偶者控除).
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1191.htm
- */
-function isEligibleForSpouseDeduction(dependent: Dependent, year: number): boolean {
-  if (dependent.relationship !== 'spouse') {
-    return false;
-  }
-  const totalNetIncome = calculateDependentTotalNetIncome(dependent, year);
-  return totalNetIncome <= getDependentEligibilityMax(year);
-}
-
-/**
- * Check if dependent is eligible for Spouse Special Deduction (配偶者特別控除).
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1195.htm
- */
-function isEligibleForSpouseSpecialDeduction(dependent: Dependent, year: number): boolean {
-  if (dependent.relationship !== 'spouse') {
-    return false;
-  }
-  const totalNetIncome = calculateDependentTotalNetIncome(dependent, year);
-  return (
-    totalNetIncome > getDependentEligibilityMax(year) &&
-    totalNetIncome <= SPOUSE_SPECIAL_DEDUCTION_MAX_INCOME
-  );
-}
-
-/**
- * Check if dependent is eligible for Specific Relative Special Deduction (特定親族特別控除).
- * Age 19-22 (19歳以上23歳未満) on December 31st, not spouse.
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1177.htm
- */
-function isEligibleForSpecificRelativeSpecialDeduction(
-  dependent: Dependent,
-  year: number,
-): boolean {
-  if (dependent.relationship === 'spouse') {
-    return false;
-  }
-  // Only age 19-22 are eligible (19歳以上23歳未満)
-  if (!dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.specificRelative)) {
-    return false;
-  }
-
-  const totalNetIncome = calculateDependentTotalNetIncome(dependent, year);
-  return (
-    totalNetIncome > getDependentEligibilityMax(year) &&
-    totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_MAX_INCOME
-  );
-}
-
-/**
- * Bracket thresholds for specific relative special deduction (特定親族特別控除)
- * These define the income ranges for different deduction amounts for age 19-23 dependents.
- *
- * For 2025 tax year, the lower bound starts at 58万円超 (above DEPENDENT_DEDUCTION_MAX).
- * Upper limit is 123万円 (different from spouse special deduction's 133万円).
- *
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1177.htm
- */
-const SPECIFIC_RELATIVE_DEDUCTION_BRACKETS = {
-  BRACKET_85: 850_000,
-  BRACKET_90: 900_000,
-  BRACKET_95: 950_000,
-  BRACKET_100: 1_000_000,
-  BRACKET_105: 1_050_000,
-  BRACKET_110: 1_100_000,
-  BRACKET_115: 1_150_000,
-  BRACKET_120: 1_200_000,
-  BRACKET_123: 1_230_000,
-} as const;
-
-/**
- * Deduction amounts for national income tax (国税)
- */
-const NATIONAL_TAX_DEDUCTIONS = {
-  // 扶養控除 (Dependent Deduction) https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1180.htm
-  GENERAL_DEPENDENT: 380_000, // 一般の控除対象扶養親族
-  SPECIAL_DEPENDENT: 630_000, // 特定扶養親族 (age 19-22)
-  ELDERLY_DEPENDENT: 480_000, // 老人扶養親族 (age 70+)
-  ELDERLY_COHABITING: 580_000, // 同居老親等 (age 70+, cohabiting parent/grandparent)
-
-  // 特定親族特別控除 (Specific Relative Special Deduction) - age 19-23, income 58-123万円 (2025 reform)
-  SPECIFIC_RELATIVE_58TO85: 630_000,
-  SPECIFIC_RELATIVE_85TO90: 610_000,
-  SPECIFIC_RELATIVE_90TO95: 510_000,
-  SPECIFIC_RELATIVE_95TO100: 410_000,
-  SPECIFIC_RELATIVE_100TO105: 310_000,
-  SPECIFIC_RELATIVE_105TO110: 210_000,
-  SPECIFIC_RELATIVE_110TO115: 110_000,
-  SPECIFIC_RELATIVE_115TO120: 60_000,
-  SPECIFIC_RELATIVE_120TO123: 30_000,
-
-  // 障害者控除 (Disability Deduction) https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1160.htm
-  // The 一般/特別 rows mirror the taxpayer's own table in personalDeductions.ts (所法79 makes no
-  // taxpayer/dependent distinction); an amendment must change both files together.
-  DISABILITY_REGULAR: 270_000, // 一般の障害者
-  DISABILITY_SPECIAL: 400_000, // 特別障害者
-  DISABILITY_SPECIAL_COHABITING: 750_000, // 同居特別障害者
-} as const;
-
-/**
- * Deduction amounts for residence tax (住民税)
- */
-const RESIDENCE_TAX_DEDUCTIONS = {
-  // 扶養控除 https://www.city.nerima.tokyo.jp/kurashi/zei/jyuminzei/shotokukojo/jintekikojo.html
-  GENERAL_DEPENDENT: 330_000,
-  SPECIAL_DEPENDENT: 450_000, // age 19-22
-  ELDERLY_DEPENDENT: 380_000, // age 70+
-  ELDERLY_COHABITING: 450_000, // age 70+, cohabiting parent/grandparent
-
-  // 特定親族特別控除
-  // https://www.city.nerima.tokyo.jp/kurashi/zei/jyuminzei/seido/8zeiseikaisei.html
-  SPECIFIC_RELATIVE_58TO85: 450_000,
-  SPECIFIC_RELATIVE_85TO90: 450_000,
-  SPECIFIC_RELATIVE_90TO95: 450_000,
-  SPECIFIC_RELATIVE_95TO100: 410_000,
-  SPECIFIC_RELATIVE_100TO105: 310_000,
-  SPECIFIC_RELATIVE_105TO110: 210_000,
-  SPECIFIC_RELATIVE_110TO115: 110_000,
-  SPECIFIC_RELATIVE_115TO120: 60_000,
-  SPECIFIC_RELATIVE_120TO123: 30_000,
-
-  // 障害者控除 https://www.city.nerima.tokyo.jp/kurashi/zei/jyuminzei/shotokukojo/jintekikojo.html
-  // The 一般/特別 rows mirror personalDeductions.ts, as in NATIONAL_TAX_DEDUCTIONS above.
-  DISABILITY_REGULAR: 260_000,
-  DISABILITY_SPECIAL: 300_000,
-  DISABILITY_SPECIAL_COHABITING: 530_000,
-} as const;
-
-/**
- * Check if a family member's disability qualifies the taxpayer for 障害者控除 (Disability Deduction).
- * The deduction applies only when the disabled family member is a 同一生計配偶者 or 扶養親族 —
- * both require 合計所得金額 within {@link getDependentEligibilityMax}; a spouse or dependent
- * earning above it does not qualify, regardless of disability level.
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1160.htm — 障害者控除
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/yogo/senmon.htm#word3 — 同一生計配偶者
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/yogo/senmon.htm#word7 — 扶養親族
- */
-function isEligibleForDisabilityDeduction(dependent: Dependent, year: number): boolean {
-  if (dependent.disability === 'none') {
-    return false;
-  }
-  return calculateDependentTotalNetIncome(dependent, year) <= getDependentEligibilityMax(year);
-}
-
-/**
- * Get disability deduction amount for a given disability level
+ * Get disability deduction amount for a given disability level.
  * @param disability - The disability level
  * @param isSameHousehold - Whether the dependent is in the same municipal household as the taxpayer
  */
@@ -429,362 +238,109 @@ export function getDisabilityDeduction(
   disability: DisabilityLevel,
   isSameHousehold: boolean,
 ): DeductionAmount {
-  if (disability === 'none') {
-    return { national: 0, residence: 0 };
+  const { national, residence } = getDisabilityDeductionAmounts(disability, isSameHousehold);
+  return { national, residence };
+}
+
+/**
+ * Looks up Spouse Deduction (配偶者控除) amounts and Art. 314-6 statutory difference
+ * for a spouse already confirmed within `eligibilityMax`.
+ *
+ * Uses {@link SPOUSE_AGE_BANDS.elderlySpouse} for national tax and
+ * {@link SPOUSE_AGE_BANDS.residenceTaxElderlySpouse} for residence tax & 調整控除 difference.
+ */
+function getSpouseDeductionAmounts(
+  spouseAgeRange: SpouseAgeRange,
+  taxpayerNetIncome: number,
+): PersonalDeductionAmounts {
+  const tier = SPOUSE_DEDUCTION_TAXPAYER_INCOME_TIERS.find(
+    t => taxpayerNetIncome <= t.maxTaxpayerNetIncome,
+  );
+  if (!tier) {
+    return ZERO_PERSONAL_DEDUCTION_AMOUNTS;
   }
 
-  const getAmount = (
-    deductions: typeof NATIONAL_TAX_DEDUCTIONS | typeof RESIDENCE_TAX_DEDUCTIONS,
-  ) => {
-    switch (disability) {
-      case 'regular':
-        return deductions.DISABILITY_REGULAR;
-      case 'special':
-        // Special disability with same-household cohabitation gets higher deduction
-        return isSameHousehold
-          ? deductions.DISABILITY_SPECIAL_COHABITING
-          : deductions.DISABILITY_SPECIAL;
-      default:
-        return 0;
-    }
-  };
+  const isNationalElderly = dependentAgeCoversBand(spouseAgeRange, SPOUSE_AGE_BANDS.elderlySpouse);
+  const isResidenceElderly = dependentAgeCoversBand(
+    spouseAgeRange,
+    SPOUSE_AGE_BANDS.residenceTaxElderlySpouse,
+  );
+
+  const nationalEntry = isNationalElderly ? tier.elderly : tier.regular;
+  const residenceEntry = isResidenceElderly ? tier.elderly : tier.regular;
 
   return {
-    national: getAmount(NATIONAL_TAX_DEDUCTIONS),
-    residence: getAmount(RESIDENCE_TAX_DEDUCTIONS),
+    national: nationalEntry.national,
+    residence: residenceEntry.residence,
+    statutoryDifference: residenceEntry.statutoryDifference,
   };
 }
 
 /**
- * Taxpayer income phase-out table for spouse deduction (配偶者控除)
- * Based on official tables from NTA and local government sources.
- *
- * National Tax (income tax):
- * https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1191.htm
- *
- * | Taxpayer Income    | Regular Spouse | Elderly Spouse (70+) |
- * |--------------------|----------------|----------------------|
- * | ≤900万円           | 38万円         | 48万円               |
- * | 900万円超950万円以下 | 26万円         | 32万円               |
- * | 950万円超1,000万円以下| 13万円        | 16万円               |
- *
- * Residence Tax:
- * https://www.city.nerima.tokyo.jp/kurashi/zei/jyuminzei/shotokukojo/jintekikojo.html
- *
- * | Taxpayer Income    | Regular Spouse | Elderly Spouse (70+) |
- * |--------------------|----------------|----------------------|
- * | ≤900万円           | 33万円         | 38万円               |
- * | 900万円超950万円以下 | 22万円         | 26万円               |
- * | 950万円超1,000万円以下| 11万円        | 13万円               |
- */
-const SPOUSE_DEDUCTION_PHASE_OUT = {
-  // National tax amounts by taxpayer income bracket
-  NATIONAL: {
-    REGULAR: {
-      UNDER_900: 380_000, // ≤900万円
-      BRACKET_900_950: 260_000, // 900万円超950万円以下
-      BRACKET_950_1000: 130_000, // 950万円超1,000万円以下
-    },
-    ELDERLY: {
-      UNDER_900: 480_000, // ≤900万円
-      BRACKET_900_950: 320_000, // 900万円超950万円以下
-      BRACKET_950_1000: 160_000, // 950万円超1,000万円以下
-    },
-  },
-  // Residence tax amounts by taxpayer income bracket
-  RESIDENCE: {
-    REGULAR: {
-      UNDER_900: 330_000, // ≤900万円
-      BRACKET_900_950: 220_000, // 900万円超950万円以下
-      BRACKET_950_1000: 110_000, // 950万円超1,000万円以下
-    },
-    ELDERLY: {
-      UNDER_900: 380_000, // ≤900万円
-      BRACKET_900_950: 260_000, // 900万円超950万円以下
-      BRACKET_950_1000: 130_000, // 950万円超1,000万円以下
-    },
-  },
-} as const;
-
-/**
- * Spouse special deduction brackets and amounts
- *
- * National Tax: https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1195.htm
- * Residence Tax: https://www.city.nerima.tokyo.jp/kurashi/zei/jyuminzei/shotokukojo/jintekikojo.html
- *
- * The deduction amounts are legislated values from the tax tables, not calculated ratios.
- * National tax and residence tax have different bracket structures and phase-out patterns.
- *
- * Brackets are ordered by maxIncome ascending. The lower bound of the first bracket is
- * the year-dependent eligibility threshold (getDependentEligibilityMax); subsequent brackets
- * are contiguous so only maxIncome is needed.
- *
- * Bracket structure is the same for R7 (2025) and R8 (2026) onward (令和7年分以降).
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1195.htm
- */
-const SPOUSE_SPECIAL_DEDUCTION_TABLE = {
-  NATIONAL: [
-    {
-      maxIncome: 950_000,
-      amounts: { under900: 380_000, bracket900_950: 260_000, bracket950_1000: 130_000 },
-    },
-    {
-      maxIncome: 1_000_000,
-      amounts: { under900: 360_000, bracket900_950: 240_000, bracket950_1000: 120_000 },
-    },
-    {
-      maxIncome: 1_050_000,
-      amounts: { under900: 310_000, bracket900_950: 210_000, bracket950_1000: 110_000 },
-    },
-    {
-      maxIncome: 1_100_000,
-      amounts: { under900: 260_000, bracket900_950: 180_000, bracket950_1000: 90_000 },
-    },
-    {
-      maxIncome: 1_150_000,
-      amounts: { under900: 210_000, bracket900_950: 140_000, bracket950_1000: 70_000 },
-    },
-    {
-      maxIncome: 1_200_000,
-      amounts: { under900: 160_000, bracket900_950: 110_000, bracket950_1000: 60_000 },
-    },
-    {
-      maxIncome: 1_250_000,
-      amounts: { under900: 110_000, bracket900_950: 80_000, bracket950_1000: 40_000 },
-    },
-    {
-      maxIncome: 1_300_000,
-      amounts: { under900: 60_000, bracket900_950: 40_000, bracket950_1000: 20_000 },
-    },
-    {
-      maxIncome: 1_330_000,
-      amounts: { under900: 30_000, bracket900_950: 20_000, bracket950_1000: 10_000 },
-    },
-  ],
-  RESIDENCE: [
-    {
-      maxIncome: 1_000_000,
-      amounts: { under900: 330_000, bracket900_950: 220_000, bracket950_1000: 110_000 },
-    },
-    {
-      maxIncome: 1_050_000,
-      amounts: { under900: 310_000, bracket900_950: 210_000, bracket950_1000: 110_000 },
-    },
-    {
-      maxIncome: 1_100_000,
-      amounts: { under900: 260_000, bracket900_950: 180_000, bracket950_1000: 90_000 },
-    },
-    {
-      maxIncome: 1_150_000,
-      amounts: { under900: 210_000, bracket900_950: 140_000, bracket950_1000: 70_000 },
-    },
-    {
-      maxIncome: 1_200_000,
-      amounts: { under900: 160_000, bracket900_950: 110_000, bracket950_1000: 60_000 },
-    },
-    {
-      maxIncome: 1_250_000,
-      amounts: { under900: 110_000, bracket900_950: 80_000, bracket950_1000: 40_000 },
-    },
-    {
-      maxIncome: 1_300_000,
-      amounts: { under900: 60_000, bracket900_950: 40_000, bracket950_1000: 20_000 },
-    },
-    {
-      maxIncome: 1_330_000,
-      amounts: { under900: 30_000, bracket900_950: 20_000, bracket950_1000: 10_000 },
-    },
-  ],
-} as const;
-
-/**
  * Get Spouse Special Deduction amount based on spouse's total net income and taxpayer's total net income.
  * Spouse Special Deduction applies when a spouse makes too much for the regular Spouse Deduction but below a threshold.
- *
- * @param spouseNetIncome - Spouse's total net income (合計所得金額)
- * @param taxpayerNetIncome - Taxpayer's total net income (合計所得金額)
- * @param year - tax year from which the rules will be applied
- * @returns Spouse Special Deduction amount
  *
  * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1195.htm
  */
 function getSpouseSpecialDeduction(
   spouseNetIncome: number,
   taxpayerNetIncome: number,
-  year: number,
-): DeductionAmount {
-  // No deduction if taxpayer income exceeds 10,000,000
-  if (taxpayerNetIncome > 10_000_000) {
-    return { national: 0, residence: 0 };
-  }
-
-  const eligibilityMax = getDependentEligibilityMax(year);
-
-  // Must be in spouse special deduction income range
+  eligibilityMax: number,
+): PersonalDeductionAmounts {
   if (spouseNetIncome <= eligibilityMax || spouseNetIncome > SPOUSE_SPECIAL_DEDUCTION_MAX_INCOME) {
-    return { national: 0, residence: 0 };
+    return ZERO_PERSONAL_DEDUCTION_AMOUNTS;
   }
 
-  const getAmount = (
-    table:
-      | typeof SPOUSE_SPECIAL_DEDUCTION_TABLE.NATIONAL
-      | typeof SPOUSE_SPECIAL_DEDUCTION_TABLE.RESIDENCE,
-  ) => {
-    // Brackets are ordered ascending by maxIncome; the eligibility range check above
-    // already guarantees spouseNetIncome > eligibilityMax, so just find the first
-    // bracket whose maxIncome covers the income.
+  const tierIndex = SPOUSE_DEDUCTION_TAXPAYER_INCOME_TIERS.findIndex(
+    t => taxpayerNetIncome <= t.maxTaxpayerNetIncome,
+  );
+  if (tierIndex === -1) {
+    return ZERO_PERSONAL_DEDUCTION_AMOUNTS;
+  }
+
+  const pickAmount = (table: readonly SpouseSpecialDeductionBracket[]): number => {
     const bracket = table.find(b => spouseNetIncome <= b.maxIncome);
-
-    if (!bracket) {
-      return 0;
-    }
-
-    // Return the amount based on taxpayer's income level
-    if (taxpayerNetIncome <= 9_000_000) {
-      return bracket.amounts.under900;
-    } else if (taxpayerNetIncome <= 9_500_000) {
-      return bracket.amounts.bracket900_950;
-    } else {
-      return bracket.amounts.bracket950_1000;
-    }
+    return bracket?.amounts[tierIndex] ?? 0;
   };
 
   return {
-    national: getAmount(SPOUSE_SPECIAL_DEDUCTION_TABLE.NATIONAL),
-    residence: getAmount(SPOUSE_SPECIAL_DEDUCTION_TABLE.RESIDENCE),
+    national: pickAmount(SPOUSE_SPECIAL_DEDUCTION_TABLE.NATIONAL),
+    residence: pickAmount(SPOUSE_SPECIAL_DEDUCTION_TABLE.RESIDENCE),
+    // 314条の6第1号イ(7) ranges (< ¥550,000) are mutually exclusive with qualifying spouse incomes.
+    statutoryDifference: 0,
   };
 }
 
 /**
- * Get specific relative special deduction amount based on actual total net income
- * Applies to age 19-22 dependents with income more than the dependent deduction eligibility threshold but below the specific relative special deduction max income.
- * The deduction amount is determined by which bracket the dependent's total net income falls into.
+ * Get Specific Relative Special Deduction (特定親族特別控除) amount for a 19–22 dependent
+ * with income above `eligibilityMax` and at or below {@link SPECIFIC_RELATIVE_DEDUCTION_MAX_INCOME}.
+ *
  * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1177.htm
- * @see getDependentEligibilityMax(year) for the lower income limit for eligibility.
- * @see SPECIFIC_RELATIVE_DEDUCTION_MAX_INCOME for the upper income limit for eligibility.
- * @see SPECIFIC_RELATIVE_DEDUCTION_BRACKETS for the specific income brackets and corresponding deduction amounts.
  */
-function getSpecificRelativeDeduction(totalNetIncome: number, year: number): DeductionAmount {
-  const eligibilityMax = getDependentEligibilityMax(year);
-  const getAmount = (
-    deductions: typeof NATIONAL_TAX_DEDUCTIONS | typeof RESIDENCE_TAX_DEDUCTIONS,
-  ) => {
-    // Specific relative special deduction brackets (all values in yen)
-    if (
-      totalNetIncome <= eligibilityMax ||
-      totalNetIncome > SPECIFIC_RELATIVE_DEDUCTION_MAX_INCOME
-    ) {
-      return 0;
-    } else if (totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_BRACKETS.BRACKET_85) {
-      return deductions.SPECIFIC_RELATIVE_58TO85; // 62万円超～85万円以下
-    } else if (totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_BRACKETS.BRACKET_90) {
-      return deductions.SPECIFIC_RELATIVE_85TO90; // 85万円超～90万円以下
-    } else if (totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_BRACKETS.BRACKET_95) {
-      return deductions.SPECIFIC_RELATIVE_90TO95; // 90万円超～95万円以下
-    } else if (totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_BRACKETS.BRACKET_100) {
-      return deductions.SPECIFIC_RELATIVE_95TO100; // 95万円超～100万円以下
-    } else if (totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_BRACKETS.BRACKET_105) {
-      return deductions.SPECIFIC_RELATIVE_100TO105; // 100万円超～105万円以下
-    } else if (totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_BRACKETS.BRACKET_110) {
-      return deductions.SPECIFIC_RELATIVE_105TO110; // 105万円超～110万円以下
-    } else if (totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_BRACKETS.BRACKET_115) {
-      return deductions.SPECIFIC_RELATIVE_110TO115; // 110万円超～115万円以下
-    } else if (totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_BRACKETS.BRACKET_120) {
-      return deductions.SPECIFIC_RELATIVE_115TO120; // 115万円超～120万円以下
-    } else {
-      return deductions.SPECIFIC_RELATIVE_120TO123; // 120万円超～123万円以下
-    }
-  };
-
-  return {
-    national: getAmount(NATIONAL_TAX_DEDUCTIONS),
-    residence: getAmount(RESIDENCE_TAX_DEDUCTIONS),
-  };
-}
-
-/**
- * Calculate Dependent Deduction (扶養控除) for a dependent (excluding spouse)
- * @param dependent - The dependent to calculate deduction for
- * @returns Deduction amounts for national and residence tax
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1180.htm
- */
-function calculateDependentDeduction(dependent: Dependent, year: number): DeductionAmount {
-  if (!isEligibleForDependentDeduction(dependent, year)) {
-    return { national: 0, residence: 0 };
+function getSpecificRelativeDeduction(
+  totalNetIncome: number,
+  eligibilityMax: number,
+): PersonalDeductionAmounts {
+  if (totalNetIncome <= eligibilityMax || totalNetIncome > SPECIFIC_RELATIVE_DEDUCTION_MAX_INCOME) {
+    return ZERO_PERSONAL_DEDUCTION_AMOUNTS;
   }
 
-  const getAmount = (
-    deductions: typeof NATIONAL_TAX_DEDUCTIONS | typeof RESIDENCE_TAX_DEDUCTIONS,
-  ) => {
-    // Check for special dependent (age 19-22)
-    if (isSpecialDependent(dependent, year)) {
-      return deductions.SPECIAL_DEPENDENT;
-    }
-
-    // Check for elderly dependent (age 70+)
-    if (isElderlyDependent(dependent, year)) {
-      // Higher 同居老親等 deduction only for a cohabiting elderly 直系尊属 (parent/grandparent).
-      if (isCohabitingElderlyDependent(dependent, year)) {
-        return deductions.ELDERLY_COHABITING;
-      }
-      return deductions.ELDERLY_DEPENDENT;
-    }
-
-    // General dependent deduction
-    return deductions.GENERAL_DEPENDENT;
-  };
-
-  return {
-    national: getAmount(NATIONAL_TAX_DEDUCTIONS),
-    residence: getAmount(RESIDENCE_TAX_DEDUCTIONS),
-  };
-}
-
-/**
- * Calculate Spouse Deduction (配偶者控除) for a spouse dependent
- * @param dependent - The spouse dependent
- * @param taxpayerNetIncome - Taxpayer's total net income (合計所得金額), used for phase-out calculation
- * @param year - tax year from which the rules will be applied
- * @returns Deduction amounts for national and residence tax
- * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1191.htm
- */
-function calculateSpouseDeduction(
-  dependent: Dependent,
-  taxpayerNetIncome: number,
-  year: number,
-): DeductionAmount {
-  if (!isEligibleForSpouseDeduction(dependent, year) || taxpayerNetIncome > 10_000_000) {
-    return { national: 0, residence: 0 };
+  const tier = SPECIFIC_RELATIVE_DEDUCTION_TIERS.find(t => totalNetIncome <= t.maxIncome);
+  if (!tier) {
+    return ZERO_PERSONAL_DEDUCTION_AMOUNTS;
   }
 
-  const isElderly = dependentAgeCoversBand(dependent.ageRange, SPOUSE_AGE_BANDS.elderlySpouse);
-
-  const getAmount = (
-    taxTypeTable:
-      | typeof SPOUSE_DEDUCTION_PHASE_OUT.NATIONAL
-      | typeof SPOUSE_DEDUCTION_PHASE_OUT.RESIDENCE,
-  ) => {
-    const ageTable = isElderly ? taxTypeTable.ELDERLY : taxTypeTable.REGULAR;
-
-    // Return amount based on taxpayer income bracket
-    if (taxpayerNetIncome <= 9_000_000) {
-      return ageTable.UNDER_900;
-    } else if (taxpayerNetIncome <= 9_500_000) {
-      return ageTable.BRACKET_900_950;
-    } else {
-      return ageTable.BRACKET_950_1000;
-    }
-  };
-
   return {
-    national: getAmount(SPOUSE_DEDUCTION_PHASE_OUT.NATIONAL),
-    residence: getAmount(SPOUSE_DEDUCTION_PHASE_OUT.RESIDENCE),
+    national: tier.national,
+    residence: tier.residence,
+    // Local Tax Act Art. 314-6 defines no statutory difference for 特定親族特別控除.
+    statutoryDifference: 0,
   };
 }
 
 /**
  * The main (non-disability) deduction determined for a single dependent: which per-deduction
- * totals field it accumulates into, the breakdown type, and the amounts.
+ * totals field it accumulates into, the breakdown type, and the amounts + Art. 314-6 difference.
  */
 interface MainDeduction {
   /**
@@ -794,61 +350,89 @@ interface MainDeduction {
    */
   field: Exclude<keyof DependentDeductionResults['nationalTax'], 'total' | 'disabilityDeduction'>;
   type: DeductionType;
-  amount: DeductionAmount;
+  amounts: PersonalDeductionAmounts;
 }
 
 /**
- * Determine which main deduction applies to a dependent, if any. A dependent qualifies for at
- * most one: a spouse for 配偶者控除 or 配偶者特別控除, any other relative for 特定親族特別控除 or
- * 扶養控除. Returns null when none applies (e.g. income above every ceiling, or a child under 16).
+ * Determine which main deduction applies to a claimed dependent, if any, using the already
+ * computed `totalNetIncome` and `eligibilityMax`. A dependent qualifies for at most one: a spouse
+ * for 配偶者控除 or 配偶者特別控除, any other relative for 特定親族特別控除 or 扶養控除.
+ * Returns null when none applies (e.g. income above every ceiling, or a child under 16).
  */
 function determineMainDeduction(
   dependent: Dependent,
+  totalNetIncome: number,
+  isWithinEligibility: boolean,
+  eligibilityMax: number,
   taxpayerNetIncome: number,
-  year: number,
 ): MainDeduction | null {
   if (dependent.relationship === 'spouse') {
-    if (isEligibleForSpouseDeduction(dependent, year)) {
+    if (isWithinEligibility) {
       return {
         field: 'spouseDeduction',
         type: DEDUCTION_TYPES.SPOUSE,
-        amount: calculateSpouseDeduction(dependent, taxpayerNetIncome, year),
+        amounts: getSpouseDeductionAmounts(dependent.ageRange, taxpayerNetIncome),
       };
     }
-    if (isEligibleForSpouseSpecialDeduction(dependent, year)) {
+    if (totalNetIncome <= SPOUSE_SPECIAL_DEDUCTION_MAX_INCOME) {
       return {
         field: 'spouseSpecialDeduction',
         type: DEDUCTION_TYPES.SPOUSE_SPECIAL,
-        amount: getSpouseSpecialDeduction(
-          calculateDependentTotalNetIncome(dependent, year),
-          taxpayerNetIncome,
-          year,
-        ),
+        amounts: getSpouseSpecialDeduction(totalNetIncome, taxpayerNetIncome, eligibilityMax),
       };
     }
     return null;
   }
-  if (isEligibleForSpecificRelativeSpecialDeduction(dependent, year)) {
+
+  if (
+    !isWithinEligibility &&
+    totalNetIncome <= SPECIFIC_RELATIVE_DEDUCTION_MAX_INCOME &&
+    dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.specificRelative)
+  ) {
     return {
       field: 'specificRelativeDeduction',
       type: DEDUCTION_TYPES.SPECIFIC_RELATIVE_SPECIAL,
-      amount: getSpecificRelativeDeduction(calculateDependentTotalNetIncome(dependent, year), year),
+      amounts: getSpecificRelativeDeduction(totalNetIncome, eligibilityMax),
     };
   }
-  if (isEligibleForDependentDeduction(dependent, year)) {
+
+  // Dependents under 16 are not eligible for 扶養控除 (Child Allowance replaces it).
+  if (
+    !isWithinEligibility ||
+    !dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.dependentDeduction)
+  ) {
+    return null;
+  }
+
+  if (dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.specialDependent)) {
     return {
       field: 'dependentDeduction',
-      type: isSpecialDependent(dependent, year)
-        ? DEDUCTION_TYPES.SPECIAL_DEPENDENT
-        : isCohabitingElderlyDependent(dependent, year)
-          ? DEDUCTION_TYPES.ELDERLY_COHABITING_DEPENDENT
-          : isElderlyDependent(dependent, year)
-            ? DEDUCTION_TYPES.ELDERLY_DEPENDENT
-            : DEDUCTION_TYPES.GENERAL_DEPENDENT,
-      amount: calculateDependentDeduction(dependent, year),
+      type: DEDUCTION_TYPES.SPECIAL_DEPENDENT,
+      amounts: DEPENDENT_DEDUCTION_AMOUNTS.special,
     };
   }
-  return null;
+
+  if (dependentAgeCoversBand(dependent.ageRange, DEPENDENT_AGE_BANDS.elderlyDependent)) {
+    // Higher 同居老親等 deduction only for a cohabiting elderly 直系尊属 (parent/grandparent).
+    if (dependent.isSameHousehold && dependent.relationship === 'parent') {
+      return {
+        field: 'dependentDeduction',
+        type: DEDUCTION_TYPES.ELDERLY_COHABITING_DEPENDENT,
+        amounts: DEPENDENT_DEDUCTION_AMOUNTS.elderlyCohabiting,
+      };
+    }
+    return {
+      field: 'dependentDeduction',
+      type: DEDUCTION_TYPES.ELDERLY_DEPENDENT,
+      amounts: DEPENDENT_DEDUCTION_AMOUNTS.elderly,
+    };
+  }
+
+  return {
+    field: 'dependentDeduction',
+    type: DEDUCTION_TYPES.GENERAL_DEPENDENT,
+    amounts: DEPENDENT_DEDUCTION_AMOUNTS.general,
+  };
 }
 
 const sumDeductions = (deductions: DependentDeductionResults['nationalTax']): number =>
@@ -859,19 +443,20 @@ const sumDeductions = (deductions: DependentDeductionResults['nationalTax']): nu
   deductions.disabilityDeduction;
 
 /**
- * Calculate all dependent-related deductions
+ * Calculate all dependent-related deductions, qualified dependent headcount (扶養親族等の数),
+ * and Local Tax Act Art. 314-6 statutory personal deduction differences in a single pass.
  *
  * @param dependents - user input array of dependents
- * @param year
+ * @param year - income year (calendar year)
  * @param taxpayerNetIncome - Taxpayer's total net income (合計所得金額)
  * @returns Detailed breakdown of all deductions
  * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1191.htm
  * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1195.htm
  */
 export function calculateDependentDeductions(
-  dependents: Dependent[],
+  dependents: readonly Dependent[],
   year: number,
-  taxpayerNetIncome: number = 0,
+  taxpayerNetIncome: number,
 ): DependentDeductionResults {
   const results: DependentDeductionResults = {
     nationalTax: {
@@ -890,24 +475,35 @@ export function calculateDependentDeductions(
       disabilityDeduction: 0,
       total: 0,
     },
+    qualifiedDependentsCount: 0,
+    statutoryDifference: 0,
     breakdown: [],
   };
 
-  // Process each dependent
+  const eligibilityMax = getDependentEligibilityMax(year);
+
   for (const dependent of dependents) {
     if (!isClaimedTaxDependent(dependent)) {
       continue;
     }
-    // 1. Handle Disability Deduction (separate entry)
-    const isDisabilityDeductionEligible = isEligibleForDisabilityDeduction(dependent, year);
+
+    const totalNetIncome = calculateDependentTotalNetIncome(dependent, year);
+    const isWithinEligibility = totalNetIncome <= eligibilityMax;
+    if (isWithinEligibility) {
+      results.qualifiedDependentsCount += 1;
+    }
+
+    // 1. Handle Disability Deduction (separate entry; applies when 同一生計配偶者 or 扶養親族)
+    const isDisabilityDeductionEligible = dependent.disability !== 'none' && isWithinEligibility;
     if (isDisabilityDeductionEligible) {
-      const disabilityDeduction = getDisabilityDeduction(
+      const disabilityAmounts = getDisabilityDeductionAmounts(
         dependent.disability,
         dependent.isSameHousehold,
       );
 
-      results.nationalTax.disabilityDeduction += disabilityDeduction.national;
-      results.residenceTax.disabilityDeduction += disabilityDeduction.residence;
+      results.nationalTax.disabilityDeduction += disabilityAmounts.national;
+      results.residenceTax.disabilityDeduction += disabilityAmounts.residence;
+      results.statutoryDifference += disabilityAmounts.statutoryDifference;
 
       let disabilityType: DeductionType = DEDUCTION_TYPES.DISABILITY;
       if (dependent.disability === 'special') {
@@ -918,22 +514,29 @@ export function calculateDependentDeductions(
 
       results.breakdown.push({
         dependent,
-        nationalTaxAmount: disabilityDeduction.national,
-        residenceTaxAmount: disabilityDeduction.residence,
+        nationalTaxAmount: disabilityAmounts.national,
+        residenceTaxAmount: disabilityAmounts.residence,
         deductionType: disabilityType,
       });
     }
 
     // 2. Handle Main Deduction (Spouse, Dependent, etc.)
-    const mainDeduction = determineMainDeduction(dependent, taxpayerNetIncome, year);
+    const mainDeduction = determineMainDeduction(
+      dependent,
+      totalNetIncome,
+      isWithinEligibility,
+      eligibilityMax,
+      taxpayerNetIncome,
+    );
     if (mainDeduction) {
-      results.nationalTax[mainDeduction.field] += mainDeduction.amount.national;
-      results.residenceTax[mainDeduction.field] += mainDeduction.amount.residence;
+      results.nationalTax[mainDeduction.field] += mainDeduction.amounts.national;
+      results.residenceTax[mainDeduction.field] += mainDeduction.amounts.residence;
+      results.statutoryDifference += mainDeduction.amounts.statutoryDifference;
 
       results.breakdown.push({
         dependent,
-        nationalTaxAmount: mainDeduction.amount.national,
-        residenceTaxAmount: mainDeduction.amount.residence,
+        nationalTaxAmount: mainDeduction.amounts.national,
+        residenceTaxAmount: mainDeduction.amounts.residence,
         deductionType: mainDeduction.type,
       });
     }

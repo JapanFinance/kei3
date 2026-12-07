@@ -7088,7 +7088,7 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
         dependents: [unclaimedStudent],
       });
 
-      expect(withStudent.dependentDeductions?.nationalTax.total).toBe(0);
+      expect(withStudent.dependentDeductions.nationalTax.total).toBe(0);
       expect(withStudent.familyNationalPension).toBe(213_810);
       expect(withStudent.nationalIncomeTax).toBeLessThan(baseline.nationalIncomeTax);
       expect(withStudent.residenceTax.totalResidenceTax).toBeLessThan(

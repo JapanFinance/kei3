@@ -31,6 +31,10 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import React from 'react';
 
+import {
+  getSingleParentChildIncomeLimit,
+  WIDOW_SINGLE_PARENT_INCOME_LIMIT,
+} from '../../data/personalDeductions';
 import type { Dependent } from '../../types/dependents';
 import { DISABILITY_LEVELS } from '../../types/dependents';
 import type {
@@ -52,11 +56,7 @@ import {
   earliestEligibleMoveInYear,
   homeLoanCreditDistinguishesTokuteiShutoku,
 } from '../../utils/homeLoanTaxCredit';
-import {
-  getPersonalCircumstanceWarnings,
-  getSingleParentChildIncomeLimit,
-  WIDOW_SINGLE_PARENT_INCOME_LIMIT,
-} from '../../utils/personalDeductions';
+import { getPersonalCircumstanceWarnings } from '../../utils/personalDeductions';
 import { SIMPLE_TOOLTIP_ICON } from '../ui/constants';
 import type { DialogTransitionSlotProps } from '../ui/ModalLoadingDialog';
 import SourceLinks from '../ui/SourceLinks';

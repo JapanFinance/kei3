@@ -44,6 +44,8 @@ const EMPTY_DEPENDENT_DEDUCTIONS: DependentDeductionResults = {
     disabilityDeduction: 0,
     total: 0,
   },
+  qualifiedDependentsCount: 0,
+  statutoryDifference: 0,
   breakdown: [],
 };
 
@@ -298,7 +300,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     const result = calculateResidenceTax(
       450_000,
       0,
-      calculateDependentDeductions([], TEST_INCOME_YEAR),
+      calculateDependentDeductions([], TEST_INCOME_YEAR, 450_000),
       TEST_INCOME_YEAR,
       'age20to39',
     );
@@ -314,7 +316,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     const result = calculateResidenceTax(
       450_001,
       0,
-      calculateDependentDeductions([], TEST_INCOME_YEAR),
+      calculateDependentDeductions([], TEST_INCOME_YEAR, 450_001),
       TEST_INCOME_YEAR,
       'age20to39',
     );
@@ -325,7 +327,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
   it('should be non-taxable for person with 1 dependent (spouse) with income <= 1,010,000', () => {
     // Limit = 350k * (1+1) + 100k + 210k = 700k + 310k = 1,010,000
     const spouse: Dependent = makeSpouse({ id: '1', ageRange: '20to39' });
-    const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR);
+    const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 1_010_000);
 
     const result = calculateResidenceTax(1_010_000, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
 
@@ -338,7 +340,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
 
   it('should be taxable for person with 1 dependent (spouse) with income > 1,010,000', () => {
     const spouse: Dependent = makeSpouse({ id: '1', ageRange: '20to39' });
-    const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR);
+    const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 1_010_001);
 
     const result = calculateResidenceTax(1_010_001, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
 
@@ -348,7 +350,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
   it('should count under 16 dependent for non-taxable limit', () => {
     // Limit = 350k * (1+1) + 100k + 210k = 1,010,000
     const child: Dependent = makeDependent({ id: '1', ageRange: '6to15' });
-    const dependents = calculateDependentDeductions([child], TEST_INCOME_YEAR);
+    const dependents = calculateDependentDeductions([child], TEST_INCOME_YEAR, 1_010_000);
 
     const result = calculateResidenceTax(1_010_000, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
 
@@ -363,7 +365,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     // Limit = 350k * (2+1) + 100k + 210k = 1,050k + 310k = 1,360,000
     const spouse: Dependent = makeSpouse({ id: '1', ageRange: '20to39' });
     const child: Dependent = makeDependent({ id: '2', ageRange: '6to15' });
-    const dependents = calculateDependentDeductions([spouse, child], TEST_INCOME_YEAR);
+    const dependents = calculateDependentDeductions([spouse, child], TEST_INCOME_YEAR, 1_360_000);
 
     const result = calculateResidenceTax(1_360_000, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
 
@@ -377,7 +379,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
   it('should be taxable for person with spouse and under 16 dependent (2 dependents) with income > 1,360,000', () => {
     const spouse: Dependent = makeSpouse({ id: '1', ageRange: '20to39' });
     const child: Dependent = makeDependent({ id: '2', ageRange: '6to15' });
-    const dependents = calculateDependentDeductions([spouse, child], TEST_INCOME_YEAR);
+    const dependents = calculateDependentDeductions([spouse, child], TEST_INCOME_YEAR, 1_360_001);
 
     const result = calculateResidenceTax(1_360_001, 0, dependents, TEST_INCOME_YEAR, 'age20to39');
 
@@ -393,7 +395,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
       ageRange: '20to39',
       income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 1_000_000 },
     });
-    const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR);
+    const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 500_000);
 
     // If spouse counted: Limit would be 350k*(1+1)+310k = 1,010,000 -> 500,000 would be non-taxable
     // If spouse NOT counted: Limit is 450,000 -> 500,000 is taxable
@@ -407,7 +409,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     // Under 16 dependent has 0 deduction, but counts for non-taxable limit
     // Limit = 350k*(1+1)+310k = 1,010,000
     const child: Dependent = makeDependent({ id: '1', ageRange: '6to15' });
-    const dependents = calculateDependentDeductions([child], TEST_INCOME_YEAR);
+    const dependents = calculateDependentDeductions([child], TEST_INCOME_YEAR, 1_000_000);
 
     // Verify deduction is actually 0 first
     expect(dependents.residenceTax.dependentDeduction).toBe(0);
@@ -428,7 +430,7 @@ describe('Residence Tax - Non-Taxable Limit', () => {
     // Income Levy Limit: 350k*(2)+100k+320k = 1,120,000
 
     const spouse: Dependent = makeSpouse({ id: '1', ageRange: '20to39' });
-    const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR);
+    const dependents = calculateDependentDeductions([spouse], TEST_INCOME_YEAR, 1_050_000);
 
     // Test income: 1,050,000 (Between 1,010,000 and 1,120,000)
     const result = calculateResidenceTax(1_050_000, 0, dependents, TEST_INCOME_YEAR, 'age20to39');

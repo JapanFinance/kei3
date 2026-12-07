@@ -9,6 +9,7 @@ import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
 import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import type { TakeHomeResults, TakeHomeInputs, ResidenceTaxDetails } from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
+import { EMPTY_DEPENDENT_DEDUCTIONS } from './fixtures/takeHomeResults';
 
 // Mock dependencies
 vi.mock('../components/ui/Tooltips', () => ({
@@ -52,6 +53,7 @@ const mockResults: TakeHomeResults = {
   bonusIncome: 0,
   grossEmploymentIncome: 0,
   additionalDeductions: { national: 0, residence: 0, items: [] },
+  dependentDeductions: EMPTY_DEPENDENT_DEDUCTIONS,
 };
 
 const mockInputs: TakeHomeInputs = {
