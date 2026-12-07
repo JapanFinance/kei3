@@ -204,7 +204,6 @@ export default function SpouseSection({
           ) : (
             <>
               <MemberIncomeAndHouseholdFields
-                idPrefix="spouse"
                 isSpouse
                 incomeYear={incomeYear}
                 ageRange={spouse.ageRange}

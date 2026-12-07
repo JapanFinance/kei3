@@ -43,10 +43,8 @@ const incomeInputSx = {
   },
 };
 
-export interface MemberIncomeAndHouseholdFieldsProps {
-  /** Keeps form control IDs and label associations unique when spouse and dependent forms coexist. */
-  idPrefix: 'dep' | 'spouse';
-  /** Drives role-specific helper and tooltip copy ('the spouse' vs 'this member' / 'this person'). */
+interface MemberIncomeAndHouseholdFieldsProps {
+  /** Drives role-specific IDs ('spouse-*' vs 'dep-*') and helper/tooltip copy ('the spouse' vs 'this member' / 'this person'). */
   isSpouse: boolean;
   incomeYear: number;
   ageRange: DependentAgeRange | SpouseAgeRange;
@@ -70,7 +68,6 @@ export interface MemberIncomeAndHouseholdFieldsProps {
  * household health insurance & 世帯主 card, and disability status selector.
  */
 export const MemberIncomeAndHouseholdFields: React.FC<MemberIncomeAndHouseholdFieldsProps> = ({
-  idPrefix,
   isSpouse,
   incomeYear,
   ageRange,
@@ -100,6 +97,7 @@ export const MemberIncomeAndHouseholdFields: React.FC<MemberIncomeAndHouseholdFi
     pensionIncomeAdjustmentDeduction,
   );
 
+  const idPrefix = isSpouse ? 'spouse' : 'dep';
   const hiLabelId = `${idPrefix}-hi-label`;
   const disabilityLabelId = `${idPrefix}-disability-label`;
   const disabilitySelectId = `${idPrefix}-disability-select`;

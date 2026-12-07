@@ -276,7 +276,6 @@ export const DependentForm: React.FC<DependentFormProps> = ({
       ) : (
         <>
           <MemberIncomeAndHouseholdFields
-            idPrefix="dep"
             isSpouse={false}
             incomeYear={incomeYear}
             ageRange={ageRange}
