@@ -20,7 +20,7 @@ import type { BasicDeductionTier } from '../../../data/nationalBasicDeduction';
 import { NATIONAL_INCOME_TAX_BRACKETS } from '../../../data/nationalIncomeTaxBrackets';
 import { RESIDENCE_TAX_BASIC_DEDUCTION_TIERS } from '../../../data/residenceTaxBasicDeduction';
 import { formatNumber } from '../../../utils/formatters';
-import { computeSpecialDeductionRate } from '../../../utils/residenceTax';
+import { computeSpecialDeductionRate } from '../../../utils/furusatoNozei';
 
 // ── National income tax basic deduction (基礎控除) ─────────────────────────────────────────────
 

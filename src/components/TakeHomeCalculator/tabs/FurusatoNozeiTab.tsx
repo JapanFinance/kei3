@@ -19,6 +19,7 @@ import {
   FURUSATO_AVERAGE_ECONOMIC_BENEFIT_RATE,
   FURUSATO_AVERAGE_GIFT_COST_RATE,
   FURUSATO_AVERAGE_SHIPPING_COST_RATE,
+  FURUSATO_OUT_OF_POCKET_COST,
   ONE_STOP_MAX_MUNICIPALITIES,
 } from '../../../data/furusatoNozei';
 import type {
@@ -34,7 +35,6 @@ import {
   isHighOutOfPocketCost,
   OUT_OF_POCKET_ROUNDING_MARGIN,
 } from '../../../utils/furusatoNozei';
-import { FURUSATO_OUT_OF_POCKET_COST } from '../../../utils/residenceTax';
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import SourceLinks, { type Source } from '../../ui/SourceLinks';
 import { SpinnerNumberField } from '../../ui/SpinnerNumberField';

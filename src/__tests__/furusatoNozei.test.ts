@@ -967,4 +967,77 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
 
     expect(getFurusatoOutOfPocketCost(simulated)).toBe(exactJointOutOfPocket);
   });
+
+  it('matches direct furusatoDonation calculation across home loan, foreign tax credit, and minimum tax cliff', () => {
+    const scenarios: Array<{ label: string; inputs: TakeHomeInputs }> = [
+      {
+        label: 'home loan spillover interaction',
+        inputs: {
+          ...salary5MInputs,
+          homeLoanTaxCredit: {
+            moveInYear: 2024,
+            creditAmount: 200_000,
+          },
+        },
+      },
+      {
+        label: 'foreign tax credit with reported separate dividends',
+        inputs: {
+          ...salary5MInputs,
+          incomeStreams: [
+            ...salary5MInputs.incomeStreams,
+            {
+              id: 'wa1',
+              type: 'withholdingAccount',
+              capitalGains: 0,
+              dividends: 1_000_000,
+              foreignDividends: 1_000_000,
+              foreignTax: 100_000,
+              reportsCapitalGains: false,
+              reportsDividends: true,
+            },
+          ],
+        },
+      },
+      {
+        label: 'high-income minimum tax cliff crossed by furusato donation',
+        inputs: {
+          ...salary5MInputs,
+          incomeStreams: [
+            { id: 's1', type: 'salary', amount: 100_000_000, frequency: 'annual' },
+            {
+              id: 'wa1',
+              type: 'withholdingAccount',
+              capitalGains: 1_270_000_000,
+              dividends: 0,
+              foreignDividends: 0,
+              foreignTax: 0,
+              reportsCapitalGains: false,
+              reportsDividends: false,
+            },
+          ],
+        },
+      },
+    ];
+
+    for (const scenario of scenarios) {
+      const full = calculateTaxes(scenario.inputs, { furusato: 'full' });
+      const direct = calculateTaxes({
+        ...scenario.inputs,
+        furusatoDonation: full.furusatoNozei.limit,
+      });
+
+      expect(full.furusatoNozei.incomeTaxReduction, scenario.label).toBe(
+        Math.max(0, full.nationalIncomeTax - direct.nationalIncomeTax),
+      );
+      expect(full.furusatoNozei.residenceTaxReduction, scenario.label).toBe(
+        Math.max(0, full.residenceTax.totalResidenceTax - direct.residenceTax.totalResidenceTax),
+      );
+
+      if (scenario.label === 'high-income minimum tax cliff crossed by furusato donation') {
+        expect(full.highIncomeMinimumTax).toBeUndefined();
+        expect(direct.highIncomeMinimumTax).toBeDefined();
+      }
+    }
+  });
 });

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { getEmploymentInsuranceRate } from '../data/employmentInsurance';
+import { NATIONAL_DONATION_INCOME_CEILING_RATE } from '../data/furusatoNozei';
 import { getNationalBasicDeductionTiers } from '../data/nationalBasicDeduction';
 import {
   NATIONAL_INCOME_TAX_BRACKETS,
@@ -30,12 +31,15 @@ import {
   type FurusatoNozeiDetails,
   type FurusatoNozeiPlan,
   type HighIncomeMinimumTaxResult,
+  type HomeLoanTaxCreditResult,
   type IncomeStream,
   NO_RESIDENCE_TAX_CREDITS,
   type PersonalCircumstancesInput,
   type RealEstateIncomeStream,
   type ReportedDividendsTaxation,
   type ResidenceTaxCredits,
+  type ResidenceTaxDetails,
+  type SeparateNetIncome,
   type TakeHomeInputs,
   type TakeHomeResults,
   type TakeHomeResultsWithFurusato,
@@ -59,8 +63,14 @@ import {
 } from './dependentDeductions';
 import { calculateForeignTaxCredit } from './foreignTaxCredit';
 import {
+  calculateFurusatoLimit,
+  calculateFurusatoOneStopResidenceCreditFromBreakdown,
+  calculateFurusatoResidenceCredit,
+  calculateFurusatoResidenceCreditFromBreakdown,
   calculateFurusatoTemporaryIncome,
+  calculateNationalDonationDeduction,
   evaluateOneStopIneligibilityReasons,
+  type FurusatoResidenceCreditDetails,
 } from './furusatoNozei';
 import {
   calculateHealthInsuranceBreakdown,
@@ -82,6 +92,7 @@ import {
   calculateWithheldInvestmentTax,
   floorTaxableIncome,
   hasSeparateTaxationReportedInvestmentIncome,
+  type IncomeClassAmounts,
   type ReportedSeparateTaxationBase,
   withholdingAccountBase,
 } from './investmentIncome';
@@ -103,14 +114,10 @@ import {
 } from './pensionCalculator';
 import { calculatePersonalDeductions } from './personalDeductions';
 import {
-  calculateFurusatoLimit,
-  calculateFurusatoOneStopResidenceCredit,
-  calculateFurusatoResidenceCredit,
+  applyResidenceTaxCredits,
   calculateResidenceTax,
-  FURUSATO_OUT_OF_POCKET_COST,
   isDependentResidenceTaxable,
   isResidenceTaxExempt,
-  NATIONAL_DONATION_INCOME_CEILING_RATE,
 } from './residenceTax';
 
 /**
@@ -1020,10 +1027,237 @@ export const calculateNetIncomeComponents = (
     personalCircumstances,
   );
 
-const calculateNationalDonationDeduction = (
-  donationAmount: number,
-  incomeCeiling: number,
-): number => Math.max(0, Math.min(donationAmount, incomeCeiling) - FURUSATO_OUT_OF_POCKET_COST);
+interface PreFurusatoTaxContext {
+  incomeYear: number;
+  netIncome: number;
+  aggregateNetIncome: number;
+  separateNetIncome: SeparateNetIncome;
+  listedWithholdingBase: number;
+  baselineIncome: number;
+  preFurusatoNationalDeductions: number;
+  nationalIncomeTaxBasicDeduction: number;
+  nationalDonationIncomeCeiling: number;
+  preCreditResidenceTax: ResidenceTaxDetails;
+  preCreditResidenceIncomeBased: number;
+  homeLoanTaxCreditInput: TakeHomeInputs['homeLoanTaxCredit'];
+  foreignTax: number;
+  manualForeignTax: number;
+  foreignSourceIncome: number;
+}
+
+interface PostDeductionTaxResult {
+  nationalTaxableClasses: IncomeClassAmounts;
+  taxableIncomeForNationalIncomeTax: number;
+  taxableSeparateIncome: SeparateNetIncome;
+  nationalIncomeTaxBase: number;
+  separateNationalIncomeTaxBase: number;
+  hasNationalIncomeTaxBase: boolean;
+  homeLoanTaxCreditResult: HomeLoanTaxCreditResult | undefined;
+  homeLoanResidenceCredit: number;
+  highIncomeMinimumTax: HighIncomeMinimumTaxResult | undefined;
+  shouldProbeFullReporting: boolean;
+  reconstructionSurtax: number;
+  foreignResidenceCredit: { city: number; prefecture: number } | undefined;
+  nationalIncomeTax: number;
+  residenceTax: ResidenceTaxDetails;
+  foreignTaxCredit: ForeignTaxCreditResult | undefined;
+}
+
+/**
+ * Evaluates post-deduction national income tax, credits, High-Income Minimum Tax check, and
+ * post-credit residence tax for a given `furusatoDonationAmount`.
+ *
+ * Shared by both the baseline pass (`inputs.furusatoDonation`) and the Furusato Nozei simulation
+ * pass (`withFurusato`), avoiding recomputing income breakdown, social insurance, household NHI,
+ * income deductions, and pre-credit residence tax when only the donation amount changes.
+ */
+function evaluatePostDeductionTaxes(
+  ctx: PreFurusatoTaxContext,
+  furusatoDonationAmount: number,
+  precomputedFurusatoCredit?: FurusatoResidenceCreditDetails,
+): PostDeductionTaxResult {
+  const furusatoDonationDeduction = calculateNationalDonationDeduction(
+    furusatoDonationAmount,
+    ctx.nationalDonationIncomeCeiling,
+  );
+
+  // The 所得控除 come off 総所得金額 first, and what they cannot absorb off the 申告分離課税
+  // classes (措法8条の4③三, 37条の10⑥五 as 37条の11⑥ applies it). Each class is floored to
+  // ¥1,000 on its own. Furusato uses the pre-rounding figures (it rounds after subtracting the
+  // donation deduction), so it shares these classes and can't drift apart if the deduction set
+  // changes.
+  const nationalTaxableClasses = applyDeductionSpillover(
+    {
+      aggregate: ctx.aggregateNetIncome,
+      dividends: ctx.separateNetIncome.dividends,
+      capitalGains: ctx.separateNetIncome.capitalGains,
+    },
+    ctx.preFurusatoNationalDeductions + furusatoDonationDeduction,
+  );
+  const taxableIncomeForNationalIncomeTax = floorTaxableIncome(nationalTaxableClasses.aggregate);
+  const taxableSeparateIncome = {
+    dividends: floorTaxableIncome(nationalTaxableClasses.dividends),
+    capitalGains: floorTaxableIncome(nationalTaxableClasses.capitalGains),
+  };
+
+  // Base national income tax (所得税額) before tax credits and the reconstruction surtax: the
+  // brackets on 課税総所得金額, and 15% on the reported investment income.
+  const nationalIncomeTaxBase = calculateNationalIncomeTaxBase(taxableIncomeForNationalIncomeTax);
+  const separateNationalIncomeTaxBase = calculateSeparateNationalIncomeTaxBase(
+    taxableSeparateIncome,
+    ctx.incomeYear,
+  );
+  const hasNationalIncomeTaxBase =
+    taxableIncomeForNationalIncomeTax > 0 ||
+    taxableSeparateIncome.dividends + taxableSeparateIncome.capitalGains > 0;
+
+  const homeLoanTaxCreditResult = ctx.homeLoanTaxCreditInput
+    ? applyHomeLoanTaxCredit(
+        ctx.homeLoanTaxCreditInput,
+        ctx.netIncome,
+        // The credit comes off the whole 所得税額, the 15% on reported investment income
+        // included.
+        nationalIncomeTaxBase + separateNationalIncomeTaxBase,
+        // The spillover cap uses the INCOME-TAX taxable income (所得税の課税総所得金額等) —
+        // 課税総所得金額 alone, not the 申告分離課税 classes (地方税法附則第5条の4第1項) — and
+        // NOT the residence-tax taxable income.
+        taxableIncomeForNationalIncomeTax,
+        ctx.preCreditResidenceIncomeBased,
+      )
+    : undefined;
+
+  // 所得税額 after the home loan credit (B): the base the 復興特別所得税 and the foreign tax credit
+  // limits are measured on. The bracket arithmetic is float, so it is rounded to the whole yen it
+  // stands for.
+  let incomeTaxAfterHomeLoanCredit = Math.round(
+    Math.max(
+      0,
+      nationalIncomeTaxBase +
+        separateNationalIncomeTaxBase -
+        (homeLoanTaxCreditResult?.appliedToIncomeTax ?? 0),
+    ),
+  );
+
+  let highIncomeMinimumTax: HighIncomeMinimumTaxResult | undefined;
+  let shouldProbeFullReporting = false;
+
+  if (ctx.listedWithholdingBase > 0) {
+    shouldProbeFullReporting = isHighIncomeMinimumTaxApplicable(
+      ctx.baselineIncome,
+      ctx.incomeYear,
+      incomeTaxAfterHomeLoanCredit,
+      ctx.listedWithholdingBase,
+    );
+  } else {
+    highIncomeMinimumTax = calculateHighIncomeMinimumTax(
+      ctx.baselineIncome,
+      ctx.incomeYear,
+      incomeTaxAfterHomeLoanCredit,
+    );
+
+    if (highIncomeMinimumTax) {
+      incomeTaxAfterHomeLoanCredit += highIncomeMinimumTax.additionalIncomeTax;
+    }
+  }
+
+  // 復興特別所得税 (R): surtax on B (including minimum tax addition when applicable),
+  // before the foreign tax credit (復興財確法10条①一, 13条), floored to the yen as on the return.
+  const reconstructionSurtax = RECONSTRUCTION_SURTAX_RATE.taxOn(incomeTaxAfterHomeLoanCredit);
+
+  const statutoryForeignTaxCredit = calculateForeignTaxCredit({
+    incomeTax: incomeTaxAfterHomeLoanCredit,
+    reconstructionSurtax,
+    totalIncome: ctx.netIncome,
+    foreignSourceIncome: ctx.foreignSourceIncome,
+    foreignTax: ctx.foreignTax,
+  });
+  const nationalIncomeTax =
+    Math.floor(
+      (incomeTaxAfterHomeLoanCredit +
+        reconstructionSurtax -
+        (statutoryForeignTaxCredit?.credit.incomeTax ?? 0) -
+        (statutoryForeignTaxCredit?.credit.reconstructionSurtax ?? 0)) /
+        100,
+    ) * 100;
+
+  // A home loan spillover means the home loan credit took all of B, which leaves no foreign tax
+  // credit limit and so no residence foreign tax credit: at most one of the two is ever passed
+  // here, and the residence tax is never computed a third time.
+  const homeLoanResidenceCredit = homeLoanTaxCreditResult?.appliedToResidenceTax ?? 0;
+  const foreignResidenceCredit =
+    statutoryForeignTaxCredit &&
+    (statutoryForeignTaxCredit.credit.city > 0 || statutoryForeignTaxCredit.credit.prefecture > 0)
+      ? {
+          city: statutoryForeignTaxCredit.credit.city,
+          prefecture: statutoryForeignTaxCredit.credit.prefecture,
+        }
+      : undefined;
+  const furusatoResidenceCredit =
+    precomputedFurusatoCredit ??
+    (furusatoDonationAmount > 0
+      ? calculateFurusatoResidenceCredit(
+          furusatoDonationAmount,
+          ctx.preCreditResidenceTax,
+          ctx.incomeYear,
+          ctx.nationalIncomeTaxBasicDeduction,
+          ctx.netIncome,
+        )
+      : undefined);
+  const furusatoCreditsApplicable =
+    furusatoResidenceCredit &&
+    (furusatoResidenceCredit.city > 0 || furusatoResidenceCredit.prefecture > 0)
+      ? {
+          city: furusatoResidenceCredit.city,
+          prefecture: furusatoResidenceCredit.prefecture,
+        }
+      : undefined;
+  const residenceTaxCredits: ResidenceTaxCredits | undefined =
+    homeLoanResidenceCredit > 0 || foreignResidenceCredit || furusatoCreditsApplicable
+      ? {
+          homeLoan: homeLoanResidenceCredit,
+          ...(foreignResidenceCredit && { foreignTax: foreignResidenceCredit }),
+          ...(furusatoCreditsApplicable && { furusato: furusatoCreditsApplicable }),
+        }
+      : undefined;
+  const residenceTax = residenceTaxCredits
+    ? applyResidenceTaxCredits(ctx.preCreditResidenceTax, residenceTaxCredits)
+    : ctx.preCreditResidenceTax;
+
+  // Residence FTC unabsorbed when the income-based portion (所得割) is smaller than the limit
+  // (地方税法施行令7条の19⑧, 48条の9の2⑨) also carries forward in law. Together with statutory
+  // excess over limits (所法95条①②), it forms the total uncredited foreign tax (uncreditedTax).
+  const unabsorbedResidenceCredit = statutoryForeignTaxCredit
+    ? statutoryForeignTaxCredit.credit.prefecture -
+      (residenceTax.foreignTaxCredit?.prefecture ?? 0) +
+      (statutoryForeignTaxCredit.credit.city - (residenceTax.foreignTaxCredit?.city ?? 0))
+    : 0;
+  const foreignTaxCredit: ForeignTaxCreditResult | undefined = statutoryForeignTaxCredit
+    ? {
+        ...statutoryForeignTaxCredit,
+        ...(ctx.manualForeignTax > 0 && { manualForeignTax: ctx.manualForeignTax }),
+        unabsorbedResidenceCredit,
+        uncreditedTax: statutoryForeignTaxCredit.statutoryExcess + unabsorbedResidenceCredit,
+      }
+    : undefined;
+
+  return {
+    nationalTaxableClasses,
+    taxableIncomeForNationalIncomeTax,
+    taxableSeparateIncome,
+    nationalIncomeTaxBase,
+    separateNationalIncomeTaxBase,
+    hasNationalIncomeTaxBase,
+    homeLoanTaxCreditResult,
+    homeLoanResidenceCredit,
+    highIncomeMinimumTax,
+    shouldProbeFullReporting,
+    reconstructionSurtax,
+    foreignResidenceCredit,
+    nationalIncomeTax,
+    residenceTax,
+    foreignTaxCredit,
+  };
+}
 
 /**
  * Controls how much Furusato Nozei work {@link calculateTaxes} performs:
@@ -1349,46 +1583,6 @@ function calculateTaxesCore(
 
   const furusatoDonationAmount = Math.max(0, inputs.furusatoDonation || 0);
   const nationalDonationIncomeCeiling = NATIONAL_DONATION_INCOME_CEILING_RATE.taxOn(netIncome);
-  const furusatoDonationDeduction = calculateNationalDonationDeduction(
-    furusatoDonationAmount,
-    nationalDonationIncomeCeiling,
-  );
-
-  // The 所得控除 come off 総所得金額 first, and what they cannot absorb off the 申告分離課税
-  // classes (措法8条の4③三, 37条の10⑥五 as 37条の11⑥ applies it). Each class is floored to
-  // ¥1,000 on its own. Furusato uses the pre-rounding figures (it rounds after subtracting the
-  // donation deduction), so it shares these classes and can't drift apart if the deduction set
-  // changes.
-  const nationalTaxableClasses = applyDeductionSpillover(
-    {
-      aggregate: aggregateNetIncome,
-      dividends: separateNetIncome.dividends,
-      capitalGains: separateNetIncome.capitalGains,
-    },
-    socialInsuranceDeduction +
-      idecoDeduction +
-      additionalDeductions.national +
-      personalDeductions.national +
-      nationalIncomeTaxBasicDeduction +
-      dependentDeductions.nationalTax.total +
-      furusatoDonationDeduction,
-  );
-  const taxableIncomeForNationalIncomeTax = floorTaxableIncome(nationalTaxableClasses.aggregate);
-  const taxableSeparateIncome = {
-    dividends: floorTaxableIncome(nationalTaxableClasses.dividends),
-    capitalGains: floorTaxableIncome(nationalTaxableClasses.capitalGains),
-  };
-
-  // Base national income tax (所得税額) before tax credits and the reconstruction surtax: the
-  // brackets on 課税総所得金額, and 15% on the reported investment income.
-  const nationalIncomeTaxBase = calculateNationalIncomeTaxBase(taxableIncomeForNationalIncomeTax);
-  const separateNationalIncomeTaxBase = calculateSeparateNationalIncomeTaxBase(
-    taxableSeparateIncome,
-    incomeYear,
-  );
-  const hasNationalIncomeTaxBase =
-    taxableIncomeForNationalIncomeTax > 0 ||
-    taxableSeparateIncome.dividends + taxableSeparateIncome.capitalGains > 0;
 
   // Calling residence tax with no credits first gives us the pre-credit residence tax, needed
   // for the furusato 20% special-deduction cap, basic deduction, and taxable income.
@@ -1411,80 +1605,11 @@ function calculateTaxesCore(
     preCreditResidenceTax.city.cityIncomeTax +
     preCreditResidenceTax.prefecture.prefecturalIncomeTax;
 
-  const homeLoanTaxCreditResult = inputs.homeLoanTaxCredit
-    ? applyHomeLoanTaxCredit(
-        inputs.homeLoanTaxCredit,
-        netIncome,
-        // The credit comes off the whole 所得税額, the 15% on reported investment income
-        // included.
-        nationalIncomeTaxBase + separateNationalIncomeTaxBase,
-        // The spillover cap uses the INCOME-TAX taxable income (所得税の課税総所得金額等) —
-        // 課税総所得金額 alone, not the 申告分離課税 classes (地方税法附則第5条の4第1項) — and
-        // NOT the residence-tax taxable income.
-        taxableIncomeForNationalIncomeTax,
-        preCreditResidenceIncomeBased,
-      )
-    : undefined;
-
-  // 所得税額 after the home loan credit (B): the base the 復興特別所得税 and the foreign tax credit
-  // limits are measured on. The bracket arithmetic is float, so it is rounded to the whole yen it
-  // stands for.
-  let incomeTaxAfterHomeLoanCredit = Math.round(
-    Math.max(
-      0,
-      nationalIncomeTaxBase +
-        separateNationalIncomeTaxBase -
-        (homeLoanTaxCreditResult?.appliedToIncomeTax ?? 0),
-    ),
-  );
-
   const baselineIncome = calculateHighIncomeBaselineIncome(
     aggregateNetIncome,
     separateNetIncome,
     listedWithholdingBase,
   );
-
-  let highIncomeMinimumTax: HighIncomeMinimumTaxResult | undefined;
-
-  if (listedWithholdingBase > 0) {
-    if (
-      isHighIncomeMinimumTaxApplicable(
-        baselineIncome,
-        incomeYear,
-        incomeTaxAfterHomeLoanCredit,
-        listedWithholdingBase,
-      )
-    ) {
-      // Special Tax Measures Act Art. 41-19 disallows 確定申告不要制度 when the minimum tax applies.
-      // However, under 措法通達41の19-2 (https://www.nta.go.jp/law/tsutatsu/kobetsu/shotoku/sochiho/801226/sinkoku/57/41/20.htm),
-      // if the minimum tax does not result in additional tax when all investment income is reported
-      // (box ㉓ ≤ 0), the measure does not apply and the election not to report remains effective.
-      const fullReportedResult = calculateTaxesCore(
-        {
-          ...inputs,
-          incomeStreams: inputs.incomeStreams.map(withAllInvestmentReported),
-        },
-        options,
-      );
-      if (fullReportedResult.highIncomeMinimumTax !== undefined) {
-        return fullReportedResult;
-      }
-    }
-  } else {
-    highIncomeMinimumTax = calculateHighIncomeMinimumTax(
-      baselineIncome,
-      incomeYear,
-      incomeTaxAfterHomeLoanCredit,
-    );
-
-    if (highIncomeMinimumTax) {
-      incomeTaxAfterHomeLoanCredit += highIncomeMinimumTax.additionalIncomeTax;
-    }
-  }
-
-  // 復興特別所得税 (R): surtax on B (including minimum tax addition when applicable),
-  // before the foreign tax credit (復興財確法10条①一, 13条), floored to the yen as on the return.
-  const reconstructionSurtax = RECONSTRUCTION_SURTAX_RATE.taxOn(incomeTaxAfterHomeLoanCredit);
 
   const manualForeignTax = inputs.foreignTaxCredit?.foreignTaxOnTaxReturn ?? 0;
   if (manualForeignTax < 0) {
@@ -1505,89 +1630,69 @@ function calculateTaxesCore(
     incomeBreakdown.aggregateForeignSourceIncome + netForeignPension,
     incomeBreakdown.separateForeignSourceIncome,
   );
-  const statutoryForeignTaxCredit = calculateForeignTaxCredit({
-    incomeTax: incomeTaxAfterHomeLoanCredit,
-    reconstructionSurtax,
-    totalIncome: netIncome,
-    foreignSourceIncome,
+
+  const postDeductionTaxContext: PreFurusatoTaxContext = {
+    incomeYear,
+    netIncome,
+    aggregateNetIncome,
+    separateNetIncome,
+    listedWithholdingBase,
+    baselineIncome,
+    preFurusatoNationalDeductions:
+      socialInsuranceDeduction +
+      idecoDeduction +
+      additionalDeductions.national +
+      personalDeductions.national +
+      nationalIncomeTaxBasicDeduction +
+      dependentDeductions.nationalTax.total,
+    nationalIncomeTaxBasicDeduction,
+    nationalDonationIncomeCeiling,
+    preCreditResidenceTax,
+    preCreditResidenceIncomeBased,
+    homeLoanTaxCreditInput: inputs.homeLoanTaxCredit,
     foreignTax,
-  });
-  const nationalIncomeTax =
-    Math.floor(
-      (incomeTaxAfterHomeLoanCredit +
-        reconstructionSurtax -
-        (statutoryForeignTaxCredit?.credit.incomeTax ?? 0) -
-        (statutoryForeignTaxCredit?.credit.reconstructionSurtax ?? 0)) /
-        100,
-    ) * 100;
+    manualForeignTax,
+    foreignSourceIncome,
+  };
 
-  // A home loan spillover means the home loan credit took all of B, which leaves no foreign tax
-  // credit limit and so no residence foreign tax credit: at most one of the two is ever passed
-  // here, and the residence tax is never computed a third time.
-  const homeLoanResidenceCredit = homeLoanTaxCreditResult?.appliedToResidenceTax ?? 0;
-  const foreignResidenceCredit =
-    statutoryForeignTaxCredit &&
-    (statutoryForeignTaxCredit.credit.city > 0 || statutoryForeignTaxCredit.credit.prefecture > 0)
-      ? {
-          city: statutoryForeignTaxCredit.credit.city,
-          prefecture: statutoryForeignTaxCredit.credit.prefecture,
-        }
-      : undefined;
-  const furusatoResidenceCredit =
-    furusatoDonationAmount > 0
-      ? calculateFurusatoResidenceCredit(
-          furusatoDonationAmount,
-          preCreditResidenceTax,
-          incomeYear,
-          nationalIncomeTaxBasicDeduction,
-          netIncome,
-        )
-      : undefined;
-  const furusatoCreditsApplicable =
-    furusatoResidenceCredit &&
-    (furusatoResidenceCredit.city > 0 || furusatoResidenceCredit.prefecture > 0)
-      ? {
-          city: furusatoResidenceCredit.city,
-          prefecture: furusatoResidenceCredit.prefecture,
-        }
-      : undefined;
-  const residenceTaxCredits: ResidenceTaxCredits | undefined =
-    homeLoanResidenceCredit > 0 || foreignResidenceCredit || furusatoCreditsApplicable
-      ? {
-          homeLoan: homeLoanResidenceCredit,
-          ...(foreignResidenceCredit && { foreignTax: foreignResidenceCredit }),
-          ...(furusatoCreditsApplicable && { furusato: furusatoCreditsApplicable }),
-        }
-      : undefined;
-  const residenceTax = residenceTaxCredits
-    ? calculateResidenceTax(
-        netIncome,
-        socialInsuranceDeduction + idecoDeduction + additionalDeductions.residence,
-        dependentDeductions,
-        incomeYear,
-        inputs.ageRange,
-        inputs.personalCircumstances,
-        residenceTaxCredits,
-        separateNetIncome,
-      )
-    : preCreditResidenceTax;
+  const baselinePostTax = evaluatePostDeductionTaxes(
+    postDeductionTaxContext,
+    furusatoDonationAmount,
+  );
 
-  // Residence FTC unabsorbed when the income-based portion (所得割) is smaller than the limit
-  // (地方税法施行令7条の19⑧, 48条の9の2⑨) also carries forward in law. Together with statutory
-  // excess over limits (所法95条①②), it forms the total uncredited foreign tax (uncreditedTax).
-  const unabsorbedResidenceCredit = statutoryForeignTaxCredit
-    ? statutoryForeignTaxCredit.credit.prefecture -
-      (residenceTax.foreignTaxCredit?.prefecture ?? 0) +
-      (statutoryForeignTaxCredit.credit.city - (residenceTax.foreignTaxCredit?.city ?? 0))
-    : 0;
-  const foreignTaxCredit: ForeignTaxCreditResult | undefined = statutoryForeignTaxCredit
-    ? {
-        ...statutoryForeignTaxCredit,
-        ...(manualForeignTax > 0 && { manualForeignTax }),
-        unabsorbedResidenceCredit,
-        uncreditedTax: statutoryForeignTaxCredit.statutoryExcess + unabsorbedResidenceCredit,
-      }
-    : undefined;
+  if (baselinePostTax.shouldProbeFullReporting) {
+    // Special Tax Measures Act Art. 41-19 disallows 確定申告不要制度 when the minimum tax applies.
+    // However, under 措法通達41の19-2 (https://www.nta.go.jp/law/tsutatsu/kobetsu/shotoku/sochiho/801226/sinkoku/57/41/20.htm),
+    // if the minimum tax does not result in additional tax when all investment income is reported
+    // (box ㉓ ≤ 0), the measure does not apply and the election not to report remains effective.
+    const fullReportedResult = calculateTaxesCore(
+      {
+        ...inputs,
+        incomeStreams: inputs.incomeStreams.map(withAllInvestmentReported),
+      },
+      options,
+    );
+    if (fullReportedResult.highIncomeMinimumTax !== undefined) {
+      return fullReportedResult;
+    }
+  }
+
+  const {
+    nationalTaxableClasses,
+    taxableIncomeForNationalIncomeTax,
+    taxableSeparateIncome,
+    nationalIncomeTaxBase,
+    separateNationalIncomeTaxBase,
+    hasNationalIncomeTaxBase,
+    homeLoanTaxCreditResult,
+    homeLoanResidenceCredit,
+    highIncomeMinimumTax,
+    reconstructionSurtax,
+    foreignResidenceCredit,
+    nationalIncomeTax,
+    residenceTax,
+    foreignTaxCredit,
+  } = baselinePostTax;
 
   // Calculate totals
   const withheldInvestmentTax = calculateWithheldInvestmentTax(
@@ -1808,26 +1913,41 @@ function calculateTaxesCore(
       nationalDonationIncomeCeiling,
     );
 
-    const taxReturnCredits = calculateFurusatoResidenceCredit(
+    const taxReturnCredits = calculateFurusatoResidenceCreditFromBreakdown(
       activeDonationAmount,
       preCreditResidenceTax,
-      incomeYear,
-      nationalIncomeTaxBasicDeduction,
-      netIncome,
+      furusatoLimit.calculationBreakdown,
     );
 
-    const withFurusato = calculateTaxesCore(
-      {
-        ...inputs,
-        furusatoDonation: activeDonationAmount,
-      },
-      { furusato: 'none' },
+    const withFurusatoPostTax = evaluatePostDeductionTaxes(
+      postDeductionTaxContext,
+      activeDonationAmount,
+      taxReturnCredits,
     );
+    let withFurusatoNationalIncomeTax = withFurusatoPostTax.nationalIncomeTax;
+    let withFurusatoResidenceTaxTotal = withFurusatoPostTax.residenceTax.totalResidenceTax;
+    let withFurusatoSocialInsurance = socialInsuranceDeduction;
 
-    const incomeTaxReduction = Math.max(0, nationalIncomeTax - withFurusato.nationalIncomeTax);
+    if (withFurusatoPostTax.shouldProbeFullReporting) {
+      const fullReportedWithFurusato = calculateTaxesCore(
+        {
+          ...inputs,
+          incomeStreams: inputs.incomeStreams.map(withAllInvestmentReported),
+          furusatoDonation: activeDonationAmount,
+        },
+        { furusato: 'none' },
+      );
+      if (fullReportedWithFurusato.highIncomeMinimumTax !== undefined) {
+        withFurusatoNationalIncomeTax = fullReportedWithFurusato.nationalIncomeTax;
+        withFurusatoResidenceTaxTotal = fullReportedWithFurusato.residenceTax.totalResidenceTax;
+        withFurusatoSocialInsurance = totalSocialInsurancePaid(fullReportedWithFurusato);
+      }
+    }
+
+    const incomeTaxReduction = Math.max(0, nationalIncomeTax - withFurusatoNationalIncomeTax);
     const residenceTaxReduction = Math.max(
       0,
-      residenceTax.totalResidenceTax - withFurusato.residenceTax.totalResidenceTax,
+      residenceTax.totalResidenceTax - withFurusatoResidenceTaxTotal,
     );
 
     const existingTemporaryIncome = incomeBreakdown.temporaryNetBeforeDeduction;
@@ -1849,13 +1969,11 @@ function calculateTaxesCore(
         },
       );
       const nationalIncomeTaxDelta =
-        withFurusatoAndTempIncome.nationalIncomeTax - withFurusato.nationalIncomeTax;
+        withFurusatoAndTempIncome.nationalIncomeTax - withFurusatoNationalIncomeTax;
       const residenceTaxDelta =
-        withFurusatoAndTempIncome.residenceTax.totalResidenceTax -
-        withFurusato.residenceTax.totalResidenceTax;
+        withFurusatoAndTempIncome.residenceTax.totalResidenceTax - withFurusatoResidenceTaxTotal;
       const socialInsuranceDelta =
-        totalSocialInsurancePaid(withFurusatoAndTempIncome) -
-        totalSocialInsurancePaid(withFurusato);
+        totalSocialInsurancePaid(withFurusatoAndTempIncome) - withFurusatoSocialInsurance;
       temporaryIncomeEffect = {
         nationalIncomeTax: nationalIncomeTaxDelta,
         residenceTax: residenceTaxDelta,
@@ -1888,27 +2006,16 @@ function calculateTaxesCore(
     if (ineligibleReasons.length > 0) {
       oneStop = { eligible: false, ineligibleReasons };
     } else {
-      const oneStopCredit = calculateFurusatoOneStopResidenceCredit(
+      const oneStopCredit = calculateFurusatoOneStopResidenceCreditFromBreakdown(
         activeDonationAmount,
         preCreditResidenceTax,
-        incomeYear,
-        nationalIncomeTaxBasicDeduction,
-        netIncome,
+        furusatoLimit.calculationBreakdown,
       );
-      const oneStopResidenceTax = calculateResidenceTax(
-        netIncome,
-        socialInsuranceDeduction + idecoDeduction + additionalDeductions.residence,
-        dependentDeductions,
-        incomeYear,
-        inputs.ageRange,
-        inputs.personalCircumstances,
-        {
-          homeLoan: homeLoanResidenceCredit,
-          ...(foreignResidenceCredit && { foreignTax: foreignResidenceCredit }),
-          furusato: { city: oneStopCredit.city, prefecture: oneStopCredit.prefecture },
-        },
-        separateNetIncome,
-      );
+      const oneStopResidenceTax = applyResidenceTaxCredits(preCreditResidenceTax, {
+        homeLoan: homeLoanResidenceCredit,
+        ...(foreignResidenceCredit && { foreignTax: foreignResidenceCredit }),
+        furusato: { city: oneStopCredit.city, prefecture: oneStopCredit.prefecture },
+      });
       const oneStopResidenceTaxReduction = Math.max(
         0,
         residenceTax.totalResidenceTax - oneStopResidenceTax.totalResidenceTax,

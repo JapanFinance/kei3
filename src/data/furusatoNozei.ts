@@ -6,6 +6,57 @@ import { percentTo, Rate } from './rate';
 const percent = percentTo(1);
 
 /**
+ * Statutory self-borne out-of-pocket floor (自己負担額: ¥2,000) subtracted from eligible
+ * Furusato Nozei donations for both the national donation deduction and residence tax credits.
+ *
+ * Statutory basis: Income Tax Act Art. 78(1) (所得税法第78条第1項) and
+ * Local Tax Act Arts. 37-2(1)(i) & 314-7(1)(i) (地方税法第37条の2・第314条の7).
+ * @see https://laws.e-gov.go.jp/law/340AC0000000033#Mp-Pa_2-Ch_2-Se_4-At_78
+ * @see https://laws.e-gov.go.jp/law/325AC0000000226#Mp-Ch_3-Se_1-Ss_2-At_314_7
+ */
+export const FURUSATO_OUT_OF_POCKET_COST = 2_000;
+
+/**
+ * Residence tax donation basic credit rate (基本控除率: 10% = 6% municipal + 4% prefectural).
+ * Statutory basis: Local Tax Act Arts. 37-2(1) & 314-7(1).
+ */
+export const DONATION_BASIC_DEDUCTION_RATE: Rate = percent(10);
+
+/**
+ * Statutory cap rate on the Furusato Nozei special residence tax credit (特例控除額の上限: 20% of 所得割額).
+ * Statutory basis: Local Tax Act Arts. 37-2(2) & 314-7(2).
+ */
+export const FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE: Rate = percent(20);
+
+/**
+ * Income ceiling rate for residence tax donation credit (寄附金税額控除の対象上限: 30% of 総所得金額等).
+ * Statutory basis: Local Tax Act Arts. 37-2(1)(i) & 314-7(1)(i).
+ */
+export const FURUSATO_INCOME_CEILING_RATE: Rate = percent(30);
+
+/**
+ * Income ceiling rate for national income tax donation deduction (寄附金控除: 40% of 総所得金額等).
+ *
+ * Statutory basis: 所得税法第78条第1項 (所法78条①)
+ * @see https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1150.htm
+ */
+export const NATIONAL_DONATION_INCOME_CEILING_RATE: Rate = percent(40);
+
+/**
+ * Pre-2025 income tax basic deduction baseline (¥480,000) used in the Furusato Nozei
+ * 人的控除差調整額 formula.
+ *
+ * Under the amended Local Tax Act Arts. 37-2(11)(i) & 314-7(11)(i) and Suppl. Art. 7-2(2)/(5),
+ * Furusato Nozei's 人的控除差調整額 adds `max(0, nationalBasicDeduction − 480,000)` on top of the
+ * Art. 314-6 personal deduction difference (which itself remains unchanged for 調整控除).
+ *
+ * @see https://laws.e-gov.go.jp/law/325AC0000000226
+ * @see https://www.city.kawasaki.jp/230/cmsfiles/contents/0000020/20376/keisanhouhou.pdf
+ * @see https://www.city.hiroshima.lg.jp/living/zei/1006016/1025578/1019117.html
+ */
+export const FURUSATO_NATIONAL_BASIC_DEDUCTION_BASELINE = 480_000;
+
+/**
  * Average gift procurement cost as a share of Furusato Nozei donations (返礼品の調達に係る費用: 26.5%).
  * Source: MIC 令和8年度調査結果（概要）(FY2025 actuals, published July 31, 2026, slide 5 — ¥352.8B / ¥1,331.4B).
  * @see https://www.soumu.go.jp/main_content/001085011.pdf
