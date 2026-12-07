@@ -13,11 +13,7 @@ import type {
   HighIncomeMinimumTaxResult,
   HomeLoanTaxCreditResult,
 } from '../types/deductionsAndCredits';
-import {
-  type FurusatoNozeiDetails,
-  type FurusatoNozeiPlan,
-  ZERO_FURUSATO_NOZEI_DETAILS,
-} from '../types/furusatoNozei';
+import type { FurusatoNozeiDetails, FurusatoNozeiPlan } from '../types/furusatoNozei';
 import {
   CUSTOM_PROVIDER_ID,
   DEPENDENT_COVERAGE_ID,
@@ -56,13 +52,13 @@ import { calculateEmploymentInsuranceBreakdown } from './employmentInsuranceCalc
 import { calculateForeignTaxCredit } from './foreignTaxCredit';
 import {
   calculateFurusatoLimit,
-  calculateFurusatoOneStopResidenceCreditFromBreakdown,
   calculateFurusatoResidenceCredit,
-  calculateFurusatoResidenceCreditFromBreakdown,
-  calculateFurusatoTemporaryIncome,
   calculateNationalDonationDeduction,
-  evaluateOneStopIneligibilityReasons,
+  evaluateFurusatoNozeiPlan,
+  type FurusatoLimitDetails,
   type FurusatoResidenceCreditDetails,
+  type FurusatoSimulationContext,
+  type FurusatoTaxSnapshot,
 } from './furusatoNozei';
 import {
   calculateHealthInsuranceBreakdown,
@@ -240,11 +236,9 @@ interface PostDeductionTaxResult {
   separateNationalIncomeTaxBase: number;
   hasNationalIncomeTaxBase: boolean;
   homeLoanTaxCreditResult: HomeLoanTaxCreditResult | undefined;
-  homeLoanResidenceCredit: number;
   highIncomeMinimumTax: HighIncomeMinimumTaxResult | undefined;
   shouldProbeFullReporting: boolean;
   reconstructionSurtax: number;
-  foreignResidenceCredit: { city: number; prefecture: number } | undefined;
   nationalIncomeTax: number;
   residenceTax: ResidenceTaxDetails;
   foreignTaxCredit: ForeignTaxCreditResult | undefined;
@@ -254,7 +248,7 @@ interface PostDeductionTaxResult {
  * Evaluates post-deduction national income tax, credits, High-Income Minimum Tax check, and
  * post-credit residence tax for a given `furusatoDonationAmount`.
  *
- * Shared by both the baseline pass (`inputs.furusatoDonation`) and the Furusato Nozei simulation
+ * Shared by both the baseline pass (`options.furusatoDonation`) and the Furusato Nozei simulation
  * pass (`withFurusato`), avoiding recomputing income breakdown, social insurance, household NHI,
  * income deductions, and pre-credit residence tax when only the donation amount changes.
  */
@@ -435,11 +429,9 @@ function evaluatePostDeductionTaxes(
     separateNationalIncomeTaxBase,
     hasNationalIncomeTaxBase,
     homeLoanTaxCreditResult,
-    homeLoanResidenceCredit,
     highIncomeMinimumTax,
     shouldProbeFullReporting,
     reconstructionSurtax,
-    foreignResidenceCredit,
     nationalIncomeTax,
     residenceTax,
     foreignTaxCredit,
@@ -447,46 +439,232 @@ function evaluatePostDeductionTaxes(
 }
 
 /**
+ * Builds the {@link FurusatoSimulationContext} from a baseline {@link TakeHomeResults} snapshot.
+ *
+ * Shared by both `calculateTaxes(..., { furusato: 'full' })` (which passes its already-built
+ * `preCreditResidenceTax` and `postDeductionTaxContext`) and `simulateFurusatoNozei` (which
+ * reconstructs them directly from `baseline` without re-running income breakdown, social
+ * insurance, household NHI, or dependent deductions).
+ */
+function buildFurusatoSimulationContext(
+  inputs: TakeHomeInputs,
+  baseline: TakeHomeResults,
+  furusatoLimit: FurusatoLimitDetails,
+  nationalDonationIncomeCeiling: number,
+  precomputed?: {
+    preCreditResidenceTax: ResidenceTaxDetails;
+    postDeductionTaxContext: PostDeductionTaxContext;
+  },
+): FurusatoSimulationContext {
+  const socialInsuranceDeduction = totalSocialInsurancePaid(baseline);
+  const netIncome = baseline.totalNetIncome;
+  const separateNetIncome: SeparateNetIncome = baseline.investmentIncome?.reported?.separate
+    ?.netIncome ?? { dividends: 0, capitalGains: 0 };
+
+  let preCreditResidenceTax: ResidenceTaxDetails;
+  let postDeductionTaxContext: PostDeductionTaxContext;
+  const foreignTax = baseline.foreignTaxCredit?.foreignTax ?? 0;
+
+  if (precomputed) {
+    ({ preCreditResidenceTax, postDeductionTaxContext } = precomputed);
+  } else {
+    const aggregateNetIncome =
+      netIncome - separateNetIncome.dividends - separateNetIncome.capitalGains;
+    const listedWithholdingBase =
+      (baseline.investmentIncome?.withheld?.taxedAmount ?? 0) -
+      (baseline.investmentIncome?.withheld?.interest ?? 0);
+    const nationalIncomeTaxBasicDeduction = baseline.nationalIncomeTaxBasicDeduction ?? 0;
+    const hasResidenceCredits =
+      (baseline.homeLoanTaxCredit?.appliedToResidenceTax ?? 0) > 0 ||
+      baseline.residenceTax.foreignTaxCredit !== undefined;
+
+    preCreditResidenceTax = hasResidenceCredits
+      ? calculateResidenceTax(
+          netIncome,
+          socialInsuranceDeduction +
+            baseline.dcPlanContributions +
+            baseline.additionalDeductions.residence,
+          baseline.dependentDeductions,
+          inputs.incomeYear,
+          inputs.ageRange,
+          inputs.personalCircumstances,
+          NO_RESIDENCE_TAX_CREDITS,
+          separateNetIncome,
+        )
+      : baseline.residenceTax;
+
+    postDeductionTaxContext = {
+      incomeYear: inputs.incomeYear,
+      netIncome,
+      aggregateNetIncome,
+      separateNetIncome,
+      listedWithholdingBase,
+      baselineIncome: calculateHighIncomeBaselineIncome(
+        aggregateNetIncome,
+        separateNetIncome,
+        listedWithholdingBase,
+      ),
+      preFurusatoNationalDeductions:
+        socialInsuranceDeduction +
+        baseline.dcPlanContributions +
+        baseline.additionalDeductions.national +
+        (baseline.personalDeductions?.national ?? 0) +
+        nationalIncomeTaxBasicDeduction +
+        baseline.dependentDeductions.nationalTax.total,
+      nationalIncomeTaxBasicDeduction,
+      nationalDonationIncomeCeiling,
+      preCreditResidenceTax,
+      preCreditResidenceIncomeBased:
+        preCreditResidenceTax.city.cityIncomeTax +
+        preCreditResidenceTax.prefecture.prefecturalIncomeTax,
+      homeLoanTaxCreditInput: inputs.homeLoanTaxCredit,
+      foreignTax,
+      manualForeignTax: inputs.foreignTaxCredit?.foreignTaxOnTaxReturn ?? 0,
+      foreignSourceIncome: baseline.foreignTaxCredit?.foreignSourceIncome ?? 0,
+    };
+  }
+
+  const foreignResidenceCredit =
+    baseline.foreignTaxCredit &&
+    (baseline.foreignTaxCredit.credit.city > 0 || baseline.foreignTaxCredit.credit.prefecture > 0)
+      ? {
+          city: baseline.foreignTaxCredit.credit.city,
+          prefecture: baseline.foreignTaxCredit.credit.prefecture,
+        }
+      : undefined;
+
+  return {
+    inputs,
+    furusatoLimit,
+    nationalDonationIncomeCeiling,
+    preCreditResidenceTax,
+    baseline: {
+      nationalIncomeTax: baseline.nationalIncomeTax,
+      residenceTaxTotal: baseline.residenceTax.totalResidenceTax,
+      socialInsurance: socialInsuranceDeduction,
+    },
+    existingTemporaryIncome: baseline.temporaryIncome?.netBeforeDeduction ?? 0,
+    homeLoanResidenceCredit: baseline.homeLoanTaxCredit?.appliedToResidenceTax ?? 0,
+    ...(foreignResidenceCredit && { foreignResidenceCredit }),
+    oneStopEligibilityBase: {
+      taxableTemporaryIncome: baseline.temporaryIncome?.taxableAmount ?? 0,
+      hasEmploymentIncome: baseline.hasEmploymentIncome,
+      grossEmploymentIncome: baseline.grossEmploymentIncome,
+      netEmploymentIncome: baseline.netEmploymentIncome ?? 0,
+      grossPublicPensionIncome: baseline.grossPublicPensionIncome ?? 0,
+      netPublicPensionIncome: baseline.netPublicPensionIncome ?? 0,
+      netBusinessAndMiscIncome: baseline.netBusinessAndMiscIncome,
+      businessBlueFilerDeduction: baseline.businessBlueFilerDeduction ?? 0,
+      hasSeparateReportedInvestment: baseline.investmentIncome?.reported?.separate !== undefined,
+      aggregateDividends: baseline.investmentIncome?.reported?.aggregate?.dividends ?? 0,
+      aggregateInterest: baseline.investmentIncome?.reported?.aggregate?.interest ?? 0,
+      additionalDeductions: baseline.additionalDeductions,
+      familyNationalPension: baseline.familyNationalPension,
+      homeLoanTaxCredit: baseline.homeLoanTaxCredit,
+      foreignTax,
+      highIncomeMinimumTax: baseline.highIncomeMinimumTax,
+    },
+    evaluateWithDonation: (donationAmount, taxReturnCredits): FurusatoTaxSnapshot => {
+      const postTax = evaluatePostDeductionTaxes(
+        postDeductionTaxContext,
+        donationAmount,
+        taxReturnCredits,
+      );
+      if (postTax.shouldProbeFullReporting) {
+        const fullReported = calculateTaxes(
+          {
+            ...inputs,
+            incomeStreams: inputs.incomeStreams.map(withAllInvestmentReported),
+          },
+          { furusato: 'none', furusatoDonation: donationAmount },
+        );
+        if (fullReported.highIncomeMinimumTax !== undefined) {
+          return {
+            nationalIncomeTax: fullReported.nationalIncomeTax,
+            residenceTaxTotal: fullReported.residenceTax.totalResidenceTax,
+            socialInsurance: totalSocialInsurancePaid(fullReported),
+          };
+        }
+      }
+      return {
+        nationalIncomeTax: postTax.nationalIncomeTax,
+        residenceTaxTotal: postTax.residenceTax.totalResidenceTax,
+        socialInsurance: socialInsuranceDeduction,
+      };
+    },
+    evaluateWithDonationAndGiftTempIncome: (
+      donationAmount,
+      giftEconomicBenefit,
+    ): FurusatoTaxSnapshot => {
+      const withTempIncome = calculateTaxes(
+        {
+          ...inputs,
+          incomeStreams: [
+            ...inputs.incomeStreams,
+            {
+              id: 'furusato-gift-temporary-income',
+              type: 'temporary',
+              grossReceipts: giftEconomicBenefit,
+              directExpenses: 0,
+            },
+          ],
+        },
+        { furusato: 'none', furusatoDonation: donationAmount },
+      );
+      return {
+        nationalIncomeTax: withTempIncome.nationalIncomeTax,
+        residenceTaxTotal: withTempIncome.residenceTax.totalResidenceTax,
+        socialInsurance: totalSocialInsurancePaid(withTempIncome),
+      };
+    },
+  };
+}
+
+/**
  * Controls how much Furusato Nozei work {@link calculateTaxes} performs:
  * - `'none'` (default): Computes baseline taxes, social insurance, and take-home pay in a single
- *   pass without any Furusato Nozei limit or simulation work.
+ *   pass without any Furusato Nozei limit or simulation work. Optionally accepts a direct
+ *   `furusatoDonation` amount to apply to the assessed taxes.
  * - `'limitOnly'`: Adds the closed-form optimal `furusatoLimit` in the same single pass without
- *   running recursive post-donation simulations.
- * - `'full'`: Computes full `furusatoNozei` simulation details (tax-return reductions, return-gift
- *   temporary income effect, and One-Stop comparison).
+ *   running post-donation simulations.
+ * - `'full'`: Computes full `furusatoNozei` simulation details at the optimal limit (tax-return
+ *   reductions, return-gift temporary income effect, and One-Stop comparison).
  */
 export type FurusatoCalculationScope = 'none' | 'limitOnly' | 'full';
 
-export interface CalculateTaxesOptions {
-  furusato?: FurusatoCalculationScope;
-}
+export type CalculateTaxesOptions =
+  | {
+      furusato?: 'none';
+      /**
+       * Annual Furusato Nozei donation amount (ふるさと納税の寄附金額) in yen. When positive, the
+       * engine derives and applies both the national income tax donation deduction (寄附金控除) and
+       * the residence tax donation credit (寄附金税額控除: 基本控除 + 特例控除). Absent or 0 means
+       * no donation.
+       */
+      furusatoDonation?: number | undefined;
+    }
+  | { furusato: 'limitOnly' }
+  | { furusato: 'full' };
 
-interface CalculateTaxesCoreOptions extends CalculateTaxesOptions {
-  /** Optional custom Furusato Nozei donation/gift plan to evaluate instead of the default at-limit scenario. */
-  furusatoPlan?: FurusatoNozeiPlan | undefined;
-  /** Internal probe value for Furusato return-gift temporary income economic benefit (added to user-entered temporary income). */
-  furusatoGiftTemporaryIncome?: number | undefined;
-}
-
-function calculateTaxesCore(
+export function calculateTaxes(
   inputs: TakeHomeInputs,
-  options?: CalculateTaxesCoreOptions & { furusato?: 'none' },
+  options?: { furusato?: 'none'; furusatoDonation?: number | undefined },
 ): TakeHomeResults;
-function calculateTaxesCore(
+export function calculateTaxes(
   inputs: TakeHomeInputs,
-  options: CalculateTaxesCoreOptions & { furusato: 'limitOnly' },
+  options: { furusato: 'limitOnly' },
 ): TakeHomeResultsWithFurusatoLimit;
-function calculateTaxesCore(
+export function calculateTaxes(
   inputs: TakeHomeInputs,
-  options: CalculateTaxesCoreOptions & { furusato: 'full' },
+  options: { furusato: 'full' },
 ): TakeHomeResultsWithFurusato;
-function calculateTaxesCore(
+export function calculateTaxes(
   inputs: TakeHomeInputs,
-  options?: CalculateTaxesCoreOptions,
+  options?: CalculateTaxesOptions,
 ): TakeHomeResults | TakeHomeResultsWithFurusatoLimit | TakeHomeResultsWithFurusato;
-function calculateTaxesCore(
+export function calculateTaxes(
   inputs: TakeHomeInputs,
-  options: CalculateTaxesCoreOptions = {},
+  options: CalculateTaxesOptions = {},
 ): TakeHomeResults | TakeHomeResultsWithFurusatoLimit | TakeHomeResultsWithFurusato {
   const incomeBreakdown = calculateIncomeBreakdown(
     inputs.incomeStreams,
@@ -561,7 +739,6 @@ function calculateTaxesCore(
     inputs.ageRange,
     inputs.dependents,
     inputs.personalCircumstances,
-    options.furusatoGiftTemporaryIncome,
   );
 
   const dependentDeductions = calculateDependentDeductions(
@@ -773,7 +950,11 @@ function calculateTaxesCore(
     incomeYear,
   );
 
-  const furusatoDonationAmount = Math.max(0, inputs.furusatoDonation || 0);
+  const directFurusatoDonation =
+    options.furusato === undefined || options.furusato === 'none'
+      ? (options.furusatoDonation ?? 0)
+      : 0;
+  const furusatoDonationAmount = Math.max(0, directFurusatoDonation);
   const nationalDonationIncomeCeiling = NATIONAL_DONATION_INCOME_CEILING_RATE.taxOn(netIncome);
 
   // Calling residence tax with no credits first gives us the pre-credit residence tax, needed
@@ -853,7 +1034,7 @@ function calculateTaxesCore(
     // However, under 措法通達41の19-2 (https://www.nta.go.jp/law/tsutatsu/kobetsu/shotoku/sochiho/801226/sinkoku/57/41/20.htm),
     // if the minimum tax does not result in additional tax when all investment income is reported
     // (box ㉓ ≤ 0), the measure does not apply and the election not to report remains effective.
-    const fullReportedResult = calculateTaxesCore(
+    const fullReportedResult = calculateTaxes(
       {
         ...inputs,
         incomeStreams: inputs.incomeStreams.map(withAllInvestmentReported),
@@ -873,10 +1054,8 @@ function calculateTaxesCore(
     separateNationalIncomeTaxBase,
     hasNationalIncomeTaxBase,
     homeLoanTaxCreditResult,
-    homeLoanResidenceCredit,
     highIncomeMinimumTax,
     reconstructionSurtax,
-    foreignResidenceCredit,
     nationalIncomeTax,
     residenceTax,
     foreignTaxCredit,
@@ -1048,214 +1227,61 @@ function calculateTaxesCore(
     return baseResults;
   }
 
-  const furusatoLimit = !inputs.furusatoDonation
-    ? calculateFurusatoLimit(
-        nationalTaxableClasses.aggregate,
-        preCreditResidenceTax,
-        incomeYear,
-        nationalIncomeTaxBasicDeduction,
-        netIncome,
-        hasSeparateReportedInvestment
-          ? {
-              dividends: nationalTaxableClasses.dividends,
-              capitalGains: nationalTaxableClasses.capitalGains,
-            }
-          : undefined,
-      )
-    : undefined;
+  const furusatoLimit = calculateFurusatoLimit(
+    nationalTaxableClasses.aggregate,
+    preCreditResidenceTax,
+    incomeYear,
+    nationalIncomeTaxBasicDeduction,
+    netIncome,
+    hasSeparateReportedInvestment
+      ? {
+          dividends: nationalTaxableClasses.dividends,
+          capitalGains: nationalTaxableClasses.capitalGains,
+        }
+      : undefined,
+  );
 
   if (furusatoScope === 'limitOnly') {
     return Object.assign(baseResults, {
-      furusatoLimit: furusatoLimit?.finalLimit ?? 0,
+      furusatoLimit: furusatoLimit.finalLimit,
     });
   }
 
-  let furusatoNozei: FurusatoNozeiDetails = ZERO_FURUSATO_NOZEI_DETAILS;
-
-  // Calculate active donation plan simulation when a positive limit exists
-  if (furusatoLimit && furusatoLimit.finalLimit > 0) {
-    const plan = options.furusatoPlan;
-    const activeDonationAmount =
-      plan?.donationAmount !== undefined && Number.isFinite(plan.donationAmount)
-        ? Math.max(0, Math.round(plan.donationAmount))
-        : furusatoLimit.finalLimit;
-
-    const nationalDonationDeduction = calculateNationalDonationDeduction(
-      activeDonationAmount,
+  const furusatoNozei = evaluateFurusatoNozeiPlan(
+    buildFurusatoSimulationContext(
+      inputs,
+      baseResults,
+      furusatoLimit,
       nationalDonationIncomeCeiling,
-    );
-
-    const taxReturnCredits = calculateFurusatoResidenceCreditFromBreakdown(
-      activeDonationAmount,
-      preCreditResidenceTax,
-      furusatoLimit.calculationBreakdown,
-    );
-
-    const withFurusatoPostTax = evaluatePostDeductionTaxes(
-      postDeductionTaxContext,
-      activeDonationAmount,
-      taxReturnCredits,
-    );
-    let withFurusatoNationalIncomeTax = withFurusatoPostTax.nationalIncomeTax;
-    let withFurusatoResidenceTaxTotal = withFurusatoPostTax.residenceTax.totalResidenceTax;
-    let withFurusatoSocialInsurance = socialInsuranceDeduction;
-
-    if (withFurusatoPostTax.shouldProbeFullReporting) {
-      const fullReportedWithFurusato = calculateTaxesCore(
-        {
-          ...inputs,
-          incomeStreams: inputs.incomeStreams.map(withAllInvestmentReported),
-          furusatoDonation: activeDonationAmount,
-        },
-        { furusato: 'none' },
-      );
-      if (fullReportedWithFurusato.highIncomeMinimumTax !== undefined) {
-        withFurusatoNationalIncomeTax = fullReportedWithFurusato.nationalIncomeTax;
-        withFurusatoResidenceTaxTotal = fullReportedWithFurusato.residenceTax.totalResidenceTax;
-        withFurusatoSocialInsurance = totalSocialInsurancePaid(fullReportedWithFurusato);
-      }
-    }
-
-    const incomeTaxReduction = Math.max(0, nationalIncomeTax - withFurusatoNationalIncomeTax);
-    const residenceTaxReduction = Math.max(
-      0,
-      residenceTax.totalResidenceTax - withFurusatoResidenceTaxTotal,
-    );
-
-    const existingTemporaryIncome = incomeBreakdown.temporaryNetBeforeDeduction;
-    const giftTempIncome = calculateFurusatoTemporaryIncome(
-      activeDonationAmount,
-      existingTemporaryIncome,
-      plan?.giftEconomicBenefit,
-    );
-    let temporaryIncomeEffect: FurusatoNozeiDetails['temporaryIncomeEffect'];
-    if (giftTempIncome.netTemporaryIncome > 0) {
-      const withFurusatoAndTempIncome = calculateTaxesCore(
-        {
-          ...inputs,
-          furusatoDonation: activeDonationAmount,
-        },
-        {
-          furusato: 'none',
-          furusatoGiftTemporaryIncome: giftTempIncome.economicBenefit,
-        },
-      );
-      const nationalIncomeTaxDelta =
-        withFurusatoAndTempIncome.nationalIncomeTax - withFurusatoNationalIncomeTax;
-      const residenceTaxDelta =
-        withFurusatoAndTempIncome.residenceTax.totalResidenceTax - withFurusatoResidenceTaxTotal;
-      const socialInsuranceDelta =
-        totalSocialInsurancePaid(withFurusatoAndTempIncome) - withFurusatoSocialInsurance;
-      temporaryIncomeEffect = {
-        nationalIncomeTax: nationalIncomeTaxDelta,
-        residenceTax: residenceTaxDelta,
-        ...(socialInsuranceDelta !== 0 && { socialInsurance: socialInsuranceDelta }),
-        total: nationalIncomeTaxDelta + residenceTaxDelta + socialInsuranceDelta,
-      };
-    }
-
-    const ineligibleReasons = evaluateOneStopIneligibilityReasons(inputs, {
-      taxableTemporaryIncome: temporarySummary?.taxableAmount ?? 0,
-      giftTemporaryIncome: giftTempIncome,
-      hasEmploymentIncome,
-      grossEmploymentIncome,
-      netEmploymentIncome,
-      grossPublicPensionIncome,
-      netPublicPensionIncome,
-      netBusinessAndMiscIncome,
-      businessBlueFilerDeduction,
-      hasSeparateReportedInvestment,
-      aggregateDividends,
-      aggregateInterest,
-      additionalDeductions,
-      familyNationalPension,
-      homeLoanTaxCredit: homeLoanTaxCreditResult,
-      foreignTax,
-      highIncomeMinimumTax,
-    });
-
-    let oneStop: FurusatoNozeiDetails['oneStop'];
-    if (ineligibleReasons.length > 0) {
-      oneStop = { eligible: false, ineligibleReasons };
-    } else {
-      const oneStopCredit = calculateFurusatoOneStopResidenceCreditFromBreakdown(
-        activeDonationAmount,
-        preCreditResidenceTax,
-        furusatoLimit.calculationBreakdown,
-      );
-      const oneStopResidenceTax = applyResidenceTaxCredits(preCreditResidenceTax, {
-        homeLoan: homeLoanResidenceCredit,
-        ...(foreignResidenceCredit && { foreignTax: foreignResidenceCredit }),
-        furusato: { city: oneStopCredit.city, prefecture: oneStopCredit.prefecture },
-      });
-      const oneStopResidenceTaxReduction = Math.max(
-        0,
-        residenceTax.totalResidenceTax - oneStopResidenceTax.totalResidenceTax,
-      );
-      oneStop = {
-        eligible: true,
-        declarationSpecialCreditRatio: oneStopCredit.declarationSpecialCreditRatio,
-        residenceTaxDeclarationSpecialCredit: oneStopCredit.declarationSpecialCredit,
-        municipalTaxCredit: oneStopCredit.city,
-        prefecturalTaxCredit: oneStopCredit.prefecture,
-        residenceTaxReduction: oneStopResidenceTaxReduction,
-      };
-    }
-
-    furusatoNozei = {
-      limit: furusatoLimit.finalLimit,
-      donationAmount: activeDonationAmount,
-      nationalDonationDeduction,
-      nationalDonationIncomeCeiling,
-      incomeTaxReduction,
-      residenceTaxDonationBasicDeduction: taxReturnCredits.residenceTaxDonationBasicDeduction,
-      residenceTaxSpecialDeduction: taxReturnCredits.residenceTaxSpecialDeduction,
-      municipalTaxCredit: taxReturnCredits.city,
-      prefecturalTaxCredit: taxReturnCredits.prefecture,
-      residenceTaxReduction,
-      calculationBreakdown: furusatoLimit.calculationBreakdown,
-      giftTemporaryIncome: giftTempIncome,
-      ...(temporaryIncomeEffect && { temporaryIncomeEffect }),
-      oneStop,
-    };
-  }
+      { preCreditResidenceTax, postDeductionTaxContext },
+    ),
+  );
 
   return Object.assign(baseResults, { furusatoNozei });
 }
 
-export function calculateTaxes(
-  inputs: TakeHomeInputs,
-  options?: { furusato?: 'none' },
-): TakeHomeResults;
-export function calculateTaxes(
-  inputs: TakeHomeInputs,
-  options: { furusato: 'limitOnly' },
-): TakeHomeResultsWithFurusatoLimit;
-export function calculateTaxes(
-  inputs: TakeHomeInputs,
-  options: { furusato: 'full' },
-): TakeHomeResultsWithFurusato;
-export function calculateTaxes(
-  inputs: TakeHomeInputs,
-  options?: CalculateTaxesOptions,
-): TakeHomeResults | TakeHomeResultsWithFurusatoLimit | TakeHomeResultsWithFurusato;
-export function calculateTaxes(
-  inputs: TakeHomeInputs,
-  options?: CalculateTaxesOptions,
-): TakeHomeResults | TakeHomeResultsWithFurusatoLimit | TakeHomeResultsWithFurusato {
-  return calculateTaxesCore(inputs, options);
-}
-
 /**
  * Simulates Furusato Nozei tax reductions, residence tax credits, gift temporary income effects,
- * and One-Stop vs. Tax Return comparison for an arbitrary donation plan without affecting
- * top-level TakeHomeResults.
+ * and One-Stop vs. Tax Return comparison for an arbitrary donation plan against an already-computed
+ * baseline result, avoiding re-running the full baseline tax and social-insurance calculation.
  */
 export const simulateFurusatoNozei = (
   inputs: TakeHomeInputs,
+  baseline: TakeHomeResultsWithFurusato,
   plan: FurusatoNozeiPlan = {},
 ): FurusatoNozeiDetails =>
-  calculateTaxesCore(inputs, { furusato: 'full', furusatoPlan: plan }).furusatoNozei;
+  evaluateFurusatoNozeiPlan(
+    buildFurusatoSimulationContext(
+      inputs,
+      baseline,
+      {
+        finalLimit: baseline.furusatoNozei.limit,
+        calculationBreakdown: baseline.furusatoNozei.calculationBreakdown,
+      },
+      baseline.furusatoNozei.nationalDonationIncomeCeiling,
+    ),
+    plan,
+  );
 
 /**
  * All the income tax paid for the year: the 所得税 and 復興特別所得税 the return assesses, the

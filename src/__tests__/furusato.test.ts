@@ -583,7 +583,7 @@ describe('calculateFurusatoNozeiLimit', () => {
     expect(fnWithLowSocialInsurance.limit).toBeGreaterThan(58_000);
   });
 
-  describe('direct furusatoDonation input in calculateTaxes', () => {
+  describe('direct furusatoDonation option in calculateTaxes', () => {
     const baseInputs = {
       ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
       incomeStreams: [
@@ -601,8 +601,7 @@ describe('calculateFurusatoNozeiLimit', () => {
 
     it('matches the simulated tax reductions when donating at the calculated limit', () => {
       const baseline = calculateTaxes(baseInputs);
-      const withDonation = calculateTaxes({
-        ...baseInputs,
+      const withDonation = calculateBaselineTaxes(baseInputs, {
         furusatoDonation: baseline.furusatoNozei.limit,
       });
 
@@ -616,8 +615,7 @@ describe('calculateFurusatoNozeiLimit', () => {
 
     it('produces no tax reductions when donation is at or below the 2,000 yen out-of-pocket threshold', () => {
       const baseline = calculateTaxes(baseInputs);
-      const withThreshold = calculateTaxes({
-        ...baseInputs,
+      const withThreshold = calculateBaselineTaxes(baseInputs, {
         furusatoDonation: 2_000,
       });
 
@@ -627,23 +625,20 @@ describe('calculateFurusatoNozeiLimit', () => {
       );
     });
 
-    it('retains simulated furusatoNozei limit when furusatoDonation is 0', () => {
+    it('produces identical taxes when furusatoDonation is 0', () => {
       const baseline = calculateTaxes(baseInputs);
-      const withZero = calculateTaxes({
-        ...baseInputs,
+      const withZero = calculateBaselineTaxes(baseInputs, {
         furusatoDonation: 0,
       });
 
       expect(withZero.nationalIncomeTax).toBe(baseline.nationalIncomeTax);
       expect(withZero.residenceTax.totalResidenceTax).toBe(baseline.residenceTax.totalResidenceTax);
-      expect(withZero.furusatoNozei.limit).toBe(baseline.furusatoNozei.limit);
     });
 
     it('caps the special deduction at 20% of 所得割 when donation exceeds the optimal limit', () => {
       const baseline = calculateTaxes(baseInputs);
       // Donate 100,000 yen, exceeding the optimal limit (58,000 yen) where the 20% cap binds
-      const withExcessDonation = calculateTaxes({
-        ...baseInputs,
+      const withExcessDonation = calculateBaselineTaxes(baseInputs, {
         furusatoDonation: 100_000,
       });
 

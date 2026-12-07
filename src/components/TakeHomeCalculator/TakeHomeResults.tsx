@@ -92,9 +92,9 @@ const TakeHomeResultsDisplay: React.FC<DetailedTaxResultsProps> = ({ results, in
   const activeFurusatoNozei = React.useMemo(
     () =>
       hasCustomFurusatoPlan && results.furusatoNozei.limit > 0
-        ? simulateFurusatoNozei(inputs, furusatoPlan)
+        ? simulateFurusatoNozei(inputs, results, furusatoPlan)
         : results.furusatoNozei,
-    [hasCustomFurusatoPlan, results.furusatoNozei, inputs, furusatoPlan],
+    [hasCustomFurusatoPlan, results, inputs, furusatoPlan],
   );
 
   const highTaxReturnOutOfPocket = isHighOutOfPocketCost(
