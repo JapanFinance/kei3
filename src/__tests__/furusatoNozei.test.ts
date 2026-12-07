@@ -827,16 +827,15 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
 
   it('matches default calculateTaxes furusatoNozei when no custom plan overrides are provided', () => {
     const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
-    const simulated = simulateFurusatoNozei(salary5MInputs, baseline);
+    const simulated = simulateFurusatoNozei(salary5MInputs);
 
     expect(simulated).toEqual(baseline.furusatoNozei);
     expect(simulated.donationAmount).toBe(simulated.limit);
   });
 
   it('produces zero reductions and exact out-of-pocket cost for donations at or below ¥2,000', () => {
-    const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
-    const zeroDonation = simulateFurusatoNozei(salary5MInputs, baseline, { donationAmount: 0 });
-    const atThreshold = simulateFurusatoNozei(salary5MInputs, baseline, { donationAmount: 2_000 });
+    const zeroDonation = simulateFurusatoNozei(salary5MInputs, { donationAmount: 0 });
+    const atThreshold = simulateFurusatoNozei(salary5MInputs, { donationAmount: 2_000 });
 
     expect(zeroDonation.donationAmount).toBe(0);
     expect(zeroDonation.incomeTaxReduction).toBe(0);
@@ -855,8 +854,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
   });
 
   it('computes exact under-limit deductions, per-side residence credits, and nominal cost', () => {
-    const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
-    const simulated = simulateFurusatoNozei(salary5MInputs, baseline, { donationAmount: 30_000 });
+    const simulated = simulateFurusatoNozei(salary5MInputs, { donationAmount: 30_000 });
 
     expect(simulated.limit).toBe(58_000);
     expect(simulated.donationAmount).toBe(30_000);
@@ -872,8 +870,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
   });
 
   it('shows Tax Return beating One-Stop when donating above the limit because One-Stop caps Declaration Special Credit', () => {
-    const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
-    const simulated = simulateFurusatoNozei(salary5MInputs, baseline, { donationAmount: 100_000 });
+    const simulated = simulateFurusatoNozei(salary5MInputs, { donationAmount: 100_000 });
 
     expect(simulated.limit).toBe(58_000);
     expect(simulated.donationAmount).toBe(100_000);
@@ -892,7 +889,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
   it('clamps deductions at both 30% residence ceiling and 40% national ceiling for very large donations', () => {
     const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
     const hugeDonation = 3_000_000;
-    const simulated = simulateFurusatoNozei(salary5MInputs, baseline, {
+    const simulated = simulateFurusatoNozei(salary5MInputs, {
       donationAmount: hugeDonation,
     });
 
@@ -917,7 +914,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
         { id: 't1', type: 'temporary', grossReceipts: 600_000, directExpenses: 0 },
       ],
     });
-    const simulated = simulateFurusatoNozei(salary5MInputs, baseline, {
+    const simulated = simulateFurusatoNozei(salary5MInputs, {
       donationAmount: 0,
       giftEconomicBenefit: 600_000,
     });
@@ -945,12 +942,11 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
       ...baseInputs,
       incomeStreams: [{ id: 's1', type: 'salary', amount: 15_000_000, frequency: 'annual' }],
     };
-    const baseline = calculateTaxes(salary15MInputs, { furusato: 'full' });
 
-    const estimated = simulateFurusatoNozei(salary15MInputs, baseline, {
+    const estimated = simulateFurusatoNozei(salary15MInputs, {
       donationAmount: 2_000_000,
     });
-    const zeroGift = simulateFurusatoNozei(salary15MInputs, baseline, {
+    const zeroGift = simulateFurusatoNozei(salary15MInputs, {
       donationAmount: 2_000_000,
       giftEconomicBenefit: 0,
     });
@@ -969,7 +965,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
     const customDonation = 120_000;
     const customGiftBenefit = 700_000;
     const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
-    const simulated = simulateFurusatoNozei(salary5MInputs, baseline, {
+    const simulated = simulateFurusatoNozei(salary5MInputs, {
       donationAmount: customDonation,
       giftEconomicBenefit: customGiftBenefit,
     });
@@ -1050,7 +1046,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
       const direct = calculateTaxes(scenario.inputs, {
         furusatoDonation: full.furusatoNozei.limit,
       });
-      const simulatedAtLimit = simulateFurusatoNozei(scenario.inputs, full);
+      const simulatedAtLimit = simulateFurusatoNozei(scenario.inputs);
 
       expect(simulatedAtLimit, scenario.label).toEqual(full.furusatoNozei);
       expect(full.furusatoNozei.incomeTaxReduction, scenario.label).toBe(
@@ -1062,7 +1058,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
 
       // Verify custom planned donation against direct furusatoDonation calculation as well
       const customDonation = Math.max(10_000, Math.round(full.furusatoNozei.limit / 2));
-      const simulatedCustom = simulateFurusatoNozei(scenario.inputs, full, {
+      const simulatedCustom = simulateFurusatoNozei(scenario.inputs, {
         donationAmount: customDonation,
       });
       const directCustom = calculateTaxes(scenario.inputs, { furusatoDonation: customDonation });
@@ -1087,9 +1083,9 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
   });
 
   it('matches direct furusatoDonation calculation for an over-limit planned donation', () => {
-    const baseline = calculateTaxes(salary5MInputs, { furusato: 'full' });
+    const baseline = calculateTaxes(salary5MInputs);
     const overLimitDonation = 150_000;
-    const simulated = simulateFurusatoNozei(salary5MInputs, baseline, {
+    const simulated = simulateFurusatoNozei(salary5MInputs, {
       donationAmount: overLimitDonation,
     });
     const direct = calculateTaxes(salary5MInputs, {
@@ -1183,10 +1179,10 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
       ],
     };
 
-    const baseline = calculateTaxes(inputs, { furusato: 'full' });
+    const baseline = calculateTaxes(inputs);
     const donationAmount = 500_000;
     const giftEconomicBenefit = 600_000;
-    const simulated = simulateFurusatoNozei(inputs, baseline, {
+    const simulated = simulateFurusatoNozei(inputs, {
       donationAmount,
       giftEconomicBenefit,
     });
@@ -1249,7 +1245,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
     const baseline = calculateTaxes(inputs, { furusato: 'full' });
     const donationAmount = 2_000_000;
     const giftEconomicBenefit = 700_000;
-    const simulated = simulateFurusatoNozei(inputs, baseline, {
+    const simulated = simulateFurusatoNozei(inputs, {
       donationAmount,
       giftEconomicBenefit,
     });
@@ -1315,7 +1311,7 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
     };
 
     const baseline = calculateTaxes(inputs, { furusato: 'full' });
-    const simulated = simulateFurusatoNozei(inputs, baseline, {
+    const simulated = simulateFurusatoNozei(inputs, {
       donationAmount: 0,
       giftEconomicBenefit: 3_000_000,
     });
@@ -1328,12 +1324,11 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
     const negDcInputs: TakeHomeInputs = { ...salary5MInputs, dcPlanContributions: -100_000 };
     const zeroDcInputs: TakeHomeInputs = { ...salary5MInputs, dcPlanContributions: 0 };
 
-    const negBaseline = calculateTaxes(negDcInputs, { furusato: 'full' });
     const zeroBaseline = calculateTaxes(zeroDcInputs, { furusato: 'full' });
-    const simulatedNeg = simulateFurusatoNozei(negDcInputs, negBaseline, {
+    const simulatedNeg = simulateFurusatoNozei(negDcInputs, {
       donationAmount: 50_000,
     });
-    const simulatedZero = simulateFurusatoNozei(zeroDcInputs, zeroBaseline, {
+    const simulatedZero = simulateFurusatoNozei(zeroDcInputs, {
       donationAmount: 50_000,
     });
     const nanDonation = calculateTaxes(salary5MInputs, { furusatoDonation: Number.NaN });
