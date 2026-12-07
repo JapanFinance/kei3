@@ -3,7 +3,11 @@
 
 import { Rate } from '../../data/rate';
 import type { DependentDeductionResults } from '../../types/dependents';
-import { DEFAULT_PROVIDER } from '../../types/healthInsurance';
+import {
+  DEFAULT_PROVIDER,
+  type LatterStageElderlyBreakdown,
+  type NationalHealthInsuranceBreakdown,
+} from '../../types/healthInsurance';
 import {
   ZERO_FURUSATO_CALCULATION_BREAKDOWN,
   type FurusatoNozeiDetails,
@@ -95,6 +99,46 @@ export const makeFurusatoNozeiDetails = (
     residenceTaxReduction: 0,
     calculationBreakdown: ZERO_FURUSATO_CALCULATION_BREAKDOWN,
     giftTemporaryIncome,
+    ...overrides,
+  };
+};
+
+/** Builds a complete {@link NationalHealthInsuranceBreakdown} with zeroed defaults. */
+export const makeNHIBreakdown = (
+  overrides: Partial<NationalHealthInsuranceBreakdown> = {},
+): NationalHealthInsuranceBreakdown => {
+  const medicalPortion = overrides.medicalPortion ?? 0;
+  const elderlySupportPortion = overrides.elderlySupportPortion ?? 0;
+  const longTermCarePortion = overrides.longTermCarePortion ?? 0;
+  const childSupportPortion = overrides.childSupportPortion ?? 0;
+  return {
+    medicalPortion,
+    elderlySupportPortion,
+    longTermCarePortion,
+    childSupportPortion,
+    total:
+      overrides.total ??
+      medicalPortion + elderlySupportPortion + longTermCarePortion + childSupportPortion,
+    reductionRatios: { prevFY: 0, currFY: 0 },
+    medicalCapped: false,
+    elderlySupportCapped: false,
+    longTermCareCapped: false,
+    childSupportCapped: false,
+    ...overrides,
+  };
+};
+
+/** Builds a complete {@link LatterStageElderlyBreakdown} with zeroed defaults. */
+export const makeLatterStageBreakdown = (
+  overrides: Partial<LatterStageElderlyBreakdown> = {},
+): LatterStageElderlyBreakdown => {
+  const medicalPortion = overrides.medicalPortion ?? 0;
+  const childSupportPortion = overrides.childSupportPortion ?? 0;
+  return {
+    medicalPortion,
+    childSupportPortion,
+    total: overrides.total ?? medicalPortion + childSupportPortion,
+    medicalCapped: false,
     ...overrides,
   };
 };

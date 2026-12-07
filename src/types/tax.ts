@@ -6,10 +6,11 @@ import { TEMPORARY_INCOME_SPECIAL_DEDUCTION } from '../data/temporaryIncome';
 import type { Dependent, DependentDeductionResults, DisabilityLevel } from './dependents';
 import type {
   HealthInsuranceProviderId,
+  LatterStageElderlyBreakdown,
   LongTermCareCategory1Estimate,
+  NationalHealthInsuranceBreakdown,
   NHIHouseholdSummary,
   NHIPaymentAttribution,
-  NHIPremiumReductionRatio,
 } from './healthInsurance';
 import type { TaxpayerAgeRange } from './taxpayerAge';
 
@@ -850,21 +851,18 @@ export interface PersonalDeductionsResult {
  */
 export const DEFAULT_INCOME_YEAR = 2026;
 
-/** Interface for the UI Form State */
-export interface TakeHomeFormState {
+/**
+ * UI form state. Inherits all calculation inputs except engine-only `furusatoDonation`, narrowing
+ * fields backed by controlled form inputs to required non-undefined values.
+ */
+export interface TakeHomeFormState extends Omit<TakeHomeInputs, 'furusatoDonation'> {
   annualIncome: number;
-  /**
-   * Calendar year the income is taxed in. Single source of truth for the income year,
-   * defaulted to {@link DEFAULT_INCOME_YEAR} in App. A future year-picker UI writes here.
-   */
-  incomeYear: number;
   incomeMode: IncomeMode;
-  incomeStreams: IncomeStream[];
+  savedIncomeStreams: IncomeStream[];
   /** See {@link TakeHomeInputs.reportedDividendsTaxation}. */
   reportedDividendsTaxation: ReportedDividendsTaxation;
   /** See {@link TakeHomeInputs.blueFilerDeduction}. */
   blueFilerDeduction: number;
-  ageRange: TaxpayerAgeRange;
   /**
    * True when the user has switched off the calculated 介護保険料 estimate to enter the billed
    * annual amount into {@link longTermCareCategory1Premium}. Named for the manual side so that
@@ -880,8 +878,6 @@ export interface TakeHomeFormState {
    * is likewise only meaningful when a sibling field says so.
    */
   longTermCareCategory1Premium: number;
-  region: string;
-  healthInsuranceProvider: HealthInsuranceProviderId;
   /**
    * Request the National Pension contribution full exemption (国民年金保険料の全額免除).
    * Only takes effect when the National Pension applies (NHI provider) and the income test
@@ -889,27 +885,6 @@ export interface TakeHomeFormState {
    * is a no-op in the calculation.
    */
   nationalPensionExemption: boolean;
-  dependents: Dependent[];
-  dcPlanContributions: number;
-  manualSocialInsuranceEntry: boolean;
-  manualSocialInsuranceAmount: number;
-  customEHIRates?: CustomEmployeesHealthInsuranceRates | undefined;
-  savedIncomeStreams: IncomeStream[];
-  homeLoanTaxCredit?: HomeLoanTaxCreditInput | undefined;
-  /** See {@link TakeHomeInputs.foreignTaxCredit}. */
-  foreignTaxCredit?: ForeignTaxCreditInput | undefined;
-  lifeInsurance: LifeInsuranceInput;
-  earthquakeInsurance: EarthquakeInsuranceInput;
-  medicalExpenses: MedicalExpensesInput;
-  personalCircumstances: PersonalCircumstancesInput;
-  /** How household NHI premiums are attributed to the taxpayer */
-  nhiPaymentAttribution?: NHIPaymentAttribution | undefined;
-  /**
-   * Explicit municipality/region override for household NHI when the taxpayer is on another
-   * provider (e.g. Employees' Health Insurance) while household members are on NHI. When absent,
-   * {@link resolveEffectiveNHIRegion} defaults to `region` if it is a known NHI region, else Tokyo.
-   */
-  nhiHouseholdRegion?: string | undefined;
 }
 
 /** Interface for Calculation Logic (clean, normalized inputs) */
@@ -1191,27 +1166,12 @@ export interface TakeHomeResults {
    * minimum tax calculation results in additional tax.
    */
   highIncomeMinimumTax?: HighIncomeMinimumTaxResult | undefined;
-  // National Health Insurance breakdown (only for non-employment income)
-  nhiMedicalPortion?: number | undefined;
-  nhiElderlySupportPortion?: number | undefined;
-  nhiLongTermCarePortion?: number | undefined;
-  nhiChildSupportPortion?: number | undefined;
   /**
-   * Whether each National Health Insurance portion has stopped rising with income, which for a
-   * calendar year that blends two fiscal years needs both of them at their 賦課限度額. Decided
-   * where the premium is calculated, as {@link latterStageMedicalCapped} is.
+   * National Health Insurance premium breakdown (portions, per-portion cap status, and fiscal-year
+   * low-income reduction ratios). Present only when NHI is selected and automatic social insurance
+   * calculation is active.
    */
-  nhiMedicalCapped?: boolean | undefined;
-  nhiElderlySupportCapped?: boolean | undefined;
-  nhiLongTermCareCapped?: boolean | undefined;
-  nhiChildSupportCapped?: boolean | undefined;
-  /**
-   * NHI low-income reduction (均等割額・平等割額の軽減) ratio applied in each fiscal year of
-   * the calendar year (0 = no reduction, 0.7 = 7割軽減). Only set when NHI is selected.
-   */
-  nhiReductionRatios?:
-    | { prevFY: NHIPremiumReductionRatio; currFY: NHIPremiumReductionRatio }
-    | undefined;
+  nhiBreakdown?: NationalHealthInsuranceBreakdown | undefined;
   /**
    * National Pension full exemption (全額免除) status. Only set when the National Pension
    * applies (NHI provider, automatic calculation): undefined for employee providers,
@@ -1220,14 +1180,12 @@ export interface TakeHomeResults {
   nationalPensionExemption?:
     | { requested: boolean; eligible: boolean; applied: boolean; incomeThreshold: number }
     | undefined;
-  // 後期高齢者医療制度 breakdown (only at ages 75+); the portions sum to healthInsurance
-  latterStageMedicalPortion?: number | undefined;
-  latterStageChildSupportPortion?: number | undefined;
   /**
-   * Whether {@link latterStageMedicalPortion} has stopped rising with income, which for a
-   * calendar year that blends two fiscal years needs both of them at their 賦課限度額.
+   * 後期高齢者医療制度 premium breakdown (portions summing to {@link healthInsurance}, and whether
+   * the medical portion has reached its 賦課限度額 in all applicable fiscal years). Present only
+   * at ages 75+ outside manual social insurance entry.
    */
-  latterStageMedicalCapped?: boolean | undefined;
+  latterStageBreakdown?: LatterStageElderlyBreakdown | undefined;
   /**
    * Annual 介護保険料第1号 amount actually applied at ages 65+ outside manual social insurance
    * entry: the calculator's estimate, or the entered billed amount when positive. Included in

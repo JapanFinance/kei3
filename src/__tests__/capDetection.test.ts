@@ -14,7 +14,11 @@ import {
   calculateNationalHealthInsurancePremiumWithBreakdown,
 } from '../utils/healthInsuranceCalculator';
 import type { EmployeesHealthInsuranceBonusBreakdownItem } from '../utils/healthInsuranceCalculator';
-import { makeTakeHomeResults } from './fixtures/takeHomeResults';
+import {
+  makeLatterStageBreakdown,
+  makeNHIBreakdown,
+  makeTakeHomeResults,
+} from './fixtures/takeHomeResults';
 
 const TEST_INCOME_YEAR = 2026;
 
@@ -58,9 +62,11 @@ describe('detectCaps', () => {
     const results = makeTakeHomeResults({
       healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
       region: 'Tokyo-Chiyoda',
-      nhiMedicalPortion: 500000,
-      nhiElderlySupportPortion: 200000,
-      nhiChildSupportPortion: 10000,
+      nhiBreakdown: makeNHIBreakdown({
+        medicalPortion: 500000,
+        elderlySupportPortion: 200000,
+        childSupportPortion: 10000,
+      }),
       ageRange: 'age20to39' as const,
     });
 
@@ -210,14 +216,7 @@ describe('NHI cap detection with real calculator output', () => {
     const results = makeTakeHomeResults({
       healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
       region,
-      nhiMedicalPortion: breakdown.medicalPortion,
-      nhiElderlySupportPortion: breakdown.elderlySupportPortion,
-      nhiLongTermCarePortion: breakdown.longTermCarePortion,
-      nhiChildSupportPortion: breakdown.childSupportPortion,
-      nhiMedicalCapped: breakdown.medicalCapped,
-      nhiElderlySupportCapped: breakdown.elderlySupportCapped,
-      nhiLongTermCareCapped: breakdown.longTermCareCapped,
-      nhiChildSupportCapped: breakdown.childSupportCapped,
+      nhiBreakdown: breakdown,
       ageRange: 'age20to39' as const,
     });
 
@@ -241,14 +240,7 @@ describe('NHI cap detection with real calculator output', () => {
     const results = makeTakeHomeResults({
       healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
       region,
-      nhiMedicalPortion: breakdown.medicalPortion,
-      nhiElderlySupportPortion: breakdown.elderlySupportPortion,
-      nhiLongTermCarePortion: breakdown.longTermCarePortion,
-      nhiChildSupportPortion: breakdown.childSupportPortion,
-      nhiMedicalCapped: breakdown.medicalCapped,
-      nhiElderlySupportCapped: breakdown.elderlySupportCapped,
-      nhiLongTermCareCapped: breakdown.longTermCareCapped,
-      nhiChildSupportCapped: breakdown.childSupportCapped,
+      nhiBreakdown: breakdown,
       ageRange: 'age40to59' as const,
     });
 
@@ -273,14 +265,7 @@ describe('NHI cap detection with real calculator output', () => {
     const results = makeTakeHomeResults({
       healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
       region,
-      nhiMedicalPortion: breakdown.medicalPortion,
-      nhiElderlySupportPortion: breakdown.elderlySupportPortion,
-      nhiLongTermCarePortion: breakdown.longTermCarePortion,
-      nhiChildSupportPortion: breakdown.childSupportPortion,
-      nhiMedicalCapped: breakdown.medicalCapped,
-      nhiElderlySupportCapped: breakdown.elderlySupportCapped,
-      nhiLongTermCareCapped: breakdown.longTermCareCapped,
-      nhiChildSupportCapped: breakdown.childSupportCapped,
+      nhiBreakdown: breakdown,
       ageRange: 'age20to39' as const,
     });
 
@@ -298,8 +283,10 @@ describe('detectCaps age-range gating', () => {
     const base = {
       healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
       region: 'Tokyo-Chiyoda',
-      nhiMedicalPortion: 500_000,
-      nhiElderlySupportPortion: 200_000,
+      nhiBreakdown: makeNHIBreakdown({
+        medicalPortion: 500_000,
+        elderlySupportPortion: 200_000,
+      }),
     };
 
     const at20to39 = detectCaps(
@@ -329,9 +316,11 @@ describe('detectCaps for the 後期高齢者医療制度', () => {
     // are at their cap.
     const results = makeTakeHomeResults({
       ...latterStageBase,
-      latterStageMedicalPortion: 833_333,
-      latterStageChildSupportPortion: 14_000,
-      latterStageMedicalCapped: true,
+      latterStageBreakdown: makeLatterStageBreakdown({
+        medicalPortion: 833_333,
+        childSupportPortion: 14_000,
+        medicalCapped: true,
+      }),
     });
 
     const caps = detectCaps(results, TEST_INCOME_YEAR);
@@ -343,9 +332,11 @@ describe('detectCaps for the 後期高齢者医療制度', () => {
   it('reports uncapped below the 賦課限度額', () => {
     const results = makeTakeHomeResults({
       ...latterStageBase,
-      latterStageMedicalPortion: 401_500,
-      latterStageChildSupportPortion: 7_000,
-      latterStageMedicalCapped: false,
+      latterStageBreakdown: makeLatterStageBreakdown({
+        medicalPortion: 401_500,
+        childSupportPortion: 7_000,
+        medicalCapped: false,
+      }),
     });
 
     expect(detectCaps(results, TEST_INCOME_YEAR).healthInsuranceCapped).toBe(false);
@@ -375,8 +366,7 @@ describe('detectCaps for the 後期高齢者医療制度', () => {
         detectCaps(
           makeTakeHomeResults({
             ...latterStageBase,
-            latterStageMedicalPortion: breakdown.medicalPortion,
-            latterStageMedicalCapped: breakdown.medicalCapped,
+            latterStageBreakdown: breakdown,
           }),
           TEST_INCOME_YEAR,
         ).healthInsuranceCapped,

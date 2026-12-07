@@ -186,7 +186,7 @@ describe('calculateTaxes at ages 65 and over', () => {
       });
       const at65to69 = calculateTaxes(nhiInputs65('age65to69'));
 
-      expect(at65to69.nhiLongTermCarePortion ?? 0).toBe(0);
+      expect(at65to69.nhiBreakdown?.longTermCarePortion ?? 0).toBe(0);
       expect(at65to69.healthInsurance).toBeLessThan(
         calculateTaxes(nhiInputs65('age60to64')).healthInsurance,
       );
@@ -423,8 +423,8 @@ describe('calculateTaxes at ages 65 and over', () => {
 
       // Matches calculateLatterStageElderlyPremium(4,000,000, 2026, 'Tokyo'):
       // blended medical 401,500 + child support 7,000.
-      expect(result.latterStageMedicalPortion).toBe(401_500);
-      expect(result.latterStageChildSupportPortion).toBe(7_000);
+      expect(result.latterStageBreakdown?.medicalPortion).toBe(401_500);
+      expect(result.latterStageBreakdown?.childSupportPortion).toBe(7_000);
       expect(result.healthInsurance).toBe(408_500);
       expect(result.pensionPayments).toBe(0);
     });
@@ -456,8 +456,8 @@ describe('calculateTaxes at ages 65 and over', () => {
       // FY2026: floor100(53,300 + 3,130,000 × 9.88%) = 362,500; child floor100(1,300 +
       //         3,130,000 × 0.26%) = 9,400
       // Blend:  medical round(349,900/3 + 362,500×2/3) = 358,300; child round(9,400×2/3) = 6,267
-      expect(result.latterStageMedicalPortion).toBe(358_300);
-      expect(result.latterStageChildSupportPortion).toBe(6_267);
+      expect(result.latterStageBreakdown?.medicalPortion).toBe(358_300);
+      expect(result.latterStageBreakdown?.childSupportPortion).toBe(6_267);
       expect(result.healthInsurance).toBe(364_567);
       expect(result.healthInsuranceOnBonus ?? 0).toBe(0);
       // Employment insurance at the 0.5% rate in force from April 2026.

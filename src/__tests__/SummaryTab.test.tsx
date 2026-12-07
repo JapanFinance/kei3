@@ -7,7 +7,11 @@ import { describe, it, expect } from 'vitest';
 
 import SummaryTab from '../components/TakeHomeCalculator/tabs/SummaryTab';
 import type { TakeHomeResults } from '../types/tax';
-import { makeResidenceTaxDetails, makeTakeHomeResults } from './fixtures/takeHomeResults';
+import {
+  makeLatterStageBreakdown,
+  makeResidenceTaxDetails,
+  makeTakeHomeResults,
+} from './fixtures/takeHomeResults';
 
 const baseResults: TakeHomeResults = makeTakeHomeResults({
   annualIncome: 4_000_000,
@@ -20,8 +24,10 @@ const baseResults: TakeHomeResults = makeTakeHomeResults({
   ageRange: 'age75plus',
   totalNetIncome: 4_000_000,
   residenceTaxBasicDeduction: 430_000,
-  latterStageMedicalPortion: 401_500,
-  latterStageChildSupportPortion: 7_000,
+  latterStageBreakdown: makeLatterStageBreakdown({
+    medicalPortion: 401_500,
+    childSupportPortion: 7_000,
+  }),
 });
 
 describe('SummaryTab annual income header', () => {

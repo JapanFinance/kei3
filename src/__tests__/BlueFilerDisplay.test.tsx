@@ -9,7 +9,7 @@ import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
 import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import type { TakeHomeResults, TakeHomeInputs, ResidenceTaxDetails } from '../types/tax';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/tax';
-import { EMPTY_DEPENDENT_DEDUCTIONS } from './fixtures/takeHomeResults';
+import { EMPTY_DEPENDENT_DEDUCTIONS, makeNHIBreakdown } from './fixtures/takeHomeResults';
 
 // Mock dependencies
 vi.mock('../components/ui/Tooltips', () => ({
@@ -46,9 +46,11 @@ const mockResults: TakeHomeResults = {
   residenceTaxBasicDeduction: 430_000,
   netBusinessAndMiscIncome: 4_350_000,
   totalNetIncome: 4_350_000,
-  nhiMedicalPortion: 150_000,
-  nhiElderlySupportPortion: 50_000,
-  nhiLongTermCarePortion: 0,
+  nhiBreakdown: makeNHIBreakdown({
+    medicalPortion: 150_000,
+    elderlySupportPortion: 50_000,
+    longTermCarePortion: 0,
+  }),
   salaryIncome: 0,
   bonusIncome: 0,
   grossEmploymentIncome: 0,

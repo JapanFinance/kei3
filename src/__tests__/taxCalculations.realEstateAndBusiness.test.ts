@@ -175,8 +175,8 @@ describe('Business Income Losses (事業所得の損失・損益通算)', () => 
     // Income-based portion (所得割) is 0, flat per-capita portions remain due with 7割軽減 applied
     // (47,300 × 0.3 = 14,190 medical + 16,800 × 0.3 = 5,040 support = 19,230 for FY2025 without LTC)
     expect(result.healthInsurance).toBe(19_230);
-    expect(result.nhiMedicalPortion).toBe(14_190);
-    expect(result.nhiElderlySupportPortion).toBe(5_040);
+    expect(result.nhiBreakdown?.medicalPortion).toBe(14_190);
+    expect(result.nhiBreakdown?.elderlySupportPortion).toBe(5_040);
     expect(result.nationalIncomeTax).toBe(0);
     expect(result.residenceTax.totalResidenceTax).toBe(0);
   });

@@ -54,7 +54,8 @@ const NegativeTakeHomeTooltip: React.FC<{ results: TakeHomeResults }> = ({ resul
   const monthlyWage = (results.salaryIncome + (results.commutingAllowance ?? 0)) / 12;
   const showEmployeeNote = isEmployeeProvider && monthlyWage < SHORT_TIME_ENROLLMENT_MONTHLY_WAGE;
   const hasNHIReduction =
-    (results.nhiReductionRatios?.prevFY ?? 0) > 0 || (results.nhiReductionRatios?.currFY ?? 0) > 0;
+    (results.nhiBreakdown?.reductionRatios.prevFY ?? 0) > 0 ||
+    (results.nhiBreakdown?.reductionRatios.currFY ?? 0) > 0;
 
   return (
     <DetailedTooltip

@@ -242,12 +242,12 @@ export const NHIPortionTooltip: React.FC<NHIPortionTooltipProps> = ({
 
   const prevReductionRatio =
     results.nhiHousehold?.reductionRatios.prevFY ??
-    results.nhiReductionRatios?.prevFY ??
+    results.nhiBreakdown?.reductionRatios.prevFY ??
     getNHIPremiumReductionRatioForMonth(reductionIncome, year, 0);
 
   const currReductionRatio =
     results.nhiHousehold?.reductionRatios.currFY ??
-    results.nhiReductionRatios?.currFY ??
+    results.nhiBreakdown?.reductionRatios.currFY ??
     getNHIPremiumReductionRatioForMonth(reductionIncome, year, 3);
 
   const isTaxpayerOnlyNHIMember =
@@ -303,10 +303,10 @@ export const NHIPortionTooltip: React.FC<NHIPortionTooltipProps> = ({
   const statutoryHouseholdPortion =
     results.nhiHousehold?.householdPortions[portion] ??
     {
-      medical: results.nhiMedicalPortion,
-      elderlySupport: results.nhiElderlySupportPortion,
-      longTermCare: results.nhiLongTermCarePortion,
-      childSupport: results.nhiChildSupportPortion,
+      medical: results.nhiBreakdown?.medicalPortion,
+      elderlySupport: results.nhiBreakdown?.elderlySupportPortion,
+      longTermCare: results.nhiBreakdown?.longTermCarePortion,
+      childSupport: results.nhiBreakdown?.childSupportPortion,
     }[portion] ??
     0;
 

@@ -12,6 +12,7 @@ import {
   CUSTOM_PROVIDER_ID,
   DEPENDENT_COVERAGE_ID,
   isEmployeeHealthProvider,
+  type LatterStageElderlyBreakdown,
   LATTER_STAGE_ELDERLY_ID,
   type LongTermCareCategory1Estimate,
   NATIONAL_HEALTH_INSURANCE_ID,
@@ -59,7 +60,6 @@ import {
   calculateHealthInsuranceBreakdown,
   calculateHouseholdNHIBreakdown,
   calculateLatterStageElderlyPremium,
-  type LatterStageElderlyBreakdown,
 } from './healthInsuranceCalculator';
 import {
   calculateHighIncomeBaselineIncome,
@@ -1013,21 +1013,9 @@ function calculateTaxesCore(
     nationalIncomeTaxBase:
       taxableIncomeForNationalIncomeTax > 0 ? nationalIncomeTaxBase : undefined,
     reconstructionSurtax: hasNationalIncomeTaxBase ? reconstructionSurtax : undefined,
-    // NHI breakdown fields (populated only when NHI is selected)
-    nhiMedicalPortion: nhiBreakdown?.medicalPortion,
-    nhiElderlySupportPortion: nhiBreakdown?.elderlySupportPortion,
-    nhiLongTermCarePortion: nhiBreakdown?.longTermCarePortion,
-    nhiChildSupportPortion: nhiBreakdown?.childSupportPortion,
-    nhiMedicalCapped: nhiBreakdown?.medicalCapped,
-    nhiElderlySupportCapped: nhiBreakdown?.elderlySupportCapped,
-    nhiLongTermCareCapped: nhiBreakdown?.longTermCareCapped,
-    nhiChildSupportCapped: nhiBreakdown?.childSupportCapped,
-    nhiReductionRatios: nhiBreakdown?.reductionRatios,
+    ...(nhiBreakdown && { nhiBreakdown }),
     nationalPensionExemption,
-    // 後期高齢者医療 breakdown fields (populated only at ages 75+)
-    latterStageMedicalPortion: latterStageBreakdown?.medicalPortion,
-    latterStageChildSupportPortion: latterStageBreakdown?.childSupportPortion,
-    latterStageMedicalCapped: latterStageBreakdown?.medicalCapped,
+    ...(latterStageBreakdown && { latterStageBreakdown }),
     longTermCareCategory1Premium:
       longTermCareCategory1Premium > 0 ? longTermCareCategory1Premium : undefined,
     ...(longTermCareCategory1Estimate && { longTermCareCategory1Estimate }),

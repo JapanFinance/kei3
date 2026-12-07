@@ -12,7 +12,7 @@ import {
   NATIONAL_HEALTH_INSURANCE_ID,
 } from '../types/healthInsurance';
 import type { TakeHomeResults } from '../types/tax';
-import { makeTakeHomeResults } from './fixtures/takeHomeResults';
+import { makeNHIBreakdown, makeTakeHomeResults } from './fixtures/takeHomeResults';
 
 vi.mock('../components/ui/Tooltips', () => ({
   DetailedTooltip: ({
@@ -61,7 +61,7 @@ describe('NegativeTakeHomeTooltip', () => {
     const results: TakeHomeResults = makeTakeHomeResults({
       takeHomeIncome: -233_664,
       healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
-      nhiReductionRatios: { prevFY: 0.7, currFY: 0.7 },
+      nhiBreakdown: makeNHIBreakdown({ reductionRatios: { prevFY: 0.7, currFY: 0.7 } }),
       nationalPensionExemption: {
         requested: false,
         eligible: true,
@@ -85,7 +85,7 @@ describe('NegativeTakeHomeTooltip', () => {
     const results: TakeHomeResults = makeTakeHomeResults({
       takeHomeIncome: -100_000,
       healthInsuranceProvider: NATIONAL_HEALTH_INSURANCE_ID,
-      nhiReductionRatios: { prevFY: 0, currFY: 0 },
+      nhiBreakdown: makeNHIBreakdown({ reductionRatios: { prevFY: 0, currFY: 0 } }),
     });
     render(<NegativeTakeHomeTooltip results={results} />);
 
