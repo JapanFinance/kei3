@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 
 import type { NonTaxableResidenceTaxStatus } from '../../../../types/residenceTax';
-import type { TakeHomeResults, TakeHomeInputs } from '../../../../types/tax';
+import type { TakeHomeResults } from '../../../../types/tax';
 import { formatJPY } from '../../../../utils/formatters';
 import {
   CITY_RESIDENCE_TAX_RATE,
@@ -49,13 +49,13 @@ const NON_TAXABLE_STATUS_LABELS: Record<
 
 interface ResidenceTaxSectionProps {
   results: TakeHomeResults;
-  inputs: TakeHomeInputs;
+  incomeYear: number;
   totalResidenceTax: number;
 }
 
 export const ResidenceTaxSection: React.FC<ResidenceTaxSectionProps> = ({
   results,
-  inputs,
+  incomeYear,
   totalResidenceTax,
 }) => {
   const [showIncomeBasedSplit, setShowIncomeBasedSplit] = useState(false);
@@ -175,7 +175,7 @@ export const ResidenceTaxSection: React.FC<ResidenceTaxSectionProps> = ({
                   <AdditionalDeductionsTooltip
                     deductions={results.additionalDeductions}
                     personalDeductions={results.personalDeductions}
-                    incomeYear={inputs.incomeYear}
+                    incomeYear={incomeYear}
                     taxType="residence"
                   />
                 </span>

@@ -13,7 +13,7 @@ import {
 import type { FurusatoNozeiDetails } from '../../../../types/furusatoNozei';
 import type { TakeHomeResultsWithFurusato } from '../../../../types/tax';
 import { formatJPY } from '../../../../utils/formatters';
-import { getFurusatoOutOfPocketCost, isHighOutOfPocketCost } from '../../../../utils/furusatoNozei';
+import { isHighOutOfPocketCost } from '../../../../utils/furusatoNozei';
 import { SIMPLE_TOOLTIP_ICON } from '../../../ui/constants';
 import SourceLinks, { type Source } from '../../../ui/SourceLinks';
 import { DetailedTooltip } from '../../../ui/Tooltips';
@@ -138,29 +138,35 @@ export const FurusatoResidenceTaxSummaryTooltip: React.FC<{
 export const FurusatoTaxReturnCostTooltip: React.FC<{
   activeFurusato: FurusatoNozeiDetails;
   results: TakeHomeResultsWithFurusato;
+  taxReturnOutOfPocketCost: number;
+  tempIncomeTotalCost: number;
+  tempIncomeSocialInsurance: number;
+  hasPositiveTemporaryIncomeCost: boolean;
+  formattedTempIncomeCost: string;
+  formattedOutOfPocketTotal: string;
   hasHighOneStopCost: boolean;
-}> = ({ activeFurusato, results, hasHighOneStopCost }) => {
+}> = ({
+  activeFurusato,
+  results,
+  taxReturnOutOfPocketCost,
+  tempIncomeTotalCost,
+  tempIncomeSocialInsurance,
+  hasPositiveTemporaryIncomeCost,
+  formattedTempIncomeCost,
+  formattedOutOfPocketTotal,
+  hasHighOneStopCost,
+}) => {
   const tempIncome = activeFurusato.giftTemporaryIncome;
   const donationAmount = activeFurusato.donationAmount;
   const limit = activeFurusato.limit;
   const isOverLimit = donationAmount > limit;
   const overLimitAmount = Math.max(0, donationAmount - limit);
-  const effect = activeFurusato.temporaryIncomeEffect;
-  const tempIncomeSocialInsurance = effect?.socialInsurance ?? 0;
-  const tempIncomeTotalCost = effect?.total ?? 0;
-  const taxReturnOutOfPocketCost = getFurusatoOutOfPocketCost(activeFurusato);
   const donationOutOfPocketCost = taxReturnOutOfPocketCost - tempIncomeTotalCost;
-  const hasTemporaryIncomeCost = tempIncomeTotalCost !== 0;
-  const hasPositiveTemporaryIncomeCost = tempIncomeTotalCost > 0;
-  const isEstimatedTempCost = hasTemporaryIncomeCost && tempIncome.isEstimated;
   const hasHighDonationCost = isHighOutOfPocketCost(donationOutOfPocketCost);
   const tempIncomeCostLabel =
     tempIncomeSocialInsurance !== 0
       ? 'additional tax and social insurance'
       : 'income and residence tax';
-  const approxPrefix = tempIncome.isEstimated ? '≈ ' : '';
-  const formattedTempIncomeCost = `${approxPrefix}${formatJPY(tempIncomeTotalCost)}`;
-  const formattedOutOfPocketTotal = `${isEstimatedTempCost ? '≈ ' : ''}${formatJPY(taxReturnOutOfPocketCost)}`;
 
   const exceedsResidenceCeiling =
     donationAmount > activeFurusato.calculationBreakdown.donationIncomeCeiling;

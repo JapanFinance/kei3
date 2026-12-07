@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography';
 import React, { useState } from 'react';
 
 import { getNationalBasicDeductionTiers } from '../../../../data/nationalBasicDeduction';
-import type { TakeHomeResults, TakeHomeInputs } from '../../../../types/tax';
+import type { TakeHomeResults } from '../../../../types/tax';
 import { formatJPY } from '../../../../utils/formatters';
 import { applyDeductionSpillover } from '../../../../utils/investmentIncome';
 import { SIMPLE_TOOLTIP_ICON } from '../../../ui/constants';
@@ -42,20 +42,20 @@ const formatReduction = (amount: number): string => formatJPY(amount > 0 ? -amou
 
 interface IncomeTaxSectionProps {
   results: TakeHomeResults;
-  inputs: TakeHomeInputs;
+  incomeYear: number;
   totalSocialInsurance: number;
   totalIncomeTax: number;
 }
 
 export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
   results,
-  inputs,
+  incomeYear,
   totalSocialInsurance,
   totalIncomeTax,
 }) => {
   const [showIncomeTaxForeignCredit, setShowIncomeTaxForeignCredit] = useState(false);
 
-  const basicDeductionTiers = getNationalBasicDeductionTiers(inputs.incomeYear);
+  const basicDeductionTiers = getNationalBasicDeductionTiers(incomeYear);
 
   // Investment income reported under 申告分離課税 is taxed inside the calculation below; the
   // amounts left to withholding are settled by the tax withheld at source, which is shown as a
@@ -179,7 +179,7 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
               <AdditionalDeductionsTooltip
                 deductions={results.additionalDeductions}
                 personalDeductions={results.personalDeductions}
-                incomeYear={inputs.incomeYear}
+                incomeYear={incomeYear}
                 taxType="national"
               />
             </span>

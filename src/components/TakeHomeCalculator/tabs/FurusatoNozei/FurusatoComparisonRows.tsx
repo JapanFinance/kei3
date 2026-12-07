@@ -9,7 +9,7 @@ import React from 'react';
 
 export const CELL_PADDING_SX = { py: 0.75, px: 1, verticalAlign: 'middle' } as const;
 
-export type SxObject = Exclude<SxProps<Theme>, readonly unknown[] | ((theme: Theme) => unknown)>;
+type SxObject = Exclude<SxProps<Theme>, readonly unknown[] | ((theme: Theme) => unknown)>;
 
 const DISABLED_CELL_VALUE = (
   <Box component="span" aria-label="Unavailable">

@@ -4,7 +4,7 @@
 import Box from '@mui/material/Box';
 import Collapse from '@mui/material/Collapse';
 import Typography from '@mui/material/Typography';
-import React, { useState } from 'react';
+import React from 'react';
 
 import { RELATIONSHIPS } from '../../../../types/dependents';
 import type { BonusIncomeStream } from '../../../../types/incomeStreams';
@@ -57,12 +57,13 @@ interface PensionSectionProps {
   bonuses: BonusIncomeStream[];
   isLatterStage: boolean;
   isNationalHealthInsurance: boolean;
-  isIncomeBasedProvider: boolean;
   rawMonthlyRemuneration: number;
   pensionSMR: number;
   pensionGrade: number;
   capStatus: CapStatus;
   isMobile: boolean;
+  showFamilyPensionBreakdown: boolean;
+  onToggleFamilyPensionBreakdown: () => void;
 }
 
 export const PensionSection: React.FC<PensionSectionProps> = ({
@@ -71,14 +72,15 @@ export const PensionSection: React.FC<PensionSectionProps> = ({
   bonuses,
   isLatterStage,
   isNationalHealthInsurance,
-  isIncomeBasedProvider,
   rawMonthlyRemuneration,
   pensionSMR,
   pensionGrade,
   capStatus,
   isMobile,
+  showFamilyPensionBreakdown,
+  onToggleFamilyPensionBreakdown,
 }) => {
-  const [showFamilyPensionBreakdown, setShowFamilyPensionBreakdown] = useState(false);
+  const isIncomeBasedProvider = isNationalHealthInsurance || isLatterStage;
 
   const nationalPensionDue = isSubjectToNationalPension(inputs.ageRange);
   const employeesPensionDue = isSubjectToEmployeesPension(inputs.ageRange);
@@ -120,7 +122,7 @@ export const PensionSection: React.FC<PensionSectionProps> = ({
               label="Family"
               disclosure={{
                 expanded: showFamilyPensionBreakdown,
-                onToggle: () => setShowFamilyPensionBreakdown(open => !open),
+                onToggle: onToggleFamilyPensionBreakdown,
                 controlsId: FAMILY_NATIONAL_PENSION_ID,
               }}
               labelSuffix={

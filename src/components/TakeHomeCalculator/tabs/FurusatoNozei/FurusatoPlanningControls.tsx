@@ -9,7 +9,7 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Collapse from '@mui/material/Collapse';
 import { useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
-import React, { useState } from 'react';
+import React from 'react';
 
 import {
   FURUSATO_AVERAGE_ECONOMIC_BENEFIT_RATE,
@@ -28,6 +28,8 @@ interface FurusatoPlanningControlsProps {
   furusatoPlan?: FurusatoNozeiPlan | undefined;
   onFurusatoPlanChange?: ((plan: FurusatoNozeiPlan) => void) | undefined;
   hasPositiveTemporaryIncomeCost: boolean;
+  showGiftBenefitEditor: boolean;
+  onShowGiftBenefitEditorChange: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export const FurusatoPlanningControls: React.FC<FurusatoPlanningControlsProps> = ({
@@ -35,9 +37,10 @@ export const FurusatoPlanningControls: React.FC<FurusatoPlanningControlsProps> =
   furusatoPlan,
   onFurusatoPlanChange,
   hasPositiveTemporaryIncomeCost,
+  showGiftBenefitEditor,
+  onShowGiftBenefitEditorChange,
 }) => {
   const theme = useTheme();
-  const [showGiftBenefitEditor, setShowGiftBenefitEditor] = useState(false);
 
   const tempIncome = activeFurusato.giftTemporaryIncome;
   const isCustomDonation = furusatoPlan?.donationAmount !== undefined;
@@ -157,7 +160,7 @@ export const FurusatoPlanningControls: React.FC<FurusatoPlanningControlsProps> =
         >
           <Box sx={{ display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>
             <ButtonBase
-              onClick={() => setShowGiftBenefitEditor(open => !open)}
+              onClick={() => onShowGiftBenefitEditorChange(open => !open)}
               aria-expanded={showGiftBenefitEditor}
               aria-controls={showGiftBenefitEditor ? GIFT_BENEFIT_INPUT_ID : undefined}
               sx={{
@@ -212,7 +215,7 @@ export const FurusatoPlanningControls: React.FC<FurusatoPlanningControlsProps> =
               <Button
                 size="small"
                 variant="text"
-                onClick={() => setShowGiftBenefitEditor(true)}
+                onClick={() => onShowGiftBenefitEditorChange(true)}
                 color={hasPositiveTemporaryIncomeCost ? 'warning' : 'primary'}
                 sx={{
                   py: 0,

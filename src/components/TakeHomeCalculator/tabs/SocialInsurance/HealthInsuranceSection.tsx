@@ -104,6 +104,7 @@ interface HealthInsuranceSectionProps {
   inputs: TakeHomeInputs;
   isLatterStage: boolean;
   isNationalHealthInsurance: boolean;
+  householdNHI: TakeHomeResults['nhiHousehold'];
   rawMonthlyRemuneration: number;
   healthSMR: number;
   healthGrade: number;
@@ -117,6 +118,7 @@ export const HealthInsuranceSection: React.FC<HealthInsuranceSectionProps> = ({
   inputs,
   isLatterStage,
   isNationalHealthInsurance,
+  householdNHI,
   rawMonthlyRemuneration,
   healthSMR,
   healthGrade,
@@ -124,43 +126,6 @@ export const HealthInsuranceSection: React.FC<HealthInsuranceSectionProps> = ({
   capStatus,
   isMobile,
 }) => {
-  const taxpayerNHIRows: NHIPortionValues = {
-    medical: {
-      value: results.nhiBreakdown?.medicalPortion ?? 0,
-      show: true,
-      capped: Boolean(capStatus.healthInsuranceCapDetails?.medicalCapped),
-    },
-    elderlySupport: {
-      value: results.nhiBreakdown?.elderlySupportPortion ?? 0,
-      show: true,
-      capped: Boolean(capStatus.healthInsuranceCapDetails?.supportCapped),
-    },
-    longTermCare: {
-      value: results.nhiBreakdown?.longTermCarePortion ?? 0,
-      show:
-        (results.nhiHousehold?.householdPortions.longTermCare ??
-          results.nhiBreakdown?.longTermCarePortion ??
-          0) > 0,
-      capped: Boolean(capStatus.healthInsuranceCapDetails?.ltcCapped),
-    },
-    childSupport: {
-      value: results.nhiBreakdown?.childSupportPortion ?? 0,
-      show:
-        (results.nhiHousehold?.householdPortions.childSupport ??
-          results.nhiBreakdown?.childSupportPortion ??
-          0) > 0,
-      capped: Boolean(capStatus.healthInsuranceCapDetails?.childSupportCapped),
-    },
-  };
-
-  const householdNHI =
-    !isNationalHealthInsurance &&
-    results.householdNHIPremiumPaidByTaxpayer !== undefined &&
-    results.householdNHIPremiumPaidByTaxpayer > 0 &&
-    results.nhiHousehold
-      ? results.nhiHousehold
-      : undefined;
-
   return (
     <>
       {/* Health Insurance */}
@@ -237,7 +202,34 @@ export const HealthInsuranceSection: React.FC<HealthInsuranceSectionProps> = ({
                 </Typography>
               )}
             <NHIPortionRows
-              rows={taxpayerNHIRows}
+              rows={{
+                medical: {
+                  value: results.nhiBreakdown?.medicalPortion ?? 0,
+                  show: true,
+                  capped: Boolean(capStatus.healthInsuranceCapDetails?.medicalCapped),
+                },
+                elderlySupport: {
+                  value: results.nhiBreakdown?.elderlySupportPortion ?? 0,
+                  show: true,
+                  capped: Boolean(capStatus.healthInsuranceCapDetails?.supportCapped),
+                },
+                longTermCare: {
+                  value: results.nhiBreakdown?.longTermCarePortion ?? 0,
+                  show:
+                    (results.nhiHousehold?.householdPortions.longTermCare ??
+                      results.nhiBreakdown?.longTermCarePortion ??
+                      0) > 0,
+                  capped: Boolean(capStatus.healthInsuranceCapDetails?.ltcCapped),
+                },
+                childSupport: {
+                  value: results.nhiBreakdown?.childSupportPortion ?? 0,
+                  show:
+                    (results.nhiHousehold?.householdPortions.childSupport ??
+                      results.nhiBreakdown?.childSupportPortion ??
+                      0) > 0,
+                  capped: Boolean(capStatus.healthInsuranceCapDetails?.childSupportCapped),
+                },
+              }}
               results={results}
               inputs={inputs}
               capStatus={capStatus}

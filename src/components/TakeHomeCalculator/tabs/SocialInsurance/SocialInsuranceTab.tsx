@@ -6,7 +6,7 @@ import Box from '@mui/material/Box';
 import { useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import React from 'react';
+import React, { useState } from 'react';
 
 import { getCustomProviderRates } from '../../../../data/employeesHealthInsurance/providerRates';
 import { findSMRBracket } from '../../../../data/employeesHealthInsurance/smrBrackets';
@@ -43,6 +43,7 @@ interface SocialInsuranceTabProps {
 const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [showFamilyPensionBreakdown, setShowFamilyPensionBreakdown] = useState(false);
 
   const totalSocialInsurance = totalSocialInsurancePaid(results);
 
@@ -167,6 +168,14 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
   const pensionBracket = findPensionBracket(rawMonthlyRemuneration);
   const pensionSMR = pensionBracket.smrAmount;
   const pensionGrade = pensionBracket.grade;
+
+  const householdNHI =
+    !isNationalHealthInsurance &&
+    results.householdNHIPremiumPaidByTaxpayer !== undefined &&
+    results.householdNHIPremiumPaidByTaxpayer > 0 &&
+    results.nhiHousehold
+      ? results.nhiHousehold
+      : undefined;
 
   return (
     <Box>
@@ -296,27 +305,25 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
 
       {/* For taxpayers on non-NHI systems (e.g. EHI) whose household members are on NHI,
           show the Household NHI Calculation Base alongside income and remuneration */}
-      {!isNationalHealthInsurance &&
-        results.householdNHIPremiumPaidByTaxpayer !== undefined &&
-        results.householdNHIPremiumPaidByTaxpayer > 0 &&
-        results.nhiHousehold && (
-          <ResultRow
-            label="NHI Calculation Base"
-            labelSuffix={
-              <DetailedTooltip title="NHI Calculation Base">
-                <NHICalculationBaseTooltip results={results} inputs={inputs} />
-              </DetailedTooltip>
-            }
-            value={formatJPY(results.nhiHousehold.calculationBase)}
-            type="default"
-          />
-        )}
+      {householdNHI && (
+        <ResultRow
+          label="NHI Calculation Base"
+          labelSuffix={
+            <DetailedTooltip title="NHI Calculation Base">
+              <NHICalculationBaseTooltip results={results} inputs={inputs} />
+            </DetailedTooltip>
+          }
+          value={formatJPY(householdNHI.calculationBase)}
+          type="default"
+        />
+      )}
 
       <HealthInsuranceSection
         results={results}
         inputs={inputs}
         isLatterStage={isLatterStage}
         isNationalHealthInsurance={isNationalHealthInsurance}
+        householdNHI={householdNHI}
         rawMonthlyRemuneration={rawMonthlyRemuneration}
         healthSMR={healthSMR}
         healthGrade={healthGrade}
@@ -331,12 +338,13 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
         bonuses={bonuses}
         isLatterStage={isLatterStage}
         isNationalHealthInsurance={isNationalHealthInsurance}
-        isIncomeBasedProvider={isIncomeBasedProvider}
         rawMonthlyRemuneration={rawMonthlyRemuneration}
         pensionSMR={pensionSMR}
         pensionGrade={pensionGrade}
         capStatus={capStatus}
         isMobile={isMobile}
+        showFamilyPensionBreakdown={showFamilyPensionBreakdown}
+        onToggleFamilyPensionBreakdown={() => setShowFamilyPensionBreakdown(open => !open)}
       />
 
       {/* Long-term Care Insurance (第1号被保険者, ages 65+) */}

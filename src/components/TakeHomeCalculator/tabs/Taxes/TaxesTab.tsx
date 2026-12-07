@@ -113,7 +113,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
       {/* Income Tax Calculation */}
       <IncomeTaxSection
         results={results}
-        inputs={inputs}
+        incomeYear={inputs.incomeYear}
         totalSocialInsurance={totalSocialInsurance}
         totalIncomeTax={totalIncomeTax}
       />
@@ -121,7 +121,7 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
       {/* Residence Tax Calculation */}
       <ResidenceTaxSection
         results={results}
-        inputs={inputs}
+        incomeYear={inputs.incomeYear}
         totalResidenceTax={totalResidenceTax}
       />
 

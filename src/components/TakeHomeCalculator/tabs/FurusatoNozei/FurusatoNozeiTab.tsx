@@ -69,6 +69,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
   const tempIncome = activeFurusato.giftTemporaryIncome;
   const [showResidenceTaxDetails, setShowResidenceTaxDetails] = useState(false);
   const [showTemporaryIncomeDetails, setShowTemporaryIncomeDetails] = useState(false);
+  const [showGiftBenefitEditor, setShowGiftBenefitEditor] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<FilingMethod | null>(null);
 
   // If no Furusato Nozei data, show a message
@@ -218,6 +219,8 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
         furusatoPlan={furusatoPlan}
         onFurusatoPlanChange={onFurusatoPlanChange}
         hasPositiveTemporaryIncomeCost={hasPositiveTemporaryIncomeCost}
+        showGiftBenefitEditor={showGiftBenefitEditor}
+        onShowGiftBenefitEditorChange={setShowGiftBenefitEditor}
       />
 
       {/* Responsive One-Stop vs. Tax Return Comparison */}
@@ -581,6 +584,12 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
                     <FurusatoTaxReturnCostTooltip
                       activeFurusato={activeFurusato}
                       results={results}
+                      taxReturnOutOfPocketCost={taxReturnOutOfPocketCost}
+                      tempIncomeTotalCost={tempIncomeTotalCost}
+                      tempIncomeSocialInsurance={tempIncomeSocialInsurance}
+                      hasPositiveTemporaryIncomeCost={hasPositiveTemporaryIncomeCost}
+                      formattedTempIncomeCost={formattedTempIncomeCost}
+                      formattedOutOfPocketTotal={formattedOutOfPocketTotal}
                       hasHighOneStopCost={hasHighOneStopCost}
                     />
                   )}
