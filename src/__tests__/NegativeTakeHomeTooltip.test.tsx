@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import NegativeTakeHomeTooltip from '../components/TakeHomeCalculator/tabs/NegativeTakeHomeTooltip';
+import NegativeTakeHomeTooltip from '../components/TakeHomeCalculator/tabs/Summary/NegativeTakeHomeTooltip';
 import {
   DEFAULT_PROVIDER,
   DEPENDENT_COVERAGE_ID,

@@ -5,7 +5,7 @@ import { createTheme } from '@mui/material/styles';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
-import FurusatoNozeiTab from '../components/TakeHomeCalculator/tabs/FurusatoNozeiTab';
+import FurusatoNozeiTab from '../components/TakeHomeCalculator/tabs/FurusatoNozei/FurusatoNozeiTab';
 import { DECLARATION_SPECIAL_CREDIT_RATIOS } from '../data/furusatoNozei';
 import { percentTo, Rate } from '../data/rate';
 import type {

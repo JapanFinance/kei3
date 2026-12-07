@@ -5,7 +5,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, describe, it, expect, beforeAll } from 'vitest';
 
-import SocialInsuranceTab from '../components/TakeHomeCalculator/tabs/SocialInsuranceTab';
+import SocialInsuranceTab from '../components/TakeHomeCalculator/tabs/SocialInsurance/SocialInsuranceTab';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import type { CommutingAllowanceIncomeStream } from '../types/incomeStreams';
 import type { TakeHomeResults, TakeHomeInputs } from '../types/tax';

@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 
-import NetBusinessAndMiscIncomeTooltip from '../components/TakeHomeCalculator/tabs/NetBusinessAndMiscIncomeTooltip';
+import NetBusinessAndMiscIncomeTooltip from '../components/TakeHomeCalculator/tabs/shared/IncomeOverview/NetBusinessAndMiscIncomeTooltip';
 import { formatJPY } from '../utils/formatters';
 
 // Render the DetailedTooltip body inline so the breakdown is queryable without hovering.

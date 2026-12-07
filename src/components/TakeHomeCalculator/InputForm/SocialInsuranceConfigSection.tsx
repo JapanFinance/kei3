@@ -40,7 +40,7 @@ import {
 import { SIMPLE_TOOLTIP_ICON } from '../../ui/constants';
 import { SpinnerNumberField } from '../../ui/SpinnerNumberField';
 import { DetailedTooltip, SimpleTooltip } from '../../ui/Tooltips';
-import LongTermCareCategory1PremiumTooltip from '../tabs/LongTermCareCategory1PremiumTooltip';
+import LongTermCareCategory1PremiumTooltip from '../tabs/SocialInsurance/LongTermCareCategory1PremiumTooltip';
 import { fieldLabelSx, sharedInputSx } from './inputFormStyles';
 
 interface SocialInsuranceConfigSectionProps {

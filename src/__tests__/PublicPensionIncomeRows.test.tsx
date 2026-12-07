@@ -4,8 +4,8 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-import SocialInsuranceTab from '../components/TakeHomeCalculator/tabs/SocialInsuranceTab';
-import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
+import SocialInsuranceTab from '../components/TakeHomeCalculator/tabs/SocialInsurance/SocialInsuranceTab';
+import TaxesTab from '../components/TakeHomeCalculator/tabs/Taxes/TaxesTab';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import type { IncomeStream } from '../types/incomeStreams';

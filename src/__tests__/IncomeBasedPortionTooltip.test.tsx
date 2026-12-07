@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 
-import IncomeBasedPortionTooltip from '../components/TakeHomeCalculator/tabs/IncomeBasedPortionTooltip';
+import IncomeBasedPortionTooltip from '../components/TakeHomeCalculator/tabs/Taxes/IncomeBasedPortionTooltip';
 import { formatJPY } from '../utils/formatters';
 
 // Render the DetailedTooltip body inline so the content is queryable without hovering.

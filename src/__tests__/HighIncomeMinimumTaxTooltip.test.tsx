@@ -5,8 +5,8 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 
-import { HighIncomeMinimumTaxTooltip } from '../components/TakeHomeCalculator/tabs/HighIncomeMinimumTaxTooltip';
-import TaxesTab from '../components/TakeHomeCalculator/tabs/TaxesTab';
+import { HighIncomeMinimumTaxTooltip } from '../components/TakeHomeCalculator/tabs/Taxes/HighIncomeMinimumTaxTooltip';
+import TaxesTab from '../components/TakeHomeCalculator/tabs/Taxes/TaxesTab';
 import { percentTo } from '../data/rate';
 import type { HighIncomeMinimumTaxResult } from '../types/deductionsAndCredits';
 import {

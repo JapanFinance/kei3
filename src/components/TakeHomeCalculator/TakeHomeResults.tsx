@@ -18,10 +18,10 @@ import {
 } from '../../utils/furusatoNozei';
 import { useLoadMilestone } from '../../utils/loadMilestones';
 import { simulateFurusatoNozei } from '../../utils/taxCalculations';
-import FurusatoNozeiTab from './tabs/FurusatoNozeiTab';
-import SocialInsuranceTab from './tabs/SocialInsuranceTab';
-import SummaryTab from './tabs/SummaryTab';
-import TaxesTab from './tabs/TaxesTab';
+import FurusatoNozeiTab from './tabs/FurusatoNozei/FurusatoNozeiTab';
+import SocialInsuranceTab from './tabs/SocialInsurance/SocialInsuranceTab';
+import SummaryTab from './tabs/Summary/SummaryTab';
+import TaxesTab from './tabs/Taxes/TaxesTab';
 
 interface DetailedTaxResultsProps {
   results: TakeHomeResultsWithFurusato;
