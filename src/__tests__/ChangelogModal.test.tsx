@@ -7,7 +7,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import changelogContent from '../../CHANGELOG.md?raw';
-import ChangelogModal, { EntryBody } from '../components/ChangelogModal';
+import { EntryBody } from '../components/ChangelogEntryContent';
+import ChangelogModal from '../components/ChangelogModal';
 import { CHANGELOG_FEED_PATH } from '../utils/changelogLinks';
 import { parseChangelog } from '../utils/changelogUtils';
 
