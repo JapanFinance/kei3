@@ -24,7 +24,6 @@ import type {
   TakeHomeInputs,
   WithholdingOnlyInvestmentIncome,
 } from '../../../types/tax';
-import { countDependentsWithinEligibilityIncome } from '../../../utils/dependentDeductions';
 import { formatJPY } from '../../../utils/formatters';
 import { applyDeductionSpillover } from '../../../utils/investmentIncome';
 import {
@@ -1416,13 +1415,12 @@ const TaxesTab: React.FC<TaxesTabProps> = ({ results, inputs }) => {
                 limit={
                   results.residenceTax.nonTaxableLimit ??
                   getResidenceTaxExemptionLimits(
-                    countDependentsWithinEligibilityIncome(inputs.dependents, inputs.incomeYear),
+                    results.dependentDeductions?.qualifiedDependentsCount ?? 0,
                   ).perCapitaLimit
                 }
-                qualifiedDependentsCount={countDependentsWithinEligibilityIncome(
-                  inputs.dependents,
-                  inputs.incomeYear,
-                )}
+                qualifiedDependentsCount={
+                  results.dependentDeductions?.qualifiedDependentsCount ?? 0
+                }
               />
             ) : results.residenceTax.nonTaxableStatus ? (
               <SimpleTooltip>

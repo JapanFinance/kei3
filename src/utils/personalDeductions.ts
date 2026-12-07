@@ -21,6 +21,12 @@
  * - 人的控除額の差: https://laws.e-gov.go.jp/law/325AC0000000226#Mp-Ch_3-Se_1-Ss_2-At_314_6
  */
 
+import {
+  DISABILITY_DEDUCTION_AMOUNTS,
+  getSingleParentChildIncomeLimit,
+  WIDOW_AND_SINGLE_PARENT_DEDUCTION_AMOUNTS,
+  WIDOW_SINGLE_PARENT_INCOME_LIMIT,
+} from '../data/personalDeductions';
 import type { Dependent } from '../types/dependents';
 import type {
   PersonalCircumstancesInput,
@@ -31,68 +37,6 @@ import {
   calculateDependentTotalNetIncome,
   getDependentEligibilityMax,
 } from './dependentDeductions';
-
-/**
- * Maximum 合計所得金額 for both 寡婦控除 and ひとり親控除 (所法2①三十・三十一). The other
- * statutory requirements — not having remarried, having no 事実婚 partner, and (for an ひとり親)
- * having a 生計を一にする子 whose 総所得金額等 is within the threshold — are asserted by the user,
- * since the calculator cannot observe them.
- */
-export const WIDOW_SINGLE_PARENT_INCOME_LIMIT = 5_000_000;
-
-/**
- * The ひとり親's qualifying child: 総所得金額等 limits by income year, newest-first
- * (所令11条の2第2項, delegated from 所法2条1項31号イ). Its values have tracked the 扶養親族
- * eligibility threshold's history, but the provision sets its own figure.
- * The same provision also requires the child not to be another person's 同一生計配偶者 or
- * 扶養親族, and sets no age limit.
- */
-const SINGLE_PARENT_CHILD_INCOME_LIMIT_PERIODS: ReadonlyArray<{
-  effectiveYear: number;
-  limit: number;
-}> = [
-  // R8 (2026): raised from 58万 to 62万 per 令和8年度税制改正
-  { effectiveYear: 2026, limit: 620_000 },
-  // R7 (2025): raised from 48万 to 58万 per 令和7年度税制改正
-  { effectiveYear: 2025, limit: 580_000 },
-];
-
-/** The ひとり親 qualifying child's 総所得金額等 limit for the given income year. */
-export const getSingleParentChildIncomeLimit = (year: number): number => {
-  for (const period of SINGLE_PARENT_CHILD_INCOME_LIMIT_PERIODS) {
-    if (year >= period.effectiveYear) return period.limit;
-  }
-  return SINGLE_PARENT_CHILD_INCOME_LIMIT_PERIODS[
-    SINGLE_PARENT_CHILD_INCOME_LIMIT_PERIODS.length - 1
-  ]!.limit;
-};
-
-/**
- * Deduction amounts and their statutory 人的控除額の差, by category.
- *
- * `statutoryDifference` is the figure 地方税法第314条の6第1号イ names for the 調整控除, NOT the
- * arithmetic `national - residence`. The two coincide everywhere here except ひとり親（父）, where
- * the statute says ¥10,000 though the amounts differ by ¥50,000 — the table in the law predates
- * the 2020 merge of 寡夫控除 into ひとり親控除 and was carried over unchanged for fathers.
- *
- * The two disability rows apply the same statutory rows as the dependent-side 障害者控除 — the
- * amounts in `dependentDeductions.ts` (NATIONAL_TAX_DEDUCTIONS / RESIDENCE_TAX_DEDUCTIONS) and
- * the differences in `residenceTax.ts` (STATUTORY_DEDUCTION_DIFFERENCES) — because 所法79 and
- * 314条の6 make no taxpayer/dependent distinction. An amendment must change both sides together;
- * only 同居特別障害者 is dependent-side-only, which is why it has no row here.
- */
-const PERSONAL_DEDUCTIONS = {
-  /** 障害者控除（一般の障害者）— 314条の6第1号イ(1)(i) */
-  disabilityRegular: { national: 270_000, residence: 260_000, statutoryDifference: 10_000 },
-  /** 障害者控除（特別障害者）— 314条の6第1号イ(1)(ii) */
-  disabilitySpecial: { national: 400_000, residence: 300_000, statutoryDifference: 100_000 },
-  /** 寡婦控除 — 314条の6第1号イ(3) */
-  widow: { national: 270_000, residence: 260_000, statutoryDifference: 10_000 },
-  /** ひとり親控除（母）— 314条の6第1号イ(4) */
-  singleParentMother: { national: 350_000, residence: 300_000, statutoryDifference: 50_000 },
-  /** ひとり親控除（父）— 314条の6第1号イ(3) */
-  singleParentFather: { national: 350_000, residence: 300_000, statutoryDifference: 10_000 },
-} as const;
 
 /**
  * Calculates the taxpayer's own 人的控除 from their selected circumstances.
@@ -114,8 +58,8 @@ export const calculatePersonalDeductions = (
   if (circumstances.disability !== 'none') {
     const amounts =
       circumstances.disability === 'special'
-        ? PERSONAL_DEDUCTIONS.disabilitySpecial
-        : PERSONAL_DEDUCTIONS.disabilityRegular;
+        ? DISABILITY_DEDUCTION_AMOUNTS.special
+        : DISABILITY_DEDUCTION_AMOUNTS.regular;
     items.push({ key: 'disability', ...amounts });
   }
 
@@ -123,13 +67,19 @@ export const calculatePersonalDeductions = (
     switch (circumstances.widowOrSingleParent) {
       case 'widowDivorced':
       case 'widowBereaved':
-        items.push({ key: 'widow', ...PERSONAL_DEDUCTIONS.widow });
+        items.push({ key: 'widow', ...WIDOW_AND_SINGLE_PARENT_DEDUCTION_AMOUNTS.widow });
         break;
       case 'singleParentMother':
-        items.push({ key: 'singleParent', ...PERSONAL_DEDUCTIONS.singleParentMother });
+        items.push({
+          key: 'singleParent',
+          ...WIDOW_AND_SINGLE_PARENT_DEDUCTION_AMOUNTS.singleParentMother,
+        });
         break;
       case 'singleParentFather':
-        items.push({ key: 'singleParent', ...PERSONAL_DEDUCTIONS.singleParentFather });
+        items.push({
+          key: 'singleParent',
+          ...WIDOW_AND_SINGLE_PARENT_DEDUCTION_AMOUNTS.singleParentFather,
+        });
         break;
       case 'none':
         break;

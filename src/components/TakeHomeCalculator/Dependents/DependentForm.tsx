@@ -38,8 +38,6 @@ import type { HealthInsuranceProviderId } from '../../../types/healthInsurance';
 import {
   calculateDependentDeductions,
   calculateDependentNetIncomeComponents,
-  calculateDependentNetPublicPensionIncome,
-  calculateDependentTotalNetIncome,
 } from '../../../utils/dependentDeductions';
 import { formatJPY } from '../../../utils/formatters';
 import { getAutoHealthInsuranceLabel } from '../../../utils/nhiHousehold';
@@ -161,8 +159,13 @@ export const DependentForm: React.FC<DependentFormProps> = ({
   const canSubmit = true; // All fields have defaults, always submittable
 
   const incomeProfile = { income, ageRange, disability };
-  const { netEmploymentIncome, incomeAdjustmentDeduction, pensionIncomeAdjustmentDeduction } =
-    calculateDependentNetIncomeComponents(incomeProfile, incomeYear);
+  const {
+    netEmploymentIncome,
+    netPublicPensionIncome,
+    incomeAdjustmentDeduction,
+    pensionIncomeAdjustmentDeduction,
+    totalNetIncome,
+  } = calculateDependentNetIncomeComponents(incomeProfile, incomeYear);
   const incomeAdjustmentNote = describeIncomeAdjustmentDeduction(
     incomeAdjustmentDeduction,
     pensionIncomeAdjustmentDeduction,
@@ -455,9 +458,7 @@ export const DependentForm: React.FC<DependentFormProps> = ({
                       </TableCell>
                       <TableCell align="right">
                         <Typography variant="body2" sx={{ fontSize: 'inherit' }}>
-                          {formatJPY(
-                            calculateDependentNetPublicPensionIncome(incomeProfile, incomeYear),
-                          )}
+                          {formatJPY(netPublicPensionIncome)}
                         </Typography>
                       </TableCell>
                     </TableRow>
@@ -508,7 +509,7 @@ export const DependentForm: React.FC<DependentFormProps> = ({
                           variant="body2"
                           sx={{ fontWeight: 'bold', fontSize: 'inherit' }}
                         >
-                          {formatJPY(calculateDependentTotalNetIncome(incomeProfile, incomeYear))}
+                          {formatJPY(totalNetIncome)}
                         </Typography>
                       </TableCell>
                     </TableRow>
@@ -697,8 +698,8 @@ export const DependentForm: React.FC<DependentFormProps> = ({
                         taxpayerPaysNationalPension,
                       };
 
-                      // Calculate all deductions for this dependent
-                      const results = calculateDependentDeductions([tempDependent], incomeYear);
+                      // Calculate all deductions for this dependent (non-spouse deductions do not depend on taxpayer income)
+                      const results = calculateDependentDeductions([tempDependent], incomeYear, 0);
                       const rows: React.ReactNode[] = [];
 
                       // Dependent Deduction

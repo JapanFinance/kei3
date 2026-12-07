@@ -27,10 +27,7 @@ import {
   STATUTORY_AGE_BANDS,
   taxpayerAgeCoversBand,
 } from '../types/taxpayerAge';
-import {
-  calculateDependentNetPublicPensionIncome,
-  calculateDependentTotalNetIncome,
-} from './dependentDeductions';
+import { calculateDependentNetIncomeComponents } from './dependentDeductions';
 import { premiumCalculationBase } from './healthInsuranceCalculator';
 
 /**
@@ -196,8 +193,8 @@ export function composeNHIHousehold(params: ComposeNHIHouseholdParams): NHIHouse
         ? dependentAgeCoversBand(dep.ageRange, SPOUSE_AGE_BANDS.publicPensionDeductionElderly)
         : dependentAgeCoversBand(dep.ageRange, DEPENDENT_AGE_BANDS.publicPensionDeductionElderly);
 
-    const netIncome = calculateDependentTotalNetIncome(dep, incomeYear);
-    const netPublicPensionIncome = calculateDependentNetPublicPensionIncome(dep, incomeYear);
+    const { totalNetIncome: netIncome, netPublicPensionIncome } =
+      calculateDependentNetIncomeComponents(dep, incomeYear);
     const elderlyPensionSpecialDeduction = isElderly65Plus
       ? Math.min(netPublicPensionIncome, NHI_ELDERLY_PENSION_REDUCTION_SPECIAL_DEDUCTION)
       : 0;

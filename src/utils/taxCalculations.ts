@@ -58,7 +58,6 @@ import {
 import { calculateAdditionalDeductions } from './additionalDeductions';
 import {
   calculateDependentDeductions,
-  countDependentsWithinEligibilityIncome,
   hasIncomeAdjustmentDeductionDependent,
 } from './dependentDeductions';
 import { calculateForeignTaxCredit } from './foreignTaxCredit';
@@ -142,20 +141,21 @@ const calculateIncomeAdjustmentDeduction = (
 
 /**
  * The 所得段階 judgment's view of the taxpayer and their household: the income measures the
- * statute tests, plus who in the household is 住民税課税. The residence-tax side is derived here
- * rather than reused from {@link calculateResidenceTax} because the premium is settled during the
- * social-insurance stage, before any dependent deductions exist.
+ * statute tests, plus who in the household is 住民税課税. The residence-tax exemption check is
+ * evaluated here directly because the premium is settled during the social-insurance stage,
+ * before residence tax is computed.
  */
 const longTermCareCategory1TierInputs = (
   inputs: TakeHomeInputs,
   income: { netIncome: number; grossPublicPensionIncome: number; netPublicPensionIncome: number },
+  qualifiedDependentsCount: number,
 ): LongTermCareCategory1TierInputs => ({
   totalNetIncome: income.netIncome,
   grossPublicPensionIncome: income.grossPublicPensionIncome,
   netPublicPensionIncome: income.netPublicPensionIncome,
   taxpayerIsTaxable: !isResidenceTaxExempt(
     income.netIncome,
-    countDependentsWithinEligibilityIncome(inputs.dependents, inputs.incomeYear),
+    qualifiedDependentsCount,
     inputs.ageRange,
     inputs.personalCircumstances,
   ),
@@ -1377,6 +1377,12 @@ function calculateTaxesCore(
     options.furusatoGiftTemporaryIncome,
   );
 
+  const dependentDeductions = calculateDependentDeductions(
+    inputs.dependents,
+    incomeYear,
+    netIncome,
+  );
+
   let healthInsurance = 0;
   let pensionPayments = 0;
   let employmentInsurance = 0;
@@ -1491,8 +1497,9 @@ function calculateTaxesCore(
       // The full exemption (全額免除) zeroes the contribution when requested and the income
       // test passes; the statutory test is on 前年所得, applied here to the current year's
       // 合計所得金額 (steady-state single-year model).
-      const dependentCount = countDependentsWithinEligibilityIncome(inputs.dependents, incomeYear);
-      const incomeThreshold = calculateNationalPensionFullExemptionThreshold(dependentCount);
+      const incomeThreshold = calculateNationalPensionFullExemptionThreshold(
+        dependentDeductions.qualifiedDependentsCount,
+      );
       const requested = inputs.nationalPensionExemption ?? false;
       const eligible = netIncome <= incomeThreshold;
       const applied = requested && eligible;
@@ -1528,11 +1535,15 @@ function calculateTaxesCore(
         longTermCareCategory1Premium = Math.max(0, inputs.longTermCareCategory1Premium || 0);
       } else {
         longTermCareCategory1Estimate = estimateLongTermCareCategory1Premium(
-          longTermCareCategory1TierInputs(inputs, {
-            netIncome,
-            grossPublicPensionIncome,
-            netPublicPensionIncome,
-          }),
+          longTermCareCategory1TierInputs(
+            inputs,
+            {
+              netIncome,
+              grossPublicPensionIncome,
+              netPublicPensionIncome,
+            },
+            dependentDeductions.qualifiedDependentsCount,
+          ),
           incomeYear,
           inputs.region,
         );
@@ -1569,12 +1580,6 @@ function calculateTaxesCore(
   // feed the residence-tax 調整控除 via their 人的控除額の差 — which calculateResidenceTax reads
   // from inputs.personalCircumstances itself, so only the national side is taken from here.
   const personalDeductions = calculatePersonalDeductions(inputs.personalCircumstances, netIncome);
-
-  const dependentDeductions = calculateDependentDeductions(
-    inputs.dependents,
-    incomeYear,
-    netIncome,
-  );
 
   const nationalIncomeTaxBasicDeduction = calculateNationalIncomeTaxBasicDeduction(
     netIncome,

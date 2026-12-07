@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { INCOME_ADJUSTMENT_EMPLOYMENT_INCOME_THRESHOLD } from '../../data/netEmploymentIncome';
-import type { AdditionalDeductionItem, PersonalDeductionItem } from '../../types/tax';
-import { formatJPY } from '../../utils/formatters';
 import {
   getSingleParentChildIncomeLimit,
   WIDOW_SINGLE_PARENT_INCOME_LIMIT,
-} from '../../utils/personalDeductions';
+} from '../../data/personalDeductions';
+import type { AdditionalDeductionItem, PersonalDeductionItem } from '../../types/tax';
+import { formatJPY } from '../../utils/formatters';
 
 /**
  * Display + explanatory metadata for a deduction entered in the Additional Deductions & Credits

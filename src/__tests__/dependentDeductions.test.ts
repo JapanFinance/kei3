@@ -931,7 +931,7 @@ describe('同居老親等 (cohabiting elderly direct ascendant) deduction', () =
     });
 
   it('cohabiting elderly parent gets the 同居老親等 amounts and type', () => {
-    const result = calculateDependentDeductions([makeElderly('parent', true)], TEST_INCOME_YEAR);
+    const result = calculateDependentDeductions([makeElderly('parent', true)], TEST_INCOME_YEAR, 0);
 
     expect(result.nationalTax.dependentDeduction).toBe(580_000);
     expect(result.residenceTax.dependentDeduction).toBe(450_000);
@@ -940,7 +940,7 @@ describe('同居老親等 (cohabiting elderly direct ascendant) deduction', () =
   });
 
   it('cohabiting elderly "other" relative gets the plain elderly amounts and type', () => {
-    const result = calculateDependentDeductions([makeElderly('other', true)], TEST_INCOME_YEAR);
+    const result = calculateDependentDeductions([makeElderly('other', true)], TEST_INCOME_YEAR, 0);
 
     expect(result.nationalTax.dependentDeduction).toBe(480_000);
     expect(result.residenceTax.dependentDeduction).toBe(380_000);
@@ -949,7 +949,11 @@ describe('同居老親等 (cohabiting elderly direct ascendant) deduction', () =
   });
 
   it('non-cohabiting elderly parent gets the plain elderly amounts and type', () => {
-    const result = calculateDependentDeductions([makeElderly('parent', false)], TEST_INCOME_YEAR);
+    const result = calculateDependentDeductions(
+      [makeElderly('parent', false)],
+      TEST_INCOME_YEAR,
+      0,
+    );
 
     expect(result.nationalTax.dependentDeduction).toBe(480_000);
     expect(result.residenceTax.dependentDeduction).toBe(380_000);
@@ -2152,6 +2156,7 @@ describe('Public Pension Income in Total Net Income', () => {
     const result = calculateDependentDeductions(
       [pensionerParent('70to74', 1_580_000, true)],
       TEST_INCOME_YEAR,
+      0,
     );
 
     expect(result.nationalTax.dependentDeduction).toBe(580_000);
@@ -2163,6 +2168,7 @@ describe('Public Pension Income in Total Net Income', () => {
     const result = calculateDependentDeductions(
       [pensionerParent('65to69', 3_000_000)],
       TEST_INCOME_YEAR,
+      0,
     );
 
     expect(result.nationalTax.dependentDeduction).toBe(0);
@@ -2246,7 +2252,7 @@ describe('所得金額調整控除（給与所得と年金所得の双方を有�
 
     expect(calculateDependentTotalNetIncome(parent, TEST_INCOME_YEAR)).toBe(620_000);
 
-    const result = calculateDependentDeductions([parent], TEST_INCOME_YEAR);
+    const result = calculateDependentDeductions([parent], TEST_INCOME_YEAR, 0);
 
     expect(result.nationalTax.dependentDeduction).toBe(380_000);
     expect(result.breakdown[0]!.deductionType).toBe(DEDUCTION_TYPES.GENERAL_DEPENDENT);
@@ -2366,16 +2372,22 @@ describe('isClaimedAsDependent separation from tax deductions', () => {
       disability: 'regular',
     });
 
-    const claimedResult = calculateDependentDeductions([claimedSpouse, claimedChild], 2026);
+    const claimedResult = calculateDependentDeductions([claimedSpouse, claimedChild], 2026, 0);
 
     expect(claimedResult.nationalTax.spouseDeduction).toBeGreaterThan(0);
     expect(claimedResult.nationalTax.dependentDeduction).toBeGreaterThan(0);
     expect(claimedResult.nationalTax.disabilityDeduction).toBeGreaterThan(0);
+    expect(claimedResult.qualifiedDependentsCount).toBe(2);
+    expect(claimedResult.statutoryDifference).toBe(50_000 + 220_000 + 180_000 + 10_000);
 
     const unclaimedSpouse: Dependent = { ...claimedSpouse, isClaimedAsDependent: false };
     const unclaimedChild: Dependent = { ...claimedChild, isClaimedAsDependent: false };
 
-    const unclaimedResult = calculateDependentDeductions([unclaimedSpouse, unclaimedChild], 2026);
+    const unclaimedResult = calculateDependentDeductions(
+      [unclaimedSpouse, unclaimedChild],
+      2026,
+      0,
+    );
 
     expect(unclaimedResult.nationalTax.spouseDeduction).toBe(0);
     expect(unclaimedResult.nationalTax.spouseSpecialDeduction).toBe(0);
@@ -2385,6 +2397,8 @@ describe('isClaimedAsDependent separation from tax deductions', () => {
     expect(unclaimedResult.residenceTax.spouseSpecialDeduction).toBe(0);
     expect(unclaimedResult.residenceTax.dependentDeduction).toBe(0);
     expect(unclaimedResult.residenceTax.disabilityDeduction).toBe(0);
+    expect(unclaimedResult.qualifiedDependentsCount).toBe(0);
+    expect(unclaimedResult.statutoryDifference).toBe(0);
   });
 
   it('excludes dependents with isClaimedAsDependent: false from income adjustment deduction conditions', () => {
@@ -2401,5 +2415,53 @@ describe('isClaimedAsDependent separation from tax deductions', () => {
     expect(
       hasDependentRelativeUnder23([{ ...childUnder23, isClaimedAsDependent: true }], 2026),
     ).toBe(true);
+  });
+});
+
+describe('DependentDeductionResults qualifiedDependentsCount and statutoryDifference', () => {
+  it('counts children under 16 in qualifiedDependentsCount while keeping statutoryDifference at 0', () => {
+    const youngChild = makeDependent({ id: 'c1', relationship: 'child', ageRange: '6to15' });
+    const highIncomeChild = makeDependent({
+      id: 'c2',
+      relationship: 'child',
+      ageRange: '20to22',
+      income: { grossEmploymentIncome: 0, grossPublicPensionIncome: 0, otherNetIncome: 800_000 },
+    });
+
+    const result = calculateDependentDeductions([youngChild, highIncomeChild], 2026, 5_000_000);
+
+    expect(result.qualifiedDependentsCount).toBe(1);
+    expect(result.statutoryDifference).toBe(0);
+  });
+
+  it('tracks spouse deduction statutoryDifference across taxpayer income phase-out brackets', () => {
+    const regularSpouse = makeSpouse({ id: 's1', ageRange: '20to39' });
+    const elderlySpouse = makeSpouse({ id: 's2', ageRange: '70to74' });
+
+    expect(calculateDependentDeductions([regularSpouse], 2026, 9_000_000).statutoryDifference).toBe(
+      50_000,
+    );
+    expect(calculateDependentDeductions([regularSpouse], 2026, 9_500_000).statutoryDifference).toBe(
+      40_000,
+    );
+    expect(
+      calculateDependentDeductions([regularSpouse], 2026, 10_000_000).statutoryDifference,
+    ).toBe(20_000);
+    expect(
+      calculateDependentDeductions([regularSpouse], 2026, 10_000_001).statutoryDifference,
+    ).toBe(0);
+
+    expect(calculateDependentDeductions([elderlySpouse], 2026, 9_000_000).statutoryDifference).toBe(
+      100_000,
+    );
+    expect(calculateDependentDeductions([elderlySpouse], 2026, 9_500_000).statutoryDifference).toBe(
+      60_000,
+    );
+    expect(
+      calculateDependentDeductions([elderlySpouse], 2026, 10_000_000).statutoryDifference,
+    ).toBe(30_000);
+    expect(
+      calculateDependentDeductions([elderlySpouse], 2026, 10_000_001).statutoryDifference,
+    ).toBe(0);
   });
 });

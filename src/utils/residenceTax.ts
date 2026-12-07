@@ -2,16 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { getInvestmentIncomeTaxRates } from '../data/investmentIncomeTaxRates';
+import { BASIC_DEDUCTION_STATUTORY_DIFFERENCE } from '../data/personalDeductions';
 import { percentTo, Rate } from '../data/rate';
 import { calculateResidenceTaxBasicDeduction } from '../data/residenceTaxBasicDeduction';
 import {
-  DEDUCTION_TYPES,
   DEPENDENT_AGE_BANDS,
-  SPOUSE_AGE_BANDS,
   type Dependent,
-  type DependentAgeRange,
   type DependentDeductionResults,
-  type SpouseAgeRange,
   dependentAgeCoversBand,
 } from '../types/dependents';
 import type {
@@ -24,10 +21,7 @@ import type {
 } from '../types/tax';
 import { EMPTY_PERSONAL_CIRCUMSTANCES, NO_RESIDENCE_TAX_CREDITS } from '../types/tax';
 import type { TaxpayerAgeRange } from '../types/taxpayerAge';
-import {
-  calculateDependentTotalNetIncome,
-  countDependentsWithinEligibilityIncome,
-} from './dependentDeductions';
+import { calculateDependentTotalNetIncome } from './dependentDeductions';
 import {
   applyDeductionSpillover,
   floorTaxableIncome,
@@ -214,9 +208,9 @@ export const calculateResidenceTax = (
 
   const personalDeductions = calculatePersonalDeductions(personalCircumstances, netIncome);
 
-  const qualifiedDependentsCount = countQualifiedDependentsFromBreakdown(dependentDeductions, year);
-  const { perCapitaLimit, incomeBasedLimit } =
-    getResidenceTaxExemptionLimits(qualifiedDependentsCount);
+  const { perCapitaLimit, incomeBasedLimit } = getResidenceTaxExemptionLimits(
+    dependentDeductions.qualifiedDependentsCount,
+  );
 
   if (netIncome <= perCapitaLimit) {
     return {
@@ -281,7 +275,8 @@ export const calculateResidenceTax = (
     rates.listedReportedPrefecturalRate.taxOn(separateTaxableIncome);
 
   const personalDeductionDifference =
-    calculateStatutoryPersonalDeductionDifference(dependentDeductions, netIncome) +
+    BASIC_DEDUCTION_STATUTORY_DIFFERENCE +
+    dependentDeductions.statutoryDifference +
     personalDeductions.statutoryDifference;
 
   // 調整控除額 (adjustment credit) — on 課税総所得金額 alone (地方税法第314条の6).
@@ -435,24 +430,6 @@ export function applyResidenceTaxCredits(
 }
 
 /**
- * {@link countDependentsWithinEligibilityIncome} for callers holding computed deductions rather
- * than the dependent list, which is what {@link calculateResidenceTax} is given. Deduplicates
- * because one dependent can contribute two breakdown rows (a 障害者控除 row alongside the main
- * deduction); every dependent contributes at least one, so this recovers the whole list.
- */
-function countQualifiedDependentsFromBreakdown(
-  dependentDeductions: DependentDeductionResults,
-  year: number,
-): number {
-  const uniqueDependents = new Map<string, Dependent>();
-  dependentDeductions.breakdown.forEach(b => {
-    uniqueDependents.set(b.dependent.id, b.dependent);
-  });
-
-  return countDependentsWithinEligibilityIncome([...uniqueDependents.values()], year);
-}
-
-/**
  * Calculates the non-taxable limits for residence tax (Tokyo 23 wards standard).
  *
  * There are two limits:
@@ -467,8 +444,7 @@ function countQualifiedDependentsFromBreakdown(
  * Exported for the 介護保険 第1号 tier judgment ({@link isResidenceTaxExempt},
  * {@link isDependentResidenceTaxable}), which shares the 級地1 simplification.
  *
- * @param qualifiedDependentsCount Number of
- *   {@link countDependentsWithinEligibilityIncome qualified dependents}
+ * @param qualifiedDependentsCount Number of qualified dependents (扶養親族等の数)
  * @returns Object containing both net income limits
  * @see https://www.city.nerima.tokyo.jp/kurashi/zei/jyuminzei/hikazeikijun/juuminzei-hikazei.html
  */
@@ -491,153 +467,6 @@ export function getResidenceTaxExemptionLimits(qualifiedDependentsCount: number)
     perCapitaLimit: baseAmount + 210_000,
     incomeBasedLimit: baseAmount + 320_000,
   };
-}
-
-/**
- * Statutory personal deduction difference amounts per Local Tax Act Article 314-6
- * These are used for the adjustment credit calculation (調整控除)
- *
- * IMPORTANT: These are specific statutory amounts defined in law, NOT actual differences between national and residence tax deductions.
- *
- * Reference: https://laws.e-gov.go.jp/law/325AC0000000226#Mp-Ch_3-Se_1-Ss_2-At_314_6
- */
-const STATUTORY_DEDUCTION_DIFFERENCES = {
-  // 扶養控除 (Dependent Deduction) (8) and (9) in the statutory table.
-  DEPENDENT_GENERAL: 50_000, // General dependent (16-18, 23-69)
-  DEPENDENT_SPECIAL: 180_000, // Special dependent (19-22)
-  DEPENDENT_ELDERLY: 100_000, // Elderly dependent (70+)
-  DEPENDENT_ELDERLY_COHABITING: 130_000, // Elderly cohabiting parent/grandparent (70+)
-
-  // 障害者控除 (Disability Deduction) (1) and (2) in the statutory table. The 一般/特別 rows
-  // mirror the taxpayer's own statutoryDifference values in personalDeductions.ts (314条の6
-  // makes no taxpayer/dependent distinction); an amendment must change both files together.
-  DISABILITY_REGULAR: 10_000, // Regular disability
-  DISABILITY_SPECIAL: 100_000, // Special disability
-  DISABILITY_SPECIAL_COHABITING: 220_000, // Special disability with cohabitation
-} as const;
-
-/**
- * Calculates the statutory personal deduction difference (人的控除額の差) per Local Tax Act Article 314-6
- *
- * IMPORTANT: These are NOT the actual arithmetic differences between national and residence tax deductions.
- * They are specific statutory amounts defined in law for the adjustment credit calculation.
- *
- * Covers the basic deduction and the dependent-related ones. The taxpayer's own
- * 障害者控除・寡婦控除・ひとり親控除 carry their difference alongside their amount, in
- * `personalDeductions.ts`, and the caller adds it to this total.
- *
- * @param deductions - The dependent deduction results containing breakdown by deduction
- * @param taxpayerNetIncome - Taxpayer's total net income (納税義務者の前年の合計所得金額)
- * @returns The statutory personal deduction difference amount for adjustment credit calculation
- * @see https://laws.e-gov.go.jp/law/325AC0000000226#Mp-Ch_3-Se_1-Ss_2-At_314_6
- * @see https://www.town.hinode.tokyo.jp/0000000519.html
- */
-function calculateStatutoryPersonalDeductionDifference(
-  deductions: DependentDeductionResults,
-  taxpayerNetIncome: number,
-): number {
-  // Basic deduction difference is 50,000 yen regardless of income
-  // Although adjustment credit is 0 for income > 25M, the statutory difference itself is defined.
-  let totalDifference = 50_000;
-
-  // Calculate the statutory difference for each deduction in the breakdown
-  for (const breakdown of deductions.breakdown) {
-    const dep = breakdown.dependent;
-
-    switch (breakdown.deductionType) {
-      case DEDUCTION_TYPES.SPOUSE:
-        totalDifference += getSpouseDeductionDifference(dep.ageRange, taxpayerNetIncome);
-        break;
-
-      case DEDUCTION_TYPES.SPECIAL_DEPENDENT:
-        // Special dependent (19-22)
-        totalDifference += STATUTORY_DEDUCTION_DIFFERENCES.DEPENDENT_SPECIAL;
-        break;
-
-      case DEDUCTION_TYPES.ELDERLY_COHABITING_DEPENDENT:
-        // 同居老親等 (cohabiting elderly 直系尊属, 70+). Whether a dependent qualifies is decided
-        // once, where the deduction amount is chosen (isCohabitingElderlyDependent); we switch on
-        // the resulting breakdown type alone and never re-derive it from relationship/isSameHousehold.
-        totalDifference += STATUTORY_DEDUCTION_DIFFERENCES.DEPENDENT_ELDERLY_COHABITING;
-        break;
-
-      case DEDUCTION_TYPES.ELDERLY_DEPENDENT:
-        // 老人扶養親族 (70+) that is not 同居老親等 (incl. a cohabiting elderly 'other' relative).
-        totalDifference += STATUTORY_DEDUCTION_DIFFERENCES.DEPENDENT_ELDERLY;
-        break;
-
-      case DEDUCTION_TYPES.GENERAL_DEPENDENT:
-        // General dependent (16-18, 23-69)
-        totalDifference += STATUTORY_DEDUCTION_DIFFERENCES.DEPENDENT_GENERAL;
-        break;
-
-      case DEDUCTION_TYPES.DISABILITY:
-        totalDifference += STATUTORY_DEDUCTION_DIFFERENCES.DISABILITY_REGULAR;
-        break;
-
-      case DEDUCTION_TYPES.SPECIAL_DISABILITY:
-        totalDifference += STATUTORY_DEDUCTION_DIFFERENCES.DISABILITY_SPECIAL;
-        break;
-
-      case DEDUCTION_TYPES.SPECIAL_DISABILITY_COHABITING:
-        totalDifference += STATUTORY_DEDUCTION_DIFFERENCES.DISABILITY_SPECIAL_COHABITING;
-        break;
-
-      /*
-              Spouse Special Deduction contributes no statutory difference because of a quirk in the statute.
-              The income ranges for qualifying for Spouse Special Deduction (>580,000 yen) are mutually exclusive
-              with the ranges where statutory differences are defined (<550,000 yen) in Article 314-6(7) of the Local Tax Act.
-
-              The Specific Relative Special Deduction has no statutory difference defined in the law.
-              The relevant statute was not updated when the Specific Relative Special Deduction was introduced.
-
-              Therefore, no statutory personal difference is added for the Spouse Special Deduction or Specific Relative Special Deduction.
-            */
-      case DEDUCTION_TYPES.SPOUSE_SPECIAL:
-      case DEDUCTION_TYPES.SPECIFIC_RELATIVE_SPECIAL:
-      case DEDUCTION_TYPES.NOT_ELIGIBLE:
-      default:
-        // No statutory difference
-        break;
-    }
-  }
-
-  return totalDifference;
-}
-
-/**
- * Get statutory difference for spouse deduction based on taxpayer's income
- * Per Local Tax Act Article 314-6(6), varies by taxpayer income.
- *
- * Note: Spouse special deduction has NO statutory difference because the income ranges
- * for qualifying for spouse special deduction (>58万円) are mutually exclusive with
- * the ranges where statutory differences are defined (<55万円) in Article 314-6(7).
- *
- * Reference: 地方税法第314条の6第6号 (6) in the statutory table.
- * Reference: https://www.town.hinode.tokyo.jp/0000000519.html
- *
- * @param spouseAgeRange - The spouse's age range, judged here against
- *   {@link SPOUSE_AGE_BANDS.residenceTaxElderlySpouse}, the 老人控除対象配偶者 band 地方税法
- *   defines for itself
- * @param taxpayerNetIncome - Taxpayer's net income (納税義務者の前年の合計所得金額)
- * @returns Statutory deduction difference amount
- */
-function getSpouseDeductionDifference(
-  spouseAgeRange: SpouseAgeRange | DependentAgeRange,
-  taxpayerNetIncome: number,
-): number {
-  const isElderly = dependentAgeCoversBand(
-    spouseAgeRange,
-    SPOUSE_AGE_BANDS.residenceTaxElderlySpouse,
-  );
-  if (taxpayerNetIncome <= 9_000_000) {
-    return isElderly ? 100_000 : 50_000;
-  } else if (taxpayerNetIncome <= 9_500_000) {
-    return isElderly ? 60_000 : 40_000;
-  } else if (taxpayerNetIncome <= 10_000_000) {
-    return isElderly ? 30_000 : 20_000;
-  }
-  return 0;
 }
 
 /**
