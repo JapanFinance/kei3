@@ -13,7 +13,7 @@ import {
 import type { FurusatoNozeiDetails } from '../../../../types/furusatoNozei';
 import type { TakeHomeResultsWithFurusato } from '../../../../types/tax';
 import { formatJPY } from '../../../../utils/formatters';
-import { isHighOutOfPocketCost } from '../../../../utils/furusatoNozei';
+import { isFurusatoFixedCapBinding, isHighOutOfPocketCost } from '../../../../utils/furusatoNozei';
 import { SIMPLE_TOOLTIP_ICON } from '../../../ui/constants';
 import SourceLinks, { type Source } from '../../../ui/SourceLinks';
 import { DetailedTooltip } from '../../../ui/Tooltips';
@@ -171,6 +171,7 @@ export const FurusatoTaxReturnCostTooltip: React.FC<{
   const exceedsResidenceCeiling =
     donationAmount > activeFurusato.calculationBreakdown.donationIncomeCeiling;
   const exceedsNationalCeiling = donationAmount > activeFurusato.nationalDonationIncomeCeiling;
+  const fixedCapBinding = isFurusatoFixedCapBinding(activeFurusato.calculationBreakdown);
 
   const foreignTaxCredit = results.foreignTaxCredit?.credit;
   const hasForeignTaxCredit =
@@ -240,7 +241,8 @@ export const FurusatoTaxReturnCostTooltip: React.FC<{
                 <Typography variant="body2">
                   The entered donation ({formatJPY(donationAmount)}) exceeds the calculated limit (
                   {formatJPY(limit)}) by {formatJPY(overLimitAmount)}, so the residence tax Special
-                  Deduction (特例控除) has reached its statutory 20% income-based cap (
+                  Deduction (特例控除) has reached its{' '}
+                  {fixedCapBinding ? 'statutory fixed cap' : 'statutory 20% income-based cap'} (
                   {formatJPY(activeFurusato.calculationBreakdown.maxSpecialDeduction)}).
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
@@ -335,12 +337,16 @@ export const FurusatoOneStopCostTooltip: React.FC<{
   taxReturnSavesCost: boolean;
   oneStopOutOfPocketCost: number;
   taxReturnOutOfPocketCost: number;
+  isFixedCapBinding?: boolean | undefined;
+  specialDeductionCap?: number | undefined;
 }> = ({
   donationAmount,
   limit,
   taxReturnSavesCost,
   oneStopOutOfPocketCost,
   taxReturnOutOfPocketCost,
+  isFixedCapBinding = false,
+  specialDeductionCap,
 }) => {
   const isOverLimit = donationAmount > limit;
   const overLimitAmount = Math.max(0, donationAmount - limit);
@@ -359,8 +365,12 @@ export const FurusatoOneStopCostTooltip: React.FC<{
               The entered donation ({formatJPY(donationAmount)}) exceeds the calculated limit (
               {formatJPY(limit)}) by {formatJPY(overLimitAmount)}. Under One-Stop, both the Special
               Deduction (特例控除) and the Declaration Special Credit (申告特例控除) are capped once
-              特例控除 hits 20% of 所得割, so excess donations only receive the 10% Basic Deduction
-              (up to 30% of total net income).
+              特例控除 hits{' '}
+              {isFixedCapBinding && specialDeductionCap !== undefined
+                ? `the ${formatJPY(specialDeductionCap)} statutory fixed cap`
+                : '20% of 所得割'}
+              , so excess donations only receive the 10% Basic Deduction (up to 30% of total net
+              income).
             </Typography>
             {taxReturnSavesCost && (
               <Typography variant="body2" sx={{ fontWeight: 600, mt: 1 }}>

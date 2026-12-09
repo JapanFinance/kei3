@@ -1508,3 +1508,117 @@ describe('FurusatoNozeiTab Custom Donation and Gift Benefit Controls', () => {
     expect(onPlanChange).toHaveBeenLastCalledWith({});
   });
 });
+
+describe('FurusatoNozeiTab 2027 Fixed Special Deduction Cap', () => {
+  it('shows both 20% cap and binding ¥1,930,000 fixed cap in tooltips when fixed cap binds', () => {
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 4_382_000,
+        donationAmount: 5_000_000,
+        nationalDonationDeduction: 4_998_000,
+        nationalDonationIncomeCeiling: 59_220_000,
+        incomeTaxReduction: 2_296_300,
+        residenceTaxDonationBasicDeduction: 499_800,
+        residenceTaxSpecialDeduction: 1_930_000,
+        residenceTaxReduction: 2_429_800,
+        calculationBreakdown: {
+          residenceTaxableIncome: 148_050_000,
+          personalDeductionDifference: 0,
+          basicDeductionAdjustment: 0,
+          adjustedTaxableIncome: 148_050_000,
+          specialDeductionRate: percentTo(3)(44.055),
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 14_805_000,
+          specialDeductionFixedCap: 1_930_000,
+          maxSpecialDeduction: 1_930_000,
+          donationIncomeCeiling: 44_415_000,
+        },
+        oneStop: {
+          eligible: true,
+          declarationSpecialCreditRatio: DECLARATION_SPECIAL_CREDIT_RATIOS[4]!.ratio,
+          residenceTaxDeclarationSpecialCredit: 1_154_870,
+          municipalTaxCredit: 2_150_802,
+          prefecturalTaxCredit: 1_433_868,
+          residenceTaxReduction: 3_584_600,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} furusatoPlan={{ donationAmount: 5_000_000 }} />);
+
+    const limitTooltip = screen.getByTitle('Donation Limit Explanation');
+
+    expect(
+      within(limitTooltip).getByText(
+        /For donations from 2027 onward.*statutory fixed cap of ¥1,930,000/,
+      ),
+    ).toBeInTheDocument();
+
+    const calcTooltip = screen.getByTitle('Residence Tax Credit Calculation');
+
+    expect(
+      within(calcTooltip).getByText(/20% cap \(20% × ¥14,805,000 所得割\): ¥2,961,000/),
+    ).toBeInTheDocument();
+    expect(
+      within(calcTooltip).getByText(/Statutory fixed cap \(定額上限\): ¥1,930,000 \(binding\)/),
+    ).toBeInTheDocument();
+
+    const taxReturnWarning = screen.getByTitle('High Out-of-Pocket Cost');
+
+    expect(
+      within(taxReturnWarning).getByText(/has reached its statutory fixed cap \(¥1,930,000\)/),
+    ).toBeInTheDocument();
+
+    const oneStopWarning = screen.getByTitle('High One-Stop Out-of-Pocket Cost');
+
+    expect(
+      within(oneStopWarning).getByText(/hits the ¥1,930,000 statutory fixed cap/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows non-binding fixed cap line in 2027 without altering limit explanation or over-limit copy', () => {
+    const results: TakeHomeResultsWithFurusato = makeTakeHomeResults({
+      furusatoNozei: makeFurusatoNozeiDetails({
+        limit: 77_000,
+        donationAmount: 100_000,
+        incomeTaxReduction: 9_900,
+        residenceTaxDonationBasicDeduction: 9_800,
+        residenceTaxSpecialDeduction: 62_000,
+        residenceTaxReduction: 71_800,
+        calculationBreakdown: {
+          residenceTaxableIncome: 3_100_000,
+          personalDeductionDifference: 50_000,
+          basicDeductionAdjustment: 0,
+          adjustedTaxableIncome: 3_050_000,
+          specialDeductionRate: percentTo(3)(79.79),
+          isSeparateTaxationRate: false,
+          residenceTaxIncomeBasedForCap: 310_000,
+          specialDeductionFixedCap: 1_930_000,
+          maxSpecialDeduction: 62_000,
+          donationIncomeCeiling: 1_300_000,
+        },
+      }),
+    });
+
+    render(<FurusatoNozeiTab results={results} furusatoPlan={{ donationAmount: 100_000 }} />);
+
+    const limitTooltip = screen.getByTitle('Donation Limit Explanation');
+
+    expect(within(limitTooltip).queryByText(/2027 onward/)).not.toBeInTheDocument();
+
+    const calcTooltip = screen.getByTitle('Residence Tax Credit Calculation');
+
+    expect(
+      within(calcTooltip).getByText(/20% cap \(20% × ¥310,000 所得割\): ¥62,000/),
+    ).toBeInTheDocument();
+    expect(
+      within(calcTooltip).getByText(/Statutory fixed cap \(定額上限\): ¥1,930,000$/),
+    ).toBeInTheDocument();
+
+    const taxReturnWarning = screen.getByTitle('High Out-of-Pocket Cost');
+
+    expect(
+      within(taxReturnWarning).getByText(/statutory 20% income-based cap \(¥62,000\)/),
+    ).toBeInTheDocument();
+  });
+});
