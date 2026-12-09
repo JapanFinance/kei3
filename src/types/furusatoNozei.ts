@@ -58,7 +58,9 @@ export interface FurusatoResidenceTaxCalculationBreakdown {
   isSeparateTaxationRate: boolean;
   /** Pre-credit income-based residence tax (調整控除後・住宅ローン控除前の所得割) used as the 20% cap base. */
   residenceTaxIncomeBasedForCap: number;
-  /** 20% cap on special deduction (20% × 所得割). */
+  /** Statutory fixed yen cap on special deduction when in force (¥1,930,000 for 2027+; undefined for ≤ 2026). */
+  specialDeductionFixedCap?: number | undefined;
+  /** Effective statutory cap on special deduction: min(20% × 所得割, specialDeductionFixedCap ?? Infinity). */
   maxSpecialDeduction: number;
   /** 30% statutory ceiling on eligible donations (30% × 総所得金額等). */
   donationIncomeCeiling: number;

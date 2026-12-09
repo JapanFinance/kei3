@@ -11,6 +11,7 @@ import {
   FURUSATO_OUT_OF_POCKET_COST,
   FURUSATO_SPECIAL_DEDUCTION_BANDS,
   FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE,
+  getFurusatoSpecialDeductionFixedCap,
   MANDATORY_RETURN_PENSION_THRESHOLD,
   MANDATORY_RETURN_SALARY_THRESHOLD,
 } from '../data/furusatoNozei';
@@ -112,6 +113,22 @@ export const getFurusatoOutOfPocketCost = (furusatoNozei: FurusatoNozeiDetails):
  */
 export const isHighOutOfPocketCost = (cost: number): boolean =>
   cost > OUT_OF_POCKET_WARNING_THRESHOLD;
+
+/**
+ * Returns true when the statutory fixed yen cap on 特例控除額 (¥1,930,000 for 2027+) is strictly
+ * tighter than the 20% income-based residence tax cap.
+ */
+export const isFurusatoFixedCapBinding = (
+  breakdown: FurusatoResidenceTaxCalculationBreakdown,
+): boolean => {
+  if (breakdown.specialDeductionFixedCap === undefined) {
+    return false;
+  }
+  const incomeBasedCap = FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE.taxOn(
+    breakdown.residenceTaxIncomeBasedForCap,
+  );
+  return incomeBasedCap > breakdown.specialDeductionFixedCap;
+};
 
 /**
  * Total out-of-pocket cost under the One-Stop Exception system (ワンストップ特例制度),
@@ -480,9 +497,14 @@ function computeFurusatoCalculationBreakdown(
   // (措法第8条の5) are added later, residence tax 総所得金額等 will differ and must be passed
   // separately here.
   const donationIncomeCeiling = FURUSATO_INCOME_CEILING_RATE.taxOn(Math.max(0, totalNetIncome));
-  const maxSpecialDeduction = FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE.taxOn(
+  const incomeBasedCap = FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE.taxOn(
     residentTaxAmountForIncomePortion,
   );
+  const specialDeductionFixedCap = getFurusatoSpecialDeductionFixedCap(year);
+  const maxSpecialDeduction =
+    specialDeductionFixedCap !== undefined
+      ? Math.min(incomeBasedCap, specialDeductionFixedCap)
+      : incomeBasedCap;
 
   return {
     residenceTaxableIncome,
@@ -492,6 +514,7 @@ function computeFurusatoCalculationBreakdown(
     specialDeductionRate,
     isSeparateTaxationRate,
     residenceTaxIncomeBasedForCap: residentTaxAmountForIncomePortion,
+    ...(specialDeductionFixedCap !== undefined && { specialDeductionFixedCap }),
     maxSpecialDeduction,
     donationIncomeCeiling,
   };
@@ -512,16 +535,16 @@ function computeFurusatoBasicAndSpecialParts(
   const prefectureBasic = PREFECTURAL_RESIDENCE_TAX_RATE.ceilOn(deductibleDonation);
   const residenceTaxDonationBasicDeduction = cityBasic + prefectureBasic;
 
-  const unsplitSpecialDeduction = Math.min(
-    deductibleDonation * breakdown.specialDeductionRate.toDecimal(),
-    breakdown.maxSpecialDeduction,
-  );
-  const citySpecial = Math.ceil(
-    unsplitSpecialDeduction * residenceTaxDetailsForCap.cityProportion.toDecimal(),
-  );
-  const prefectureSpecial = Math.ceil(
-    unsplitSpecialDeduction * residenceTaxDetailsForCap.prefecturalProportion.toDecimal(),
-  );
+  const uncappedSpecialDeduction = deductibleDonation * breakdown.specialDeductionRate.toDecimal();
+  const isAtSpecialCap = uncappedSpecialDeduction >= breakdown.maxSpecialDeduction;
+  const citySpecial = isAtSpecialCap
+    ? residenceTaxDetailsForCap.cityProportion.ceilOn(breakdown.maxSpecialDeduction)
+    : Math.ceil(uncappedSpecialDeduction * residenceTaxDetailsForCap.cityProportion.toDecimal());
+  const prefectureSpecial = isAtSpecialCap
+    ? residenceTaxDetailsForCap.prefecturalProportion.ceilOn(breakdown.maxSpecialDeduction)
+    : Math.ceil(
+        uncappedSpecialDeduction * residenceTaxDetailsForCap.prefecturalProportion.toDecimal(),
+      );
   const residenceTaxSpecialDeduction = citySpecial + prefectureSpecial;
 
   return {

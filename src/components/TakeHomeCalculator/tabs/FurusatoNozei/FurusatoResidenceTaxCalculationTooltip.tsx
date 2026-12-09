@@ -8,10 +8,12 @@ import React from 'react';
 import {
   DECLARATION_SPECIAL_CREDIT_RATIOS,
   FURUSATO_OUT_OF_POCKET_COST,
+  FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE,
 } from '../../../../data/furusatoNozei';
 import { Rate } from '../../../../data/rate';
 import type { FurusatoNozeiDetails } from '../../../../types/furusatoNozei';
 import { formatJPY } from '../../../../utils/formatters';
+import { isFurusatoFixedCapBinding } from '../../../../utils/furusatoNozei';
 import ReferenceTable from '../../../ui/ReferenceTable';
 import SourceLinks, { type Source } from '../../../ui/SourceLinks';
 import { DetailedTooltip } from '../../../ui/Tooltips';
@@ -82,6 +84,11 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
   const eligibleDonation = Math.min(donationAmount, breakdown.donationIncomeCeiling);
   const deductibleDonation = Math.max(eligibleDonation - FURUSATO_OUT_OF_POCKET_COST, 0);
   const uncappedSpecialDeduction = breakdown.specialDeductionRate.ceilOn(deductibleDonation);
+  const incomeBasedCap = FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE.taxOn(
+    breakdown.residenceTaxIncomeBasedForCap,
+  );
+  const hasFixedCap = breakdown.specialDeductionFixedCap !== undefined;
+  const fixedCapBinding = isFurusatoFixedCapBinding(breakdown);
   const specialDeductionDiffersFromMin =
     furusatoNozei.residenceTaxSpecialDeduction !==
     Math.min(uncappedSpecialDeduction, breakdown.maxSpecialDeduction);
@@ -231,8 +238,14 @@ export const FurusatoResidenceTaxCalculationTooltip: React.FC<
           {formatJPY(uncappedSpecialDeduction)}
           <Box component="span" sx={{ display: 'block', color: 'text.secondary' }}>
             20% cap (20% × {formatJPY(breakdown.residenceTaxIncomeBasedForCap)} 所得割):{' '}
-            {formatJPY(breakdown.maxSpecialDeduction)}
+            {formatJPY(hasFixedCap ? incomeBasedCap : breakdown.maxSpecialDeduction)}
           </Box>
+          {breakdown.specialDeductionFixedCap !== undefined && (
+            <Box component="span" sx={{ display: 'block', color: 'text.secondary' }}>
+              Statutory fixed cap (定額上限): {formatJPY(breakdown.specialDeductionFixedCap)}
+              {fixedCapBinding && ' (binding)'}
+            </Box>
+          )}
           <Box component="span" sx={{ display: 'block' }}>
             Applied credit: min({formatJPY(uncappedSpecialDeduction)},{' '}
             {formatJPY(breakdown.maxSpecialDeduction)}) ={' '}
