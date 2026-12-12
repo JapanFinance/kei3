@@ -1096,5 +1096,31 @@ describe('75+ provider forcing', () => {
         creditAmount: 150_000,
       });
     });
+
+    it('normalizes blueFilerDeduction across the 2026/2027 tier transition', () => {
+      const state2026With550k: TakeHomeFormState = {
+        ...baseState,
+        incomeYear: 2026,
+        blueFilerDeduction: 550_000,
+      };
+      const to2027 = takeHomeFormReducer(state2026With550k, {
+        type: 'incomeYearChanged',
+        incomeYear: 2027,
+      });
+
+      expect(to2027.blueFilerDeduction).toBe(100_000);
+
+      const state2027With750k: TakeHomeFormState = {
+        ...baseState,
+        incomeYear: 2027,
+        blueFilerDeduction: 750_000,
+      };
+      const to2026 = takeHomeFormReducer(state2027With750k, {
+        type: 'incomeYearChanged',
+        incomeYear: 2026,
+      });
+
+      expect(to2026.blueFilerDeduction).toBe(650_000);
+    });
   });
 });

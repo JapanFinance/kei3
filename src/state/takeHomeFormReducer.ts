@@ -1,6 +1,7 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { normalizeBlueFilerDeduction } from '../data/blueFilerDeduction';
 import { PROVIDER_DEFINITIONS } from '../data/employeesHealthInsurance/providerRateData';
 import { LATTER_STAGE_REGION_OPTIONS } from '../data/latterStageElderlyParams';
 import { NATIONAL_HEALTH_INSURANCE_REGION_OPTIONS } from '../data/nationalHealthInsurance/nhiParamsData';
@@ -348,12 +349,18 @@ function setAndValidateIncomeYear(
 ): TakeHomeFormState {
   const nextYear = isSupportedIncomeYear(candidateYear) ? candidateYear : DEFAULT_INCOME_YEAR;
   const clampedHomeLoan = clampHomeLoanMoveInYear(state.homeLoanTaxCredit, nextYear);
-  if (nextYear === state.incomeYear && clampedHomeLoan === state.homeLoanTaxCredit) {
+  const normalizedBlueFiler = normalizeBlueFilerDeduction(state.blueFilerDeduction, nextYear);
+  if (
+    nextYear === state.incomeYear &&
+    clampedHomeLoan === state.homeLoanTaxCredit &&
+    normalizedBlueFiler === state.blueFilerDeduction
+  ) {
     return state;
   }
   return {
     ...state,
     incomeYear: nextYear,
+    blueFilerDeduction: normalizedBlueFiler,
     ...(clampedHomeLoan !== undefined ? { homeLoanTaxCredit: clampedHomeLoan } : {}),
   };
 }
