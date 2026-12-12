@@ -118,15 +118,20 @@ export interface TakeHomeInputs {
    */
   reportedDividendsTaxation?: ReportedDividendsTaxation | undefined;
   /**
-   * The blue-filer special deduction (青色申告特別控除) elected for the return: 0, 100_000, 550_000, or 650_000.
-   * Shared between real estate income (不動産所得) and business income (事業所得) under
+   * The blue-filer special deduction (青色申告特別控除) elected for the return:
+   * 0, 100_000, 550_000, or 650_000 through 2026; 0, 100_000, 650_000, or 750_000 from 2027
+   * (令和9年分, where ¥550,000 is abolished and ¥750,000 is added for e-Tax + compliant electronic
+   * books). Shared between real estate income (不動産所得) and business income (事業所得) under
    * Special Tax Measures Act Art. 25-2 (措法25条の2). Applied to real estate income first, and any
    * remaining deduction to business income. Absent means 0.
    *
-   * Note: When claiming the ¥550,000 or ¥650,000 deduction solely for real estate income (without business
-   * income), the real estate rental activity must be conducted at business scale (事業的規模, generally
-   * 5 buildings or 10 units / 5棟10室 standard under 措法25条の2③ and 所基通26-9); otherwise the maximum
-   * real estate deduction is ¥100,000.
+   * Note: When claiming the top two tiers (¥550,000/¥650,000 through 2026, or ¥650,000/¥750,000
+   * from 2027) solely for real estate income (without business income), the real estate rental
+   * activity must be conducted at business scale (事業的規模, generally 5 buildings or 10 units /
+   * 5棟10室 standard under 措法25条の2③ and 所基通26-9); otherwise the maximum real estate
+   * deduction is ¥100,000. From 2027, the ¥100,000 tier is excluded (¥0) for simple-bookkeeping
+   * filers whose business or business-scale real-estate gross revenue two years prior exceeded
+   * ¥10,000,000.
    */
   blueFilerDeduction?: number | undefined;
   ageRange: TaxpayerAgeRange;
