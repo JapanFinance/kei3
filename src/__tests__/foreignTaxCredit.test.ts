@@ -114,6 +114,50 @@ describe('calculateForeignTaxCredit', () => {
     expect(result?.statutoryExcess).toBe(28_000);
   });
 
+  it('applies 2027 five-step ordering (income tax → reconstruction → defense → residence)', () => {
+    // Same B 200,800, T 5,606,000, A 280,000 as NTA example, split into 2027 surtaxes:
+    // R = ⌊200,800 × 1.1%⌋ = 2,208 → L_R = ⌊2,208 × 280,000 / 5,606,000⌋ = ⌊110.28⌋ = 110
+    // D = ⌊200,800 × 1.0%⌋ = 2,008 → L_D = ⌊2,008 × 280,000 / 5,606,000⌋ = ⌊100.29⌋ = 100
+    const base2027 = {
+      incomeTax: 200_800,
+      reconstructionSurtax: 2_208,
+      defenseSurtax: 2_008,
+      totalIncome: 5_606_000,
+      foreignSourceIncome: 280_000,
+    };
+
+    // Stops inside defense surtax: 10,029 + 110 + 50 = 10,189
+    const midDefense = calculateForeignTaxCredit({ ...base2027, foreignTax: 10_189 });
+
+    expect(midDefense?.limit).toEqual({
+      incomeTax: 10_029,
+      reconstructionSurtax: 110,
+      defenseSurtax: 100,
+      prefecture: 1_203,
+      city: 1_805,
+    });
+    expect(midDefense?.credit).toEqual({
+      incomeTax: 10_029,
+      reconstructionSurtax: 110,
+      defenseSurtax: 50,
+      prefecture: 0,
+      city: 0,
+    });
+    expect(midDefense?.statutoryExcess).toBe(0);
+
+    // Exhausts all five steps: 10,029 + 110 + 100 + 1,203 + 1,805 = 13,247; excess = 14,753
+    const full = calculateForeignTaxCredit({ ...base2027, foreignTax: 28_000 });
+
+    expect(full?.credit).toEqual({
+      incomeTax: 10_029,
+      reconstructionSurtax: 110,
+      defenseSurtax: 100,
+      prefecture: 1_203,
+      city: 1_805,
+    });
+    expect(full?.statutoryExcess).toBe(14_753);
+  });
+
   it('floors fractional inputs to the yen instead of throwing', () => {
     // The chart sweep scales salaries by float ratios, which makes the total income fractional.
     expect(

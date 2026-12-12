@@ -30,12 +30,47 @@ const percent = percentTo(1);
 
 /**
  * Reconstruction special income tax rate (復興特別所得税) at 2.1% of base income tax.
- * In effect from 2013-01-01 through 2037-12-31.
+ * In effect from 2013-01-01 through 2026-12-31 (also the combined surtax rate from 2027).
  *
  * Source: 東日本大震災からの復興のための施策を実施するために必要な財源の確保に関する特別措置法第13条
  * https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm
  */
 export const RECONSTRUCTION_SURTAX_RATE: Rate = percent(2.1);
+
+/**
+ * Reconstruction special income tax rate from 2027-01-01 through 2047-12-31 (1.1%).
+ * Reduced from 2.1% and extended 10 years under the FY2026 Tax Reform (令和8年度税制改正).
+ *
+ * Source: https://www.mof.go.jp/tax_policy/tax_reform/outline/index.html
+ */
+export const RECONSTRUCTION_SURTAX_RATE_2027: Rate = percent(1.1);
+
+/**
+ * Defense special income tax rate (防衛特別所得税) introduced from 2027-01-01 (1.0%).
+ * Enacted under the FY2026 Tax Reform (令和8年度税制改正); combined with the 1.1% reconstruction
+ * surtax, the total surtax rate on 基準所得税額 remains 2.1%.
+ *
+ * Source: https://www.mof.go.jp/tax_policy/tax_reform/outline/index.html
+ */
+export const DEFENSE_SURTAX_RATE_2027: Rate = percent(1.0);
+
+export interface IncomeTaxSurtaxRates {
+  reconstructionSurtaxRate: Rate;
+  defenseSurtaxRate?: Rate | undefined;
+}
+
+/**
+ * Returns the income-tax surtax rates for the given calendar year:
+ * - ≤ 2026: 2.1% Reconstruction Surtax (復興特別所得税)
+ * - ≥ 2027: 1.1% Reconstruction Surtax + 1.0% Defense Special Income Tax (防衛特別所得税)
+ */
+export const getIncomeTaxSurtaxRates = (incomeYear: number): IncomeTaxSurtaxRates =>
+  incomeYear >= 2027
+    ? {
+        reconstructionSurtaxRate: RECONSTRUCTION_SURTAX_RATE_2027,
+        defenseSurtaxRate: DEFENSE_SURTAX_RATE_2027,
+      }
+    : { reconstructionSurtaxRate: RECONSTRUCTION_SURTAX_RATE };
 
 /** Brackets in ascending order of `maxTaxableIncomeInclusive`; the final bound is Infinity. */
 export const NATIONAL_INCOME_TAX_BRACKETS: ReadonlyArray<NationalIncomeTaxBracket> = [

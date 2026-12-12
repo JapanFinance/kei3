@@ -89,6 +89,8 @@ export interface ForeignTaxCreditAmounts {
   incomeTax: number;
   /** 復興特別所得税 (復興財確法14条①). */
   reconstructionSurtax: number;
+  /** 防衛特別所得税 (present from 2027). */
+  defenseSurtax?: number | undefined;
   /** 道府県民税 (地方税法37条の3). */
   prefecture: number;
   /** 市町村民税 (地方税法314条の8). */

@@ -45,6 +45,8 @@ export interface ForeignTaxCreditInputs {
   incomeTax: number;
   /** R: 復興特別所得税 on {@link incomeTax}, before this credit. */
   reconstructionSurtax: number;
+  /** D: 防衛特別所得税 on {@link incomeTax}, before this credit (present from 2027). */
+  defenseSurtax?: number | undefined;
   /** T: 所得総額. */
   totalIncome: number;
   /** Foreign-source income (国外所得金額), before the cap at {@link totalIncome}. */
@@ -54,8 +56,9 @@ export interface ForeignTaxCreditInputs {
 }
 
 /**
- * The foreign tax credit (外国税額控除): foreign tax on foreign-source income comes off 所得税, the
- * 復興特別所得税, 道府県民税 and 市町村民税 in that order, each up to its own limit.
+ * The foreign tax credit (外国税額控除): foreign tax on foreign-source income comes off 所得税,
+ * 復興特別所得税, 防衛特別所得税 (from 2027), 道府県民税, and 市町村民税 in that order, each up
+ * to its own limit.
  *
  * - 所得税: up to L = ⌊B × A / T⌋ (所法95条①; 所令222条①), where A is the foreign-source income
  *   capped at T (所令222条③) and T is 所得総額 (所令222条②), which counts the separately taxed
@@ -103,6 +106,8 @@ export const calculateForeignTaxCredit = (
 
   const incomeTax = wholeYen(inputs.incomeTax);
   const reconstructionSurtax = wholeYen(inputs.reconstructionSurtax);
+  const defenseSurtax =
+    inputs.defenseSurtax !== undefined ? wholeYen(inputs.defenseSurtax) : undefined;
   const totalIncome = wholeYen(inputs.totalIncome);
   const adjustedForeignSourceIncome = Math.min(foreignSourceIncome, totalIncome);
 
@@ -110,18 +115,30 @@ export const calculateForeignTaxCredit = (
   const incomeTaxLimit = hasLimit
     ? floorMulDiv(incomeTax, adjustedForeignSourceIncome, totalIncome)
     : 0;
+  const defenseSurtaxLimit =
+    defenseSurtax !== undefined
+      ? hasLimit
+        ? floorMulDiv(defenseSurtax, adjustedForeignSourceIncome, totalIncome)
+        : 0
+      : undefined;
   const limit: ForeignTaxCreditAmounts = {
     incomeTax: incomeTaxLimit,
     reconstructionSurtax: hasLimit
       ? floorMulDiv(reconstructionSurtax, adjustedForeignSourceIncome, totalIncome)
       : 0,
+    ...(defenseSurtaxLimit !== undefined && { defenseSurtax: defenseSurtaxLimit }),
     prefecture: floorMulDiv(incomeTaxLimit, PREFECTURAL_LIMIT_PERCENT, 100),
     city: floorMulDiv(incomeTaxLimit, MUNICIPAL_LIMIT_PERCENT, 100),
   };
 
   const incomeTaxCredit = Math.min(foreignTax, limit.incomeTax);
   const surtaxCredit = Math.min(foreignTax - incomeTaxCredit, limit.reconstructionSurtax);
-  const leftForResidenceTax = foreignTax - incomeTaxCredit - surtaxCredit;
+  const defenseSurtaxCredit =
+    defenseSurtaxLimit !== undefined
+      ? Math.min(foreignTax - incomeTaxCredit - surtaxCredit, defenseSurtaxLimit)
+      : undefined;
+  const leftForResidenceTax =
+    foreignTax - incomeTaxCredit - surtaxCredit - (defenseSurtaxCredit ?? 0);
   const prefectureCredit = Math.min(leftForResidenceTax, limit.prefecture);
   const cityCredit = Math.min(leftForResidenceTax - prefectureCredit, limit.city);
 
@@ -135,6 +152,7 @@ export const calculateForeignTaxCredit = (
     credit: {
       incomeTax: incomeTaxCredit,
       reconstructionSurtax: surtaxCredit,
+      ...(defenseSurtaxCredit !== undefined && { defenseSurtax: defenseSurtaxCredit }),
       prefecture: prefectureCredit,
       city: cityCredit,
     },
