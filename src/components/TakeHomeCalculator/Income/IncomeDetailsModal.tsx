@@ -27,6 +27,7 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { getBlueFilerDeductionTiers } from '../../../data/blueFilerDeduction';
 import { summarizeTemporaryIncome } from '../../../data/temporaryIncome';
 import {
   DEFAULT_REPORTED_DIVIDENDS_TAXATION,
@@ -36,7 +37,7 @@ import {
   type TemporaryIncomeStream,
   type WithholdingOnlyInvestmentIncome,
 } from '../../../types/incomeStreams';
-import type { TakeHomeInputs, TakeHomeResults } from '../../../types/tax';
+import { DEFAULT_INCOME_YEAR, type TakeHomeInputs, type TakeHomeResults } from '../../../types/tax';
 import { formatJPY, formatMonthLong } from '../../../utils/formatters';
 import {
   annualIncomeStreamAmount,
@@ -291,6 +292,10 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
     s => s.type === 'business' || s.type === 'realEstate',
   );
 
+  const incomeYear = calculationInputs?.incomeYear ?? DEFAULT_INCOME_YEAR;
+  const is2027OrLater = incomeYear >= 2027;
+  const blueFilerTiers = getBlueFilerDeductionTiers(incomeYear);
+
   const effectiveBlueFilerDeduction = blueFilerDeduction ?? 0;
 
   const realEstateAndBusinessAllocation = React.useMemo(
@@ -345,8 +350,13 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
               >
                 Blue-Form Approval Application
               </a>
-              ). For real estate income, the ¥550,000 and ¥650,000 deductions require the activity
-              to be of a business scale (事業的規模: e.g. 5 buildings or 10 apartments). See{' '}
+              ). For real estate income, the{' '}
+              {is2027OrLater ? '¥650,000 and ¥750,000' : '¥550,000 and ¥650,000'} deductions require
+              the activity to be of a business scale (事業的規模: e.g. 5 buildings or 10
+              apartments).{' '}
+              {is2027OrLater &&
+                'From 2027 (令和9年分), the ¥550,000 tier is abolished (paper double-entry filing drops to ¥100,000), and simple-bookkeeping filers whose business or business-scale real-estate gross revenue two years prior exceeded ¥10,000,000 are excluded from the ¥100,000 tier (¥0). '}
+              See{' '}
               <a
                 href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2072.htm"
                 target="_blank"
@@ -392,10 +402,10 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
                     Requirement
                   </Box>
                   <Box component="th" sx={{ color: 'primary.main' }}>
-                    ¥650k
+                    {is2027OrLater ? '¥750k' : '¥650k'}
                   </Box>
                   <Box component="th" sx={{ color: 'text.primary' }}>
-                    ¥550k
+                    {is2027OrLater ? '¥650k' : '¥550k'}
                   </Box>
                   <Box component="th" sx={{ color: 'text.secondary' }}>
                     ¥100k
@@ -412,7 +422,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
                     Double Entry
                   </Box>
                   <Box component="td" sx={{ color: 'text.secondary' }}>
-                    Simple
+                    {is2027OrLater ? 'Simple / Paper Double' : 'Simple'}
                   </Box>
                 </tr>
                 <tr>
@@ -424,7 +434,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
                     ○
                   </Box>
                   <Box component="td" sx={{ color: 'text.disabled' }}>
-                    —
+                    {is2027OrLater ? 'Double only' : '—'}
                   </Box>
                 </tr>
                 <tr>
@@ -440,17 +450,37 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
                   </Box>
                 </tr>
                 <tr>
-                  <td>e-Tax or Electronic Books</td>
+                  <td>{is2027OrLater ? 'e-Tax Filing' : 'e-Tax or Electronic Books'}</td>
                   <Box component="td" sx={{ color: 'success.main', fontSize: '1rem' }}>
                     ○
                   </Box>
-                  <Box component="td" sx={{ color: 'text.disabled' }}>
-                    —
-                  </Box>
+                  {is2027OrLater ? (
+                    <Box component="td" sx={{ color: 'success.main', fontSize: '1rem' }}>
+                      ○
+                    </Box>
+                  ) : (
+                    <Box component="td" sx={{ color: 'text.disabled' }}>
+                      —
+                    </Box>
+                  )}
                   <Box component="td" sx={{ color: 'text.disabled' }}>
                     —
                   </Box>
                 </tr>
+                {is2027OrLater && (
+                  <tr>
+                    <td>Compliant Electronic Books (優良な電子帳簿等)</td>
+                    <Box component="td" sx={{ color: 'success.main', fontSize: '1rem' }}>
+                      ○
+                    </Box>
+                    <Box component="td" sx={{ color: 'text.disabled' }}>
+                      —
+                    </Box>
+                    <Box component="td" sx={{ color: 'text.disabled' }}>
+                      —
+                    </Box>
+                  </tr>
+                )}
                 <tr>
                   <td>Rental scale (if real estate only)</td>
                   <Box component="td" sx={{ color: 'text.secondary' }}>
@@ -479,10 +509,11 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
           size="small"
           sx={variantToggleGroupSx}
         >
-          <ToggleButton value={0}>None</ToggleButton>
-          <ToggleButton value={100_000}>¥100k</ToggleButton>
-          <ToggleButton value={550_000}>¥550k</ToggleButton>
-          <ToggleButton value={650_000}>¥650k</ToggleButton>
+          {blueFilerTiers.map(tier => (
+            <ToggleButton key={tier} value={tier}>
+              {tier === 0 ? 'None' : `¥${tier / 1000}k`}
+            </ToggleButton>
+          ))}
         </ToggleButtonGroup>
       </Box>
     ) : null;
