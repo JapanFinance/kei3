@@ -207,7 +207,7 @@ export const PensionSection: React.FC<PensionSectionProps> = ({
         </Box>
         {!isIncomeBasedProvider && (
           <ResultRow
-            label="Monthly Contribution"
+            label="Salary Contribution"
             sublabel={employeesPensionDue ? pensionGradeSublabel : undefined}
             labelSuffix={
               employeesPensionDue ? (
@@ -234,9 +234,7 @@ export const PensionSection: React.FC<PensionSectionProps> = ({
                 </SimpleTooltip>
               )
             }
-            value={formatJPY(
-              Math.round((results.pensionPayments - (results.pensionOnBonus ?? 0)) / 12),
-            )}
+            value={formatJPY(results.pensionPayments - (results.pensionOnBonus ?? 0))}
             type="indented"
           />
         )}

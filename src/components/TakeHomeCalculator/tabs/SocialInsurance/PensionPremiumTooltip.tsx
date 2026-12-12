@@ -135,9 +135,7 @@ const PensionPremiumTooltip: React.FC<PensionPremiumTooltipProps> = ({
             borderColor: 'divider',
           }}
         >
-          <Box
-            sx={{ display: 'flex', justifyContent: 'space-between', mb: bracketsVary ? 0 : 0.5 }}
-          >
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               Monthly Remuneration
             </Typography>
@@ -145,7 +143,16 @@ const PensionPremiumTooltip: React.FC<PensionPremiumTooltipProps> = ({
               {formatJPY(monthlyRemuneration)}
             </Typography>
           </Box>
-          {!bracketsVary && (
+          {bracketsVary ? (
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                Employee Rate
+              </Typography>
+              <Typography variant="caption" sx={{ fontWeight: 500 }}>
+                {employeeRate.toPercent()}
+              </Typography>
+            </Box>
+          ) : (
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 Standard Monthly Remuneration
@@ -173,7 +180,7 @@ const PensionPremiumTooltip: React.FC<PensionPremiumTooltipProps> = ({
                 variant="subtitle2"
                 sx={{ color: 'primary.main', fontWeight: 600, mb: 0.5 }}
               >
-                Annual Pension Contribution ({inputs.incomeYear})
+                Salary Contribution ({inputs.incomeYear})
               </Typography>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                 <thead>
@@ -277,13 +284,6 @@ const PensionPremiumTooltip: React.FC<PensionPremiumTooltipProps> = ({
       >
         The employer also pays {employeeRate.toPercent()}.
       </Typography>
-
-      {bracketsVary && (
-        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
-          The statutory SMR cap increases from September billing (deducted from October paychecks
-          under next-month collection, 翌月徴収).
-        </Typography>
-      )}
 
       <SMRTableTooltip
         title="Employees Pension (厚生年金) SMR Table"
