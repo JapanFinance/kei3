@@ -1416,3 +1416,83 @@ describe('Manual Social Insurance Entry', () => {
     );
   });
 });
+
+describe('Income Year Selector', () => {
+  const baseInputs: TakeHomeFormState = {
+    ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+    annualIncome: 5_000_000,
+    incomeYear: 2026,
+    incomeMode: 'salary',
+    incomeStreams: [
+      { id: 'simple-salary', type: 'salary', amount: 5_000_000, frequency: 'annual' },
+    ],
+    savedIncomeStreams: [],
+    blueFilerDeduction: 0,
+    reportedDividendsTaxation: 'separate',
+    longTermCareCategory1ManualEntry: false,
+    longTermCareCategory1Premium: 0,
+    ageRange: 'age20to39',
+    healthInsuranceProvider: 'KyokaiKenpo',
+    nationalPensionExemption: false,
+    region: 'Tokyo',
+    dcPlanContributions: 0,
+    dependents: [],
+    manualSocialInsuranceEntry: false,
+    manualSocialInsuranceAmount: 0,
+  };
+
+  it('defaults to 2026 without a β badge and offers 2027 (β) and 2026', async () => {
+    const user = userEvent.setup();
+
+    render(<TakeHomeInputForm inputs={baseInputs} dispatch={vi.fn()} />);
+
+    const yearSelect = screen.getByRole('combobox', { name: /^year$/i });
+
+    expect(yearSelect).toHaveTextContent('2026');
+    expect(screen.queryByText('β')).toBeNull();
+
+    await user.click(yearSelect);
+
+    const listbox = screen.getByRole('listbox');
+    const options = within(listbox).getAllByRole('option');
+
+    expect(options).toHaveLength(2);
+    expect(options[0]).toHaveTextContent('2027');
+    expect(options[0]).toHaveTextContent('β');
+    expect(options[1]).toHaveTextContent('2026');
+    expect(options[1]).not.toHaveTextContent('β');
+  });
+
+  it('dispatches incomeYearChanged when selecting 2027', async () => {
+    const user = userEvent.setup();
+    const mockDispatch = vi.fn();
+
+    render(<TakeHomeInputForm inputs={baseInputs} dispatch={mockDispatch} />);
+
+    await user.click(screen.getByRole('combobox', { name: /^year$/i }));
+    const listbox = screen.getByRole('listbox');
+    await user.click(within(listbox).getByRole('option', { name: /2027/i }));
+
+    expect(mockDispatch).toHaveBeenCalledWith({ type: 'incomeYearChanged', incomeYear: 2027 });
+  });
+
+  it('displays the β badge when 2027 is selected', () => {
+    render(<TakeHomeInputForm inputs={{ ...baseInputs, incomeYear: 2027 }} dispatch={vi.fn()} />);
+
+    const yearSelect = screen.getByRole('combobox', { name: /^year$/i });
+
+    expect(yearSelect).toHaveTextContent('2027');
+    expect(yearSelect).toHaveTextContent('β');
+  });
+
+  it('renders an explanatory tooltip describing calendar year and preliminary β status', async () => {
+    const user = userEvent.setup();
+
+    render(<TakeHomeInputForm inputs={baseInputs} dispatch={vi.fn()} />);
+
+    await user.hover(screen.getByRole('button', { name: /about income year/i }));
+
+    expect(await screen.findByText(/calendar year/i)).toBeInTheDocument();
+    expect(screen.getByText(/is preliminary because some rates/i)).toBeInTheDocument();
+  });
+});

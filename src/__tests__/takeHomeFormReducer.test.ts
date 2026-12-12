@@ -7,6 +7,7 @@ import {
   takeHomeFormReducer,
   availableProvidersFor,
   regionOptionsFor,
+  normalizeInitialFormState,
 } from '../state/takeHomeFormReducer';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import {
@@ -99,6 +100,9 @@ describe('takeHomeFormReducer', () => {
       // @ts-expect-error 'ageRange' has its own cascade (ageRangeChanged), which re-checks
       // dependent-coverage eligibility against the age-dependent income threshold.
       takeHomeFormReducer(baseState, { type: 'setField', field: 'ageRange', value: 'age40to59' });
+      // @ts-expect-error 'incomeYear' has its own cascade (incomeYearChanged), which validates
+      // supported years and clamps year-bounded fields like homeLoanTaxCredit.moveInYear.
+      takeHomeFormReducer(baseState, { type: 'setField', field: 'incomeYear', value: 2027 });
 
       expect(true).toBe(true);
     });
@@ -1014,6 +1018,83 @@ describe('75+ provider forcing', () => {
       expect(cascadedToNHI.healthInsuranceProvider).toBe(NATIONAL_HEALTH_INSURANCE_ID);
       expect(cascadedToNHI.region).toBe('Tokyo');
       expect(cascadedToNHI.nhiHouseholdRegion).toBeUndefined();
+    });
+  });
+
+  describe('incomeYearChanged', () => {
+    it('switches incomeYear between supported years', () => {
+      const to2027 = takeHomeFormReducer(baseState, {
+        type: 'incomeYearChanged',
+        incomeYear: 2027,
+      });
+
+      expect(to2027.incomeYear).toBe(2027);
+
+      const backTo2026 = takeHomeFormReducer(to2027, {
+        type: 'incomeYearChanged',
+        incomeYear: 2026,
+      });
+
+      expect(backTo2026.incomeYear).toBe(2026);
+    });
+
+    it('falls back to DEFAULT_INCOME_YEAR when given an unsupported year', () => {
+      const state2027: TakeHomeFormState = { ...baseState, incomeYear: 2027 };
+
+      const result = takeHomeFormReducer(state2027, {
+        type: 'incomeYearChanged',
+        incomeYear: 2024,
+      });
+
+      expect(result.incomeYear).toBe(DEFAULT_INCOME_YEAR);
+    });
+
+    it('clamps homeLoanTaxCredit.moveInYear down when switching from 2027 to 2026', () => {
+      const state: TakeHomeFormState = {
+        ...baseState,
+        incomeYear: 2027,
+        homeLoanTaxCredit: { moveInYear: 2027, creditAmount: 200_000 },
+      };
+
+      const result = takeHomeFormReducer(state, {
+        type: 'incomeYearChanged',
+        incomeYear: 2026,
+      });
+
+      expect(result.incomeYear).toBe(2026);
+      expect(result.homeLoanTaxCredit).toEqual({ moveInYear: 2026, creditAmount: 200_000 });
+    });
+
+    it('clamps homeLoanTaxCredit.moveInYear up to earliestEligibleMoveInYear when switching from 2026 to 2027', () => {
+      const state: TakeHomeFormState = {
+        ...baseState,
+        incomeYear: 2026,
+        homeLoanTaxCredit: { moveInYear: 2017, creditAmount: 200_000 },
+      };
+
+      const result = takeHomeFormReducer(state, {
+        type: 'incomeYearChanged',
+        incomeYear: 2027,
+      });
+
+      expect(result.incomeYear).toBe(2027);
+      expect(result.homeLoanTaxCredit).toEqual({ moveInYear: 2018, creditAmount: 200_000 });
+    });
+
+    it('normalizes unsupported incomeYear and out-of-range moveInYear on initial state', () => {
+      const state: TakeHomeFormState = {
+        ...baseState,
+        incomeYear: 2099,
+        homeLoanTaxCredit: { moveInYear: 2099, creditAmount: 150_000 },
+      };
+
+      const normalized = normalizeInitialFormState(state);
+
+      expect(normalized.incomeYear).toBe(DEFAULT_INCOME_YEAR);
+      expect(normalized.homeLoanTaxCredit).toEqual({
+        moveInYear: DEFAULT_INCOME_YEAR,
+        creditAmount: 150_000,
+      });
     });
   });
 });

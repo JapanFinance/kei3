@@ -16,8 +16,9 @@ import {
   type HealthInsuranceProviderId,
 } from '../types/healthInsurance';
 import type { IncomeStream } from '../types/incomeStreams';
-import type { TakeHomeFormState } from '../types/tax';
+import { DEFAULT_INCOME_YEAR, isSupportedIncomeYear, type TakeHomeFormState } from '../types/tax';
 import { isLatterStageElderly } from '../types/taxpayerAge';
+import { earliestEligibleMoveInYear } from '../utils/homeLoanTaxCredit';
 import { dependentTestAnnualIncome, totalAnnualIncomeFromStreams } from '../utils/incomeStreams';
 
 export function selectDefaultRegion(regions: readonly string[]): string {
@@ -180,6 +181,7 @@ type AssertFormFields<T extends keyof TakeHomeFormState> = T;
  * that invariant.
  */
 type CascadeManagedField = AssertFormFields<
+  | 'incomeYear'
   | 'annualIncome'
   | 'incomeMode'
   | 'healthInsuranceProvider'
@@ -267,8 +269,18 @@ interface IncomeStreamsChangedAction {
   streams: IncomeStream[];
 }
 
+/**
+ * Income year changed: validates against supported years and clamps any year-bounded
+ * fields (e.g. `homeLoanTaxCredit.moveInYear`) to the eligible range for the new year.
+ */
+interface IncomeYearChangedAction {
+  type: 'incomeYearChanged';
+  incomeYear: TakeHomeFormState['incomeYear'];
+}
+
 export type FormAction =
   | SetFieldAction
+  | IncomeYearChangedAction
   | IncomeModeChangedAction
   | ProviderChangedAction
   | RegionChangedAction
@@ -316,6 +328,36 @@ function applyProviderValidity(state: TakeHomeFormState): TakeHomeFormState {
   };
 }
 
+function clampHomeLoanMoveInYear(
+  homeLoanTaxCredit: TakeHomeFormState['homeLoanTaxCredit'],
+  incomeYear: number,
+): TakeHomeFormState['homeLoanTaxCredit'] {
+  if (!homeLoanTaxCredit) {
+    return homeLoanTaxCredit;
+  }
+  const minMoveInYear = earliestEligibleMoveInYear(incomeYear);
+  const clamped = Math.min(incomeYear, Math.max(minMoveInYear, homeLoanTaxCredit.moveInYear));
+  return clamped === homeLoanTaxCredit.moveInYear
+    ? homeLoanTaxCredit
+    : { ...homeLoanTaxCredit, moveInYear: clamped };
+}
+
+function setAndValidateIncomeYear(
+  state: TakeHomeFormState,
+  candidateYear: number,
+): TakeHomeFormState {
+  const nextYear = isSupportedIncomeYear(candidateYear) ? candidateYear : DEFAULT_INCOME_YEAR;
+  const clampedHomeLoan = clampHomeLoanMoveInYear(state.homeLoanTaxCredit, nextYear);
+  if (nextYear === state.incomeYear && clampedHomeLoan === state.homeLoanTaxCredit) {
+    return state;
+  }
+  return {
+    ...state,
+    incomeYear: nextYear,
+    ...(clampedHomeLoan !== undefined ? { homeLoanTaxCredit: clampedHomeLoan } : {}),
+  };
+}
+
 /**
  * Normalizes a freshly-constructed form state (App's hardcoded defaults, or any state
  * restored from elsewhere) so it satisfies invariants before the first
@@ -324,7 +366,7 @@ function applyProviderValidity(state: TakeHomeFormState): TakeHomeFormState {
  * future invariant a single entry point instead of a re-introduced mount effect.
  */
 export function normalizeInitialFormState(state: TakeHomeFormState): TakeHomeFormState {
-  return applyProviderValidity(state);
+  return applyProviderValidity(setAndValidateIncomeYear(state, state.incomeYear));
 }
 
 function reduceIncomeModeChanged(
@@ -431,6 +473,9 @@ export function takeHomeFormReducer(
       // TS can't correlate `action.field`/`action.value` across the mapped union once
       // destructured this way, even though every call site is checked individually.
       return { ...state, [action.field]: action.value };
+
+    case 'incomeYearChanged':
+      return setAndValidateIncomeYear(state, action.incomeYear);
 
     case 'incomeModeChanged':
       return reduceIncomeModeChanged(state, action);

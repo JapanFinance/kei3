@@ -47,6 +47,32 @@ import type { TaxpayerAgeRange } from './taxpayerAge';
  */
 export const DEFAULT_INCOME_YEAR = 2026;
 
+export interface IncomeYearOption {
+  /** Calendar year in which the income is earned */
+  readonly year: number;
+  /**
+   * True while some statutory rates or tax reform provisions for this year
+   * are not yet finalized or implemented.
+   */
+  readonly preliminary?: boolean;
+}
+
+/**
+ * Selectable income years in dropdown order (newest-first).
+ * Removing `preliminary` when spring rates are finalized automatically clears
+ * the UI badge without component changes.
+ */
+export const INCOME_YEAR_OPTIONS: ReadonlyArray<IncomeYearOption> = [
+  { year: 2027, preliminary: true },
+  { year: 2026 },
+];
+
+export const isSupportedIncomeYear = (year: number): boolean =>
+  INCOME_YEAR_OPTIONS.some(option => option.year === year);
+
+export const isPreliminaryIncomeYear = (year: number): boolean =>
+  INCOME_YEAR_OPTIONS.some(option => option.year === year && option.preliminary === true);
+
 /**
  * UI form state. Inherits all calculation inputs, narrowing fields backed by controlled form
  * inputs to required non-undefined values.

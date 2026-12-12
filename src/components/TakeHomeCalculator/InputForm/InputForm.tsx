@@ -47,6 +47,7 @@ import {
   getPersonalDeductionInfo,
 } from '../AdditionalDeductions/additionalDeductionInfo';
 import { IncomeInputCard } from './IncomeInputCard';
+import { IncomeYearSelector } from './IncomeYearSelector';
 import { fieldLabelSx, sharedInputSx } from './inputFormStyles';
 import { SocialInsuranceConfigSection } from './SocialInsuranceConfigSection';
 
@@ -220,18 +221,28 @@ export const TakeHomeInputForm: React.FC<TaxInputFormProps> = ({
         zIndex: 1,
       }}
     >
-      <Typography
-        variant="h5"
-        component="h2"
-        gutterBottom
+      <Box
         sx={{
-          fontSize: { xs: '1.08rem', sm: '1.3rem' },
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 1,
           mb: { xs: 0.7, sm: 1.2 },
-          fontWeight: 700,
         }}
       >
-        Taxpayer Information
-      </Typography>
+        <Typography
+          variant="h5"
+          component="h2"
+          sx={{
+            fontSize: { xs: '1.08rem', sm: '1.3rem' },
+            fontWeight: 700,
+          }}
+        >
+          Taxpayer Information
+        </Typography>
+        <IncomeYearSelector incomeYear={inputs.incomeYear} dispatch={dispatch} />
+      </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3 }}>
         <IncomeInputCard
           inputs={inputs}
