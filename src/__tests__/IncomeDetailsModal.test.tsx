@@ -1872,4 +1872,62 @@ describe('IncomeDetailsModal - Adding from each section', () => {
 
     expect(screen.getByRole('button', { name: /add public pension/i })).toBeInTheDocument();
   });
+
+  it('shows year-aware blue-filer deduction tiers (¥550k in 2026, ¥750k in 2027)', async () => {
+    const user = userEvent.setup();
+    const onBlueFilerChange = vi.fn();
+    const businessStream: IncomeStream = { id: 'b1', type: 'business', amount: 3_000_000 };
+    const baseCalcInputs = {
+      ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+      incomeStreams: [businessStream],
+      ageRange: 'age20to39' as const,
+      region: 'Tokyo',
+      healthInsuranceProvider: 'NationalHealthInsurance' as const,
+      dependents: [],
+      dcPlanContributions: 0,
+      manualSocialInsuranceEntry: false,
+      manualSocialInsuranceAmount: 0,
+      incomeYear: 2026,
+    };
+
+    const { rerender } = render(
+      <IncomeDetailsModal
+        open={true}
+        onClose={() => {}}
+        streams={[businessStream]}
+        onStreamsChange={() => {}}
+        blueFilerDeduction={550_000}
+        onBlueFilerDeductionChange={onBlueFilerChange}
+        calculationInputs={baseCalcInputs}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: '¥550k' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '¥650k' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '¥750k' })).not.toBeInTheDocument();
+
+    rerender(
+      <IncomeDetailsModal
+        open={true}
+        onClose={() => {}}
+        streams={[businessStream]}
+        onStreamsChange={() => {}}
+        blueFilerDeduction={750_000}
+        onBlueFilerDeductionChange={onBlueFilerChange}
+        calculationInputs={{ ...baseCalcInputs, incomeYear: 2027 }}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: '¥550k' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '¥650k' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '¥750k' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Blue-Filer Deduction \(青色申告特別控除\): -¥750,000/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Net Business & Real Estate Income: ¥2,250,000/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '¥650k' }));
+
+    expect(onBlueFilerChange).toHaveBeenCalledWith(650_000);
+  });
 });
