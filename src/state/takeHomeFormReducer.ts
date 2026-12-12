@@ -1,6 +1,7 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { normalizeBlueFilerDeduction } from '../data/blueFilerDeduction';
 import { PROVIDER_DEFINITIONS } from '../data/employeesHealthInsurance/providerRateData';
 import { LATTER_STAGE_REGION_OPTIONS } from '../data/latterStageElderlyParams';
 import { NATIONAL_HEALTH_INSURANCE_REGION_OPTIONS } from '../data/nationalHealthInsurance/nhiParamsData';
@@ -379,6 +380,7 @@ function setAndValidateIncomeYear(
 ): TakeHomeFormState {
   const nextYear = isSupportedIncomeYear(candidateYear) ? candidateYear : DEFAULT_INCOME_YEAR;
   const reconciledHomeLoan = reconcileHomeLoanTaxCredit(state.homeLoanTaxCredit, nextYear);
+  const normalizedBlueFiler = normalizeBlueFilerDeduction(state.blueFilerDeduction, nextYear);
 
   const adjustments: IncomeYearAdjustment[] = [];
   if (recordAdjustments && state.homeLoanTaxCredit && reconciledHomeLoan === undefined) {
@@ -398,6 +400,7 @@ function setAndValidateIncomeYear(
   if (
     nextYear === state.incomeYear &&
     reconciledHomeLoan === state.homeLoanTaxCredit &&
+    normalizedBlueFiler === state.blueFilerDeduction &&
     adjustments.length === 0
   ) {
     return base;
@@ -407,6 +410,7 @@ function setAndValidateIncomeYear(
   return {
     ...baseWithoutHomeLoan,
     incomeYear: nextYear,
+    blueFilerDeduction: normalizedBlueFiler,
     ...(reconciledHomeLoan !== undefined ? { homeLoanTaxCredit: reconciledHomeLoan } : {}),
     ...(adjustments.length > 0 ? { incomeYearAdjustments: adjustments } : {}),
   };
