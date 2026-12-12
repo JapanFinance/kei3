@@ -26,6 +26,26 @@ describe('calculatePensionPremium', () => {
     ); // Capped at 59,475 * 12
   });
 
+  it('applies phased Employees Pension SMR cap increases from October paychecks (翌月徴収)', () => {
+    // 2027, monthly income [635k, 665k): stays in Grade 32 (650k SMR) all year
+    expect(calculatePensionPremium(true, 650_000, true, [], 2027)).toBe(713_700);
+
+    // 2027, monthly income >= 665k: Jan-Sep at Grade 32 (59,475) + Oct-Dec at Grade 33 (62,220)
+    expect(calculatePensionPremium(true, 10_000_000 / 12, true, [], 2027)).toBe(
+      59_475 * 9 + 62_220 * 3,
+    );
+
+    // 2028, monthly income >= 695k: Jan-Sep at Grade 33 (62,220) + Oct-Dec at Grade 34 (64,965)
+    expect(calculatePensionPremium(true, 10_000_000 / 12, true, [], 2028)).toBe(
+      62_220 * 9 + 64_965 * 3,
+    );
+
+    // 2029, monthly income >= 730k: Jan-Sep at Grade 34 (64,965) + Oct-Dec at Grade 35 (68,625)
+    expect(calculatePensionPremium(true, 10_000_000 / 12, true, [], 2029)).toBe(
+      64_965 * 9 + 68_625 * 3,
+    );
+  });
+
   it('calculates fixed national pension for non-employment income (2027)', () => {
     // 3 months FY2026 (17,920) + 9 months FY2027 (18,290) = 53,760 + 164,610 = 218,370
     expect(calculatePensionPremium(false, 5_000_000 / 12, true, [], 2027)).toBe(218_370);

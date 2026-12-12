@@ -1170,4 +1170,28 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
       within(npSection).getByText('Spouse').closest('div')!.parentElement!.textContent,
     ).toContain('¥213,810');
   });
+
+  it('shows period-split SMR grade range and breakdown in 2027 when pension cap rises to Grade 33', () => {
+    const inputs2027: TakeHomeInputs = {
+      ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+      incomeStreams: [{ id: '1', type: 'salary', amount: 8_400_000, frequency: 'annual' }],
+      ageRange: 'age40to59',
+      region: 'Tokyo',
+      healthInsuranceProvider: 'KyokaiKenpo',
+      dependents: [],
+      dcPlanContributions: 0,
+      manualSocialInsuranceEntry: false,
+      manualSocialInsuranceAmount: 0,
+      incomeYear: 2027,
+    };
+
+    const results2027 = calculateTaxes(inputs2027);
+    render(<SocialInsuranceTab inputs={inputs2027} results={results2027} />);
+
+    expect(screen.getByText('(SMR Grade 32 → 33)')).toBeInTheDocument();
+    expect(screen.getByText('Annual Pension Contribution (2027)')).toBeInTheDocument();
+    expect(screen.getByText('Jan–Sep')).toBeInTheDocument();
+    expect(screen.getByText('Oct–Dec')).toBeInTheDocument();
+    expect(screen.getAllByText('¥721,935')).toHaveLength(2);
+  });
 });

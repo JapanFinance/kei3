@@ -403,4 +403,21 @@ describe("detectCaps pension badge around the Employees' Pension age limit", () 
     expect(at65to69.healthInsuranceCapped).toBe(true);
     expect(at70to74.healthInsuranceCapped).toBe(true);
   });
+
+  it('requires top grade across all 12 months in 2027 when Grade 33 takes effect in October', () => {
+    const grade32AllYear = makeTakeHomeResults({
+      healthInsuranceProvider: DEFAULT_PROVIDER,
+      annualIncome: 7_800_000,
+      salaryIncome: 7_800_000, // 650k/month: top grade Jan-Sep, Grade 32 (< 665k) Oct-Dec
+    });
+    const topGradeAllYear = makeTakeHomeResults({
+      healthInsuranceProvider: DEFAULT_PROVIDER,
+      annualIncome: 8_400_000,
+      salaryIncome: 8_400_000, // 700k/month: Grade 32 Jan-Sep, Grade 33 Oct-Dec
+    });
+
+    expect(detectCaps(grade32AllYear, 2026).pensionCapped).toBe(true);
+    expect(detectCaps(grade32AllYear, 2027).pensionCapped).toBe(false);
+    expect(detectCaps(topGradeAllYear, 2027).pensionCapped).toBe(true);
+  });
 });

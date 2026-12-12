@@ -20,10 +20,9 @@ const perMille = perMilleTo(0);
 export const EMPLOYEES_PENSION_RATE = perMille(183);
 
 /**
- * Employees' pension insurance SMR brackets
- * Source: https://www.nenkin.go.jp/service/kounen/hokenryo/ryogaku/ryogakuhyo/index.html
+ * Grades 1–31 of the Employees' Pension Insurance SMR table (shared across all periods).
  */
-export const EMPLOYEES_PENSION_BRACKETS: StandardMonthlyRemunerationBracket[] = [
+const EMPLOYEES_PENSION_BASE_BRACKETS: StandardMonthlyRemunerationBracket[] = [
   { grade: 1, smrAmount: 88000, minIncomeInclusive: 0, maxIncomeExclusive: 93000 },
   { grade: 2, smrAmount: 98000, minIncomeInclusive: 93000, maxIncomeExclusive: 101000 },
   { grade: 3, smrAmount: 104000, minIncomeInclusive: 101000, maxIncomeExclusive: 107000 },
@@ -55,8 +54,102 @@ export const EMPLOYEES_PENSION_BRACKETS: StandardMonthlyRemunerationBracket[] = 
   { grade: 29, smrAmount: 560000, minIncomeInclusive: 545000, maxIncomeExclusive: 575000 },
   { grade: 30, smrAmount: 590000, minIncomeInclusive: 575000, maxIncomeExclusive: 605000 },
   { grade: 31, smrAmount: 620000, minIncomeInclusive: 605000, maxIncomeExclusive: 635000 },
+];
+
+/**
+ * Employees' pension insurance SMR brackets (September 2020 – August 2027 billing, Grades 1–32).
+ * Source: https://www.nenkin.go.jp/service/kounen/hokenryo/ryogaku/ryogakuhyo/index.html
+ */
+export const EMPLOYEES_PENSION_BRACKETS: StandardMonthlyRemunerationBracket[] = [
+  ...EMPLOYEES_PENSION_BASE_BRACKETS,
   { grade: 32, smrAmount: 650000, minIncomeInclusive: 635000, maxIncomeExclusive: Infinity },
 ];
+
+export interface EmployeesPensionBracketPeriod {
+  /**
+   * The paycheck month from which this bracket table first applies (inclusive, 0-indexed: 9=Oct).
+   * Under next-month collection (翌月徴収), September billing (9月分) is deducted from the
+   * October paycheck (month 9).
+   */
+  effectiveFrom: { year: number; month: number };
+  brackets: ReadonlyArray<StandardMonthlyRemunerationBracket>;
+}
+
+/**
+ * Phased SMR ceiling increases enacted under the 2025 Pension Reform Act (令和7年年金制度改正法,
+ * 厚生年金保険法第20条), sorted newest-first:
+ * - Sep 2027 billing (Oct 2027 paycheck): Grade 33 (¥680,000, monthly pay ≥ ¥665,000)
+ * - Sep 2028 billing (Oct 2028 paycheck): Grade 34 (¥710,000, monthly pay ≥ ¥695,000)
+ * - Sep 2029 billing (Oct 2029 paycheck): Grade 35 (¥750,000, monthly pay ≥ ¥730,000)
+ *
+ * @see https://www.nenkin.go.jp/service/kounen/hokenryo/ryogaku/ryogakuhyo/index.html
+ * @see https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000147284_00017.html
+ */
+export const EMPLOYEES_PENSION_BRACKET_PERIODS: ReadonlyArray<EmployeesPensionBracketPeriod> = [
+  {
+    effectiveFrom: { year: 2029, month: 9 },
+    brackets: [
+      ...EMPLOYEES_PENSION_BASE_BRACKETS,
+      { grade: 32, smrAmount: 650000, minIncomeInclusive: 635000, maxIncomeExclusive: 665000 },
+      { grade: 33, smrAmount: 680000, minIncomeInclusive: 665000, maxIncomeExclusive: 695000 },
+      { grade: 34, smrAmount: 710000, minIncomeInclusive: 695000, maxIncomeExclusive: 730000 },
+      { grade: 35, smrAmount: 750000, minIncomeInclusive: 730000, maxIncomeExclusive: Infinity },
+    ],
+  },
+  {
+    effectiveFrom: { year: 2028, month: 9 },
+    brackets: [
+      ...EMPLOYEES_PENSION_BASE_BRACKETS,
+      { grade: 32, smrAmount: 650000, minIncomeInclusive: 635000, maxIncomeExclusive: 665000 },
+      { grade: 33, smrAmount: 680000, minIncomeInclusive: 665000, maxIncomeExclusive: 695000 },
+      { grade: 34, smrAmount: 710000, minIncomeInclusive: 695000, maxIncomeExclusive: Infinity },
+    ],
+  },
+  {
+    effectiveFrom: { year: 2027, month: 9 },
+    brackets: [
+      ...EMPLOYEES_PENSION_BASE_BRACKETS,
+      { grade: 32, smrAmount: 650000, minIncomeInclusive: 635000, maxIncomeExclusive: 665000 },
+      { grade: 33, smrAmount: 680000, minIncomeInclusive: 665000, maxIncomeExclusive: Infinity },
+    ],
+  },
+  {
+    effectiveFrom: { year: 2020, month: 9 },
+    brackets: EMPLOYEES_PENSION_BRACKETS,
+  },
+];
+
+if (import.meta.env.DEV) {
+  for (let i = 1; i < EMPLOYEES_PENSION_BRACKET_PERIODS.length; i++) {
+    const prev = EMPLOYEES_PENSION_BRACKET_PERIODS[i - 1]!.effectiveFrom;
+    const curr = EMPLOYEES_PENSION_BRACKET_PERIODS[i]!.effectiveFrom;
+    if (prev.year < curr.year || (prev.year === curr.year && prev.month <= curr.month)) {
+      throw new Error(
+        `EMPLOYEES_PENSION_BRACKET_PERIODS must be sorted newest-first, ` +
+          `but entry ${i - 1} (${prev.year}-${prev.month}) is not after entry ${i} (${curr.year}-${curr.month})`,
+      );
+    }
+  }
+}
+
+/**
+ * Returns the Employees' Pension SMR brackets applicable for a given paycheck year and month (0-indexed).
+ */
+export function getEmployeesPensionBracketsForMonth(
+  year: number,
+  month: number,
+): ReadonlyArray<StandardMonthlyRemunerationBracket> {
+  for (const period of EMPLOYEES_PENSION_BRACKET_PERIODS) {
+    const { effectiveFrom } = period;
+    if (
+      year > effectiveFrom.year ||
+      (year === effectiveFrom.year && month >= effectiveFrom.month)
+    ) {
+      return period.brackets;
+    }
+  }
+  return EMPLOYEES_PENSION_BRACKET_PERIODS[EMPLOYEES_PENSION_BRACKET_PERIODS.length - 1]!.brackets;
+}
 
 /**
  * National Pension contribution full exemption (国民年金保険料の全額免除) income test:
@@ -85,16 +178,27 @@ export function calculateNationalPensionFullExemptionThreshold(dependentCount: n
 }
 
 /**
- * Utility function to find the Pension SMR bracket for a given monthly income
+ * Utility function to find the Pension SMR bracket for a given monthly income, paycheck year, and month (0-indexed).
  */
-export function findPensionBracket(monthlyIncome: number): StandardMonthlyRemunerationBracket {
+export function findPensionBracketForMonth(
+  monthlyIncome: number,
+  year: number,
+  month: number,
+): StandardMonthlyRemunerationBracket {
   if (monthlyIncome < 0) {
     throw new Error('Monthly income must be non-negative');
   }
-  return EMPLOYEES_PENSION_BRACKETS.find(
+  return getEmployeesPensionBracketsForMonth(year, month).find(
     bracket =>
       monthlyIncome >= bracket.minIncomeInclusive && monthlyIncome < bracket.maxIncomeExclusive,
   )!; // Invariant: there is always a matching bracket for non-negative income
+}
+
+/**
+ * Utility function to find the Pension SMR bracket for a given monthly income (baseline Grades 1–32).
+ */
+export function findPensionBracket(monthlyIncome: number): StandardMonthlyRemunerationBracket {
+  return findPensionBracketForMonth(monthlyIncome, 2026, 0);
 }
 
 /**
@@ -131,13 +235,11 @@ export function calculatePensionBreakdown(
     throw new Error('Monthly income must be a positive number');
   }
 
-  // findPensionBracket always returns one: the brackets cover [0, ∞) and it throws on
-  // negative income.
-  const bracket = findPensionBracket(monthlyIncome);
-
-  const monthlyAmount = calculateEmployeesPensionPremium(bracket.smrAmount, isHalfAmount);
-
-  let totalPremium = monthlyAmount * 12;
+  let totalPremium = 0;
+  for (let month = 0; month < 12; month++) {
+    const bracket = findPensionBracketForMonth(monthlyIncome, year, month);
+    totalPremium += calculateEmployeesPensionPremium(bracket.smrAmount, isHalfAmount);
+  }
   let bonusPortion = 0;
 
   if (bonuses.some(b => b.amount > 0)) {

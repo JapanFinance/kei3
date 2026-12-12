@@ -21,7 +21,7 @@ import { isLongTermCareCategory2Insured } from '../../../../types/taxpayerAge';
 import { detectCaps } from '../../../../utils/capDetection';
 import { formatJPY } from '../../../../utils/formatters';
 import { calculateEmployeesHealthInsuranceBonusBreakdown } from '../../../../utils/healthInsuranceCalculator';
-import { findPensionBracket } from '../../../../utils/pensionCalculator';
+import { findPensionBracketForMonth } from '../../../../utils/pensionCalculator';
 import { totalSocialInsurancePaid } from '../../../../utils/taxCalculations';
 import { SIMPLE_TOOLTIP_ICON } from '../../../ui/constants';
 import SourceLinks from '../../../ui/SourceLinks';
@@ -165,9 +165,9 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
   const healthSMR = healthBracket.smrAmount;
   const healthGrade = healthBracket.grade;
 
-  const pensionBracket = findPensionBracket(rawMonthlyRemuneration);
-  const pensionSMR = pensionBracket.smrAmount;
-  const pensionGrade = pensionBracket.grade;
+  const pensionBrackets = Array.from({ length: 12 }, (_, month) =>
+    findPensionBracketForMonth(rawMonthlyRemuneration, inputs.incomeYear, month),
+  );
 
   const householdNHI =
     !isNationalHealthInsurance &&
@@ -339,8 +339,7 @@ const SocialInsuranceTab: React.FC<SocialInsuranceTabProps> = ({ results, inputs
         isLatterStage={isLatterStage}
         isNationalHealthInsurance={isNationalHealthInsurance}
         rawMonthlyRemuneration={rawMonthlyRemuneration}
-        pensionSMR={pensionSMR}
-        pensionGrade={pensionGrade}
+        pensionBrackets={pensionBrackets}
         capStatus={capStatus}
         isMobile={isMobile}
         showFamilyPensionBreakdown={showFamilyPensionBreakdown}
