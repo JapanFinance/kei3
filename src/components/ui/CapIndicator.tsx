@@ -21,7 +21,8 @@ interface CapIndicatorProps {
     | 'elderly support portion'
     | 'long-term care portion'
     | 'child support portion'
-    | 'health insurance bonus';
+    | 'health insurance bonus'
+    | 'furusato nozei';
 }
 
 /**
@@ -60,6 +61,9 @@ export const CapIndicator: React.FC<CapIndicatorProps> = ({
     case 'health insurance bonus':
       isIndicatorActive = !!capStatus.healthInsuranceBonusCapped;
       break;
+    case 'furusato nozei':
+      isIndicatorActive = !!capStatus.furusatoNozeiCapped;
+      break;
     default: {
       const unhandled: never = contributionType;
       throw new Error(`Unhandled contribution type: ${JSON.stringify(unhandled)}`);
@@ -71,23 +75,33 @@ export const CapIndicator: React.FC<CapIndicatorProps> = ({
   }
 
   // Determine label and tooltip
+  const isFurusatoNozei = contributionType === 'furusato nozei';
   const labelText = isNationalPension ? 'Fixed' : 'Capped';
+  const tooltipTitle = isFurusatoNozei
+    ? 'Furusato Nozei Cap Applied'
+    : isNationalPension
+      ? 'Contribution Fixed'
+      : 'Contribution Cap Applied';
 
   const tooltipContent = (
     <Box>
       <Typography variant="body2" sx={{ mb: 1 }}>
-        {isNationalPension
-          ? `This ${contributionType} contribution is fixed and does not increase with income.`
-          : contributionType === 'health insurance bonus'
-            ? `Total bonus income subject to health insurance premiums is capped at ${formatJPY(ANNUAL_CUMULATIVE_STANDARD_BONUS_AMOUNT_CAP)} per year.`
-            : `This ${contributionType} contribution has reached its maximum amount.`}
+        {isFurusatoNozei
+          ? `The residence tax Special Deduction (特例控除) has reached its statutory fixed cap${capStatus.furusatoNozeiFixedCap !== undefined ? ` (${formatJPY(capStatus.furusatoNozeiFixedCap)})` : ''}.`
+          : isNationalPension
+            ? `This ${contributionType} contribution is fixed and does not increase with income.`
+            : contributionType === 'health insurance bonus'
+              ? `Total bonus income subject to health insurance premiums is capped at ${formatJPY(ANNUAL_CUMULATIVE_STANDARD_BONUS_AMOUNT_CAP)} per year.`
+              : `This ${contributionType} contribution has reached its maximum amount.`}
       </Typography>
       <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
-        {isNationalPension || isNationalHealthInsurance
-          ? '💡 Additional income will not change this amount.'
-          : contributionType === 'health insurance bonus'
-            ? '💡 Additional bonus income will not increase this amount.'
-            : `💡 Additional salary income will not increase this amount.`}
+        {isFurusatoNozei
+          ? '💡 Additional residence tax will not increase the Special Deduction cap.'
+          : isNationalPension || isNationalHealthInsurance
+            ? '💡 Additional income will not change this amount.'
+            : contributionType === 'health insurance bonus'
+              ? '💡 Additional bonus income will not increase this amount.'
+              : `💡 Additional salary income will not increase this amount.`}
       </Typography>
     </Box>
   );
@@ -95,7 +109,7 @@ export const CapIndicator: React.FC<CapIndicatorProps> = ({
   if (iconOnly) {
     return (
       <DetailedTooltip
-        title={isNationalPension ? 'Contribution Fixed' : 'Contribution Cap Applied'}
+        title={tooltipTitle}
         icon={
           <Box
             sx={{
@@ -126,7 +140,7 @@ export const CapIndicator: React.FC<CapIndicatorProps> = ({
 
   return (
     <DetailedTooltip
-      title={isNationalPension ? 'Contribution Fixed' : 'Contribution Cap Applied'}
+      title={tooltipTitle}
       icon={
         <Box
           sx={{

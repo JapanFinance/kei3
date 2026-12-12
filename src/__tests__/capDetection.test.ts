@@ -3,6 +3,7 @@
 
 import { describe, it, expect } from 'vitest';
 
+import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import {
   CUSTOM_PROVIDER_ID,
   DEFAULT_PROVIDER,
@@ -14,6 +15,7 @@ import {
   calculateNationalHealthInsurancePremiumWithBreakdown,
 } from '../utils/healthInsuranceCalculator';
 import type { EmployeesHealthInsuranceBonusBreakdownItem } from '../utils/healthInsuranceCalculator';
+import { calculateTaxes } from '../utils/taxCalculations';
 import {
   makeLatterStageBreakdown,
   makeNHIBreakdown,
@@ -419,5 +421,41 @@ describe("detectCaps pension badge around the Employees' Pension age limit", () 
     expect(detectCaps(grade32AllYear, 2026).pensionCapped).toBe(true);
     expect(detectCaps(grade32AllYear, 2027).pensionCapped).toBe(false);
     expect(detectCaps(topGradeAllYear, 2027).pensionCapped).toBe(true);
+  });
+});
+
+describe('detectCaps for the 2027 Furusato Nozei fixed special deduction cap', () => {
+  const highSalaryInputs = (incomeYear: number, salary: number) => ({
+    ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+    incomeStreams: [
+      { id: 'sal', type: 'salary' as const, amount: salary, frequency: 'annual' as const },
+    ],
+    ageRange: 'age20to39' as const,
+    region: 'Tokyo',
+    healthInsuranceProvider: DEFAULT_PROVIDER,
+    dependents: [],
+    dcPlanContributions: 0,
+    manualSocialInsuranceEntry: true,
+    manualSocialInsuranceAmount: 0,
+    incomeYear,
+  });
+
+  it('flags furusatoNozeiCapped in 2027 when the ¥1,930,000 fixed cap is binding', () => {
+    const results2027 = calculateTaxes(highSalaryInputs(2027, 150_000_000), { furusato: 'full' });
+
+    const caps = detectCaps(results2027, 2027);
+
+    expect(caps.furusatoNozeiCapped).toBe(true);
+    expect(caps.furusatoNozeiFixedCap).toBe(1_930_000);
+  });
+
+  it('does not flag furusatoNozeiCapped in 2026, below the cap in 2027, or when furusatoNozei is absent', () => {
+    const results2026 = calculateTaxes(highSalaryInputs(2026, 150_000_000), { furusato: 'full' });
+    const belowCap2027 = calculateTaxes(highSalaryInputs(2027, 50_000_000), { furusato: 'full' });
+    const withoutFurusato = calculateTaxes(highSalaryInputs(2027, 150_000_000));
+
+    expect(detectCaps(results2026, 2026).furusatoNozeiCapped).toBe(false);
+    expect(detectCaps(belowCap2027, 2027).furusatoNozeiCapped).toBe(false);
+    expect(detectCaps(withoutFurusato, 2027).furusatoNozeiCapped).toBe(false);
   });
 });

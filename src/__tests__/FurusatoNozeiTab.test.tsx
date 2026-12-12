@@ -1554,6 +1554,15 @@ describe('FurusatoNozeiTab 2027 Fixed Special Deduction Cap', () => {
       ),
     ).toBeInTheDocument();
 
+    const capTooltip = screen.getByTitle('Furusato Nozei Cap Applied');
+
+    expect(within(capTooltip).getByText('Capped')).toBeInTheDocument();
+    expect(
+      within(capTooltip).getByText(
+        /Special Deduction \(特例控除\) has reached its statutory fixed cap \(¥1,930,000\)/,
+      ),
+    ).toBeInTheDocument();
+
     const calcTooltip = screen.getByTitle('Residence Tax Credit Calculation');
 
     expect(
@@ -1605,6 +1614,7 @@ describe('FurusatoNozeiTab 2027 Fixed Special Deduction Cap', () => {
     const limitTooltip = screen.getByTitle('Donation Limit Explanation');
 
     expect(within(limitTooltip).queryByText(/2027 onward/)).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Furusato Nozei Cap Applied')).not.toBeInTheDocument();
 
     const calcTooltip = screen.getByTitle('Residence Tax Credit Calculation');
 

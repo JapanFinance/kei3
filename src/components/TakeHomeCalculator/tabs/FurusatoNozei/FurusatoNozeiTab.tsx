@@ -14,6 +14,7 @@ import React, { useState } from 'react';
 import { ONE_STOP_MAX_MUNICIPALITIES } from '../../../../data/furusatoNozei';
 import type { FurusatoNozeiDetails, FurusatoNozeiPlan } from '../../../../types/furusatoNozei';
 import type { TakeHomeResultsWithFurusato } from '../../../../types/tax';
+import type { CapStatus } from '../../../../utils/capDetection';
 import { formatJPY } from '../../../../utils/formatters';
 import {
   getFurusatoOneStopOutOfPocketCost,
@@ -22,6 +23,7 @@ import {
   isHighOutOfPocketCost,
   OUT_OF_POCKET_ROUNDING_MARGIN,
 } from '../../../../utils/furusatoNozei';
+import { CapIndicator } from '../../../ui/CapIndicator';
 import { SIMPLE_TOOLTIP_ICON } from '../../../ui/constants';
 import { DetailedTooltip } from '../../../ui/Tooltips';
 import { ResultRow } from '../../ResultRow';
@@ -92,6 +94,12 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
   const donationAmount = activeFurusato.donationAmount;
   const limit = activeFurusato.limit;
   const isFixedCapBinding = isFurusatoFixedCapBinding(activeFurusato.calculationBreakdown);
+  const furusatoCapStatus: CapStatus = {
+    healthInsuranceCapped: false,
+    pensionCapped: false,
+    furusatoNozeiCapped: isFixedCapBinding,
+    furusatoNozeiFixedCap: activeFurusato.calculationBreakdown.specialDeductionFixedCap,
+  };
 
   const effect = activeFurusato.temporaryIncomeEffect;
   const tempIncomeNationalTax = effect?.nationalIncomeTax ?? 0;
@@ -171,9 +179,9 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
       {/* Limit */}
       <Box sx={{ mb: 1 }}>
         <ResultRow
-          label={
-            <span>
-              Furusato Nozei Limit
+          label="Furusato Nozei Limit"
+          labelSuffix={
+            <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
               <DetailedTooltip title="Donation Limit Explanation" icon={SIMPLE_TOOLTIP_ICON}>
                 <Box>
                   <Typography variant="body2" sx={{ mb: 1 }}>
@@ -218,7 +226,14 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
                   </Box>
                 </Box>
               </DetailedTooltip>
-            </span>
+              {isFixedCapBinding && (
+                <CapIndicator
+                  capStatus={furusatoCapStatus}
+                  contributionType="furusato nozei"
+                  iconOnly={isMobile}
+                />
+              )}
+            </Box>
           }
           value={formatJPY(limit)}
           type="header"
