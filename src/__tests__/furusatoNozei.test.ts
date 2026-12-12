@@ -1339,4 +1339,29 @@ describe('simulateFurusatoNozei with user-entered donation plans', () => {
       zeroBaseline.residenceTax.totalResidenceTax,
     );
   });
+
+  it('caps special deduction at ¥1,930,000 on over-limit 2027 donations while preserving basic and national deductions', () => {
+    const inputs: TakeHomeInputs = {
+      ...baseInputs,
+      incomeYear: 2027,
+      manualSocialInsuranceEntry: true,
+      manualSocialInsuranceAmount: 0,
+      incomeStreams: [{ id: 's1', type: 'salary', amount: 150_000_000, frequency: 'annual' }],
+    };
+
+    const atLimit = simulateFurusatoNozei(inputs, { giftEconomicBenefit: 0 });
+    const overLimit = simulateFurusatoNozei(inputs, {
+      donationAmount: 5_000_000,
+      giftEconomicBenefit: 0,
+    });
+
+    expect(atLimit.limit).toBe(4_382_000);
+    expect(overLimit.residenceTaxSpecialDeduction).toBe(1_930_000);
+    expect(overLimit.residenceTaxDonationBasicDeduction).toBe(499_800);
+    expect(overLimit.nationalDonationDeduction).toBe(4_998_000);
+    expect(overLimit.incomeTaxReduction).toBeGreaterThan(atLimit.incomeTaxReduction);
+    expect(getFurusatoOutOfPocketCost(overLimit)).toBeGreaterThan(
+      getFurusatoOutOfPocketCost(atLimit),
+    );
+  });
 });

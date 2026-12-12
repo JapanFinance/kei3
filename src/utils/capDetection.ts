@@ -3,6 +3,7 @@
 
 import { getRegionalRatesForMonth } from '../data/employeesHealthInsurance/providerRates';
 import { findSMRBracket } from '../data/employeesHealthInsurance/smrBrackets';
+import type { FurusatoNozeiDetails } from '../types/furusatoNozei';
 import {
   NATIONAL_HEALTH_INSURANCE_ID,
   CUSTOM_PROVIDER_ID,
@@ -12,6 +13,7 @@ import {
 } from '../types/healthInsurance';
 import type { TakeHomeResults } from '../types/tax';
 import { isSubjectToEmployeesPension, isSubjectToNationalPension } from '../types/taxpayerAge';
+import { isFurusatoFixedCapBinding } from './furusatoNozei';
 import type { EmployeesHealthInsuranceBonusBreakdownItem } from './healthInsuranceCalculator';
 import { findPensionBracketForMonth } from './pensionCalculator';
 
@@ -28,14 +30,16 @@ export interface CapStatus {
         childSupportCapped?: boolean;
       }
     | undefined;
+  furusatoNozeiCapped?: boolean;
+  furusatoNozeiFixedCap?: number | undefined;
 }
 
 /**
- * Determines if health insurance and pension contributions are capped for the given results.
+ * Determines if health insurance, pension, and Furusato Nozei limits are capped for the given results.
  * All necessary context is now included in the results object.
  */
 export function detectCaps(
-  results: TakeHomeResults,
+  results: TakeHomeResults & { furusatoNozei?: FurusatoNozeiDetails | undefined },
   year: number,
   healthInsuranceBonusBreakdown?: EmployeesHealthInsuranceBonusBreakdownItem[],
 ): CapStatus {
@@ -61,6 +65,10 @@ export function detectCaps(
     });
   }
 
+  const furusatoBreakdown = results.furusatoNozei?.calculationBreakdown;
+  const furusatoNozeiCapped =
+    furusatoBreakdown !== undefined && isFurusatoFixedCapBinding(furusatoBreakdown);
+
   return {
     healthInsuranceCapped: healthInsuranceCapInfo.capped,
     pensionCapped,
@@ -68,6 +76,10 @@ export function detectCaps(
     pensionFixed: isNationalPension && isSubjectToNationalPension(results.ageRange),
     healthInsuranceBonusCapped,
     healthInsuranceCapDetails: healthInsuranceCapInfo.details,
+    furusatoNozeiCapped,
+    ...(furusatoNozeiCapped && {
+      furusatoNozeiFixedCap: furusatoBreakdown.specialDeductionFixedCap,
+    }),
   };
 }
 
