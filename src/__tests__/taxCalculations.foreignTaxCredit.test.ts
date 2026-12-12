@@ -911,4 +911,36 @@ describe('calculateTaxes with foreign tax (外国税額控除)', () => {
       expect(result.foreignTaxCredit?.foreignSourceIncome).toBe(11_000_000);
     });
   });
+
+  describe('2027 surtax split (1.1% reconstruction + 1.0% defense)', () => {
+    it('splits surtaxes into 1.1% reconstruction and 1.0% defense and applies FTC in statutory order', () => {
+      // Same 1,200,000 foreign interest under 18 (residence tax 非課税):
+      // Net income: 1,200,000; 2027 basic deduction: 1,040,000; taxable: 160,000; B = 8,000.
+      // R = ⌊8,000 × 1.1%⌋ = 88; D = ⌊8,000 × 1.0%⌋ = 80.
+      // Limits with A = T: incomeTax 8,000, reconstructionSurtax 88, defenseSurtax 80, pref 960, city 1,440.
+      const result = calculateTaxes({
+        ...interestOnly(1_200_000, 12_000),
+        ageRange: 'under18',
+        incomeYear: 2027,
+      });
+
+      expect(result.reconstructionSurtax).toBe(88);
+      expect(result.defenseSurtax).toBe(80);
+      expect(result.foreignTaxCredit?.limit).toEqual({
+        incomeTax: 8_000,
+        reconstructionSurtax: 88,
+        defenseSurtax: 80,
+        prefecture: 960,
+        city: 1_440,
+      });
+      expect(result.foreignTaxCredit?.credit).toEqual({
+        incomeTax: 8_000,
+        reconstructionSurtax: 88,
+        defenseSurtax: 80,
+        prefecture: 960,
+        city: 1_440,
+      });
+      expect(result.nationalIncomeTax).toBe(0);
+    });
+  });
 });

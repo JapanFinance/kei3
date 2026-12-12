@@ -376,10 +376,15 @@ export interface TakeHomeResults {
   // Income tax breakdown
   nationalIncomeTaxBase?: number | undefined;
   /**
-   * 復興特別所得税 before the foreign tax credit: 2.1% of the 所得税額 after the home loan credit,
-   * floored to the yen as on the return.
+   * 復興特別所得税 before the foreign tax credit: 2.1% of the 所得税額 after the home loan credit
+   * through 2026, or 1.1% from 2027, floored to the yen as on the return.
    */
   reconstructionSurtax?: number | undefined;
+  /**
+   * 防衛特別所得税 before the foreign tax credit (present from 2027): 1.0% of the 所得税額 after
+   * the home loan credit, floored to the yen as on the return.
+   */
+  defenseSurtax?: number | undefined;
   /**
    * The minimum tax on high income taxpayers (特定の基準所得金額の課税の特例 / 租税特別措置法第41条の19).
    * Present only when the taxpayer's baseline income exceeds the statutory threshold and the
