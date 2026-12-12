@@ -35,6 +35,8 @@ export interface NationalPensionContributionPeriod {
  */
 export const NATIONAL_PENSION_CONTRIBUTION_PERIODS: ReadonlyArray<NationalPensionContributionPeriod> =
   [
+    // FY2027 (令和9年度): April 2027 – March 2028
+    { effectiveFrom: { year: 2027, month: 3 }, monthlyContribution: 18_290 },
     // FY2026 (令和8年度): April 2026 – March 2027
     { effectiveFrom: { year: 2026, month: 3 }, monthlyContribution: 17_920 },
     // FY2025 (令和7年度): April 2025 – March 2026

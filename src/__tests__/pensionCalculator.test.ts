@@ -26,6 +26,12 @@ describe('calculatePensionPremium', () => {
     ); // Capped at 59,475 * 12
   });
 
+  it('calculates fixed national pension for non-employment income (2027)', () => {
+    // 3 months FY2026 (17,920) + 9 months FY2027 (18,290) = 53,760 + 164,610 = 218,370
+    expect(calculatePensionPremium(false, 5_000_000 / 12, true, [], 2027)).toBe(218_370);
+    expect(calculatePensionPremium(false, 10_000_000 / 12, true, [], 2027)).toBe(218_370);
+  });
+
   it('calculates fixed national pension for non-employment income (2026)', () => {
     // 3 months FY2025 (17,510) + 9 months FY2026 (17,920) = 52,530 + 161,280 = 213,810
     expect(calculatePensionPremium(false, 5_000_000 / 12, true, [], 2026)).toBe(213_810);
@@ -220,9 +226,11 @@ describe('family National Pension contributions', () => {
       taxpayerPaysNationalPension: true,
     });
 
-    const amount = getEffectiveFamilyNationalPensionAmount(member, TEST_INCOME_YEAR);
+    const amount2026 = getEffectiveFamilyNationalPensionAmount(member, TEST_INCOME_YEAR);
+    const amount2027 = getEffectiveFamilyNationalPensionAmount(member, 2027);
 
-    expect(amount).toBe(213_810);
+    expect(amount2026).toBe(213_810);
+    expect(amount2027).toBe(218_370);
   });
 
   it('rounds positive custom amounts and clamps zero, negative, or non-finite values to zero', () => {
