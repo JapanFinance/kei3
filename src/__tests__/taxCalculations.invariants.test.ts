@@ -294,11 +294,16 @@ describe('property-based accounting and statutory invariants', () => {
         expect(ftc.credit.prefecture).toBeLessThanOrEqual(ftc.limit.prefecture);
         expect(ftc.credit.city).toBeLessThanOrEqual(ftc.limit.city);
 
+        if (ftc.credit.defenseSurtax !== undefined) {
+          expect(ftc.credit.defenseSurtax).toBeLessThanOrEqual(ftc.limit.defenseSurtax ?? 0);
+        }
+
         const resFtc = results.residenceTax.foreignTaxCredit;
 
         expect(
           ftc.credit.incomeTax +
             ftc.credit.reconstructionSurtax +
+            (ftc.credit.defenseSurtax ?? 0) +
             (resFtc?.prefecture ?? 0) +
             (resFtc?.city ?? 0) +
             ftc.uncreditedTax,

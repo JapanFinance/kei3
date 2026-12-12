@@ -26,6 +26,7 @@ import {
 import AdditionalDeductionsTooltip from './AdditionalDeductionsTooltip';
 import { DependentDeductionTooltip } from './DependentDeductionTooltip';
 import {
+  DefenseSurtaxCreditTooltip,
   ForeignTaxCreditTooltip,
   ForeignTaxPaidTooltip,
   IncomeTaxCreditTooltip,
@@ -100,6 +101,7 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
     ? foreignTaxCredit
     : undefined;
   const hasHomeLoanResidenceSpillover = (results.homeLoanTaxCredit?.appliedToResidenceTax ?? 0) > 0;
+  const hasDefenseSurtax = results.defenseSurtax !== undefined;
 
   // Which reference-table row applies to this taxpayer (undefined → highlight nothing). Basic
   // deductions key off 合計所得金額; the income-tax bracket off the (already 1,000-floored) taxable
@@ -241,7 +243,11 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
                 <Box>
                   <Typography variant="body2" sx={{ mb: 1 }}>
                     This is the income tax calculated using the standard progressive tax brackets,
-                    before applying the special reconstruction surtax.
+                    before applying the{' '}
+                    {hasDefenseSurtax
+                      ? 'reconstruction and defense surtaxes'
+                      : 'special reconstruction surtax'}
+                    .
                   </Typography>
                   <Box sx={{ mt: 1 }}>
                     <HighlightedRowValue
@@ -283,8 +289,11 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
                     investment income reported under separate taxation, less any income deductions
                     too large for the other income to absorb. The deductions are subtracted from the
                     other income first, as in the Taxable Income row above, and only the part left
-                    over is subtracted from the investment income. The reconstruction surtax below
-                    applies to this and the base income tax together.
+                    over is subtracted from the investment income. The{' '}
+                    {hasDefenseSurtax
+                      ? 'reconstruction and defense surtaxes below apply'
+                      : 'reconstruction surtax below applies'}{' '}
+                    to this and the base income tax together.
                   </Typography>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                     <tbody>
@@ -374,7 +383,11 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
                 <Box>
                   <Typography variant="body2" sx={{ mb: 1 }}>
                     A tax credit (税額控除) for homeowners with a home loan. It reduces the base
-                    income tax before the reconstruction surtax is calculated.
+                    income tax before the{' '}
+                    {hasDefenseSurtax
+                      ? 'reconstruction and defense surtaxes are'
+                      : 'reconstruction surtax is'}{' '}
+                    calculated.
                   </Typography>
                   <Typography variant="body2" sx={{ mb: 0.5 }}>
                     <strong>Applied to income tax:</strong>{' '}
@@ -441,24 +454,27 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
         <ResultRow
           label={
             <span>
-              Reconstruction Surtax (2.1%)
+              Reconstruction Surtax ({hasDefenseSurtax ? '1.1%' : '2.1%'})
               <DetailedTooltip title="Special Reconstruction Surtax" icon={SIMPLE_TOOLTIP_ICON}>
                 <Box>
                   <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
                     復興特別所得税
                   </Typography>
                   <Typography variant="body2" sx={{ mb: 1 }}>
-                    A temporary surtax of 2.1% on the base income tax after the home loan tax credit
-                    and before the foreign tax credit (基準所得税額), rounded down to the yen.
-                    Originally introduced to help fund reconstruction efforts after the 2011 Great
-                    East Japan Earthquake and tsunami.
+                    A temporary surtax of {hasDefenseSurtax ? '1.1%' : '2.1%'} on the base income
+                    tax after the home loan tax credit and before the foreign tax credit
+                    (基準所得税額), rounded down to the yen. Originally introduced to help fund
+                    reconstruction efforts after the 2011 Great East Japan Earthquake and tsunami.
                   </Typography>
                   <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Rate:</strong> 2.1% of the base income tax after the home loan tax
-                    credit (基準所得税額)
+                    <strong>Rate:</strong> {hasDefenseSurtax ? '1.1%' : '2.1%'} of the base income
+                    tax after the home loan tax credit (基準所得税額)
                   </Typography>
                   <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Period:</strong> January 1, 2013 - December 31, 2037 (25 years)
+                    <strong>Period:</strong>{' '}
+                    {hasDefenseSurtax
+                      ? 'January 1, 2013 - December 31, 2047 (extended under FY2026 Tax Reform; 1.1% from 2027)'
+                      : 'January 1, 2013 - December 31, 2037 (25 years)'}
                   </Typography>
                   <SourceLinks
                     sources={[
@@ -481,6 +497,51 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
         />
       )}
 
+      {results.defenseSurtax !== undefined && (
+        <ResultRow
+          label={
+            <span>
+              Defense Special Income Tax (1.0%)
+              <DetailedTooltip title="Defense Special Income Tax" icon={SIMPLE_TOOLTIP_ICON}>
+                <Box>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                    防衛特別所得税
+                  </Typography>
+                  <Typography variant="body2" sx={{ mb: 1 }}>
+                    A surtax of 1.0% on the base income tax after the home loan tax credit and
+                    before the foreign tax credit (基準所得税額), rounded down to the yen.
+                    Introduced from January 1, 2027 under the FY2026 Tax Reform (令和8年度税制改正)
+                    alongside a 1.0% reduction in the reconstruction surtax, keeping the combined
+                    surtax rate at 2.1%.
+                  </Typography>
+                  <Typography variant="body2" sx={{ mb: 1 }}>
+                    <strong>Rate:</strong> 1.0% of the base income tax after the home loan tax
+                    credit (基準所得税額)
+                  </Typography>
+                  <Typography variant="body2" sx={{ mb: 1 }}>
+                    <strong>Effective:</strong> January 1, 2027 onward
+                  </Typography>
+                  <SourceLinks
+                    sources={[
+                      {
+                        href: 'https://www.mof.go.jp/tax_policy/tax_reform/outline/index.html',
+                        label: '令和8年度税制改正 (MOF)',
+                      },
+                      {
+                        href: 'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm',
+                        label: '所得税の税率 - NTA',
+                      },
+                    ]}
+                  />
+                </Box>
+              </DetailedTooltip>
+            </span>
+          }
+          value={formatJPY(results.defenseSurtax)}
+          type="detail"
+        />
+      )}
+
       {showForeignTaxCredit && (
         <ResultRow
           label="Foreign Tax Credit"
@@ -499,7 +560,8 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
           }
           value={formatReduction(
             (foreignTaxCredit?.credit.incomeTax ?? 0) +
-              (foreignTaxCredit?.credit.reconstructionSurtax ?? 0),
+              (foreignTaxCredit?.credit.reconstructionSurtax ?? 0) +
+              (foreignTaxCredit?.credit.defenseSurtax ?? 0),
           )}
           type="detail"
         />
@@ -523,7 +585,9 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
             <ResultRow
               label={
                 <span>
-                  Surtax credit
+                  {foreignTaxCreditDetails.credit.defenseSurtax !== undefined
+                    ? 'Reconstruction surtax credit'
+                    : 'Surtax credit'}
                   <SurtaxCreditTooltip
                     credit={foreignTaxCreditDetails}
                     reconstructionSurtax={results.reconstructionSurtax ?? 0}
@@ -533,6 +597,21 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
               value={formatReduction(foreignTaxCreditDetails.credit.reconstructionSurtax)}
               type="detail"
             />
+            {foreignTaxCreditDetails.credit.defenseSurtax !== undefined && (
+              <ResultRow
+                label={
+                  <span>
+                    Defense surtax credit
+                    <DefenseSurtaxCreditTooltip
+                      credit={foreignTaxCreditDetails}
+                      defenseSurtax={results.defenseSurtax ?? 0}
+                    />
+                  </span>
+                }
+                value={formatReduction(foreignTaxCreditDetails.credit.defenseSurtax)}
+                type="detail"
+              />
+            )}
           </Box>
         </Collapse>
       )}
@@ -575,15 +654,16 @@ export const IncomeTaxSection: React.FC<IncomeTaxSectionProps> = ({
               <Box>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 0.5 }}>
                   {separateInvestment
-                    ? 'Total Income Tax = Base Income Tax + Tax on Investment Income (separate) (− Tax Credits) + Reconstruction Surtax'
-                    : 'Total Income Tax = Base Income Tax (− Tax Credits) + Reconstruction Surtax'}
+                    ? `Total Income Tax = Base Income Tax + Tax on Investment Income (separate) (− Tax Credits) + ${hasDefenseSurtax ? 'Reconstruction & Defense Surtaxes' : 'Reconstruction Surtax'}`
+                    : `Total Income Tax = Base Income Tax (− Tax Credits) + ${hasDefenseSurtax ? 'Reconstruction & Defense Surtaxes' : 'Reconstruction Surtax'}`}
                   {showForeignTaxCredit && ' − Foreign Tax Credit'}
                   {withheldInvestment && ' + Withheld on Investment Income'}
                   {results.foreignTaxPaid !== undefined && ' + Foreign Tax Paid'}
                 </Typography>
                 <Typography variant="body2" sx={{ mb: 1 }}>
-                  <strong>Rounding:</strong> The sum of base income tax and surtax, after the tax
-                  credits, is rounded down to the nearest 100 yen for the final amount.
+                  <strong>Rounding:</strong> The sum of base income tax and{' '}
+                  {hasDefenseSurtax ? 'surtaxes' : 'surtax'}, after the tax credits, is rounded down
+                  to the nearest 100 yen for the final amount.
                 </Typography>
                 <SourceLinks
                   sources={[

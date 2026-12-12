@@ -4,6 +4,7 @@
 import { NATIONAL_DONATION_INCOME_CEILING_RATE } from '../data/furusatoNozei';
 import { getNationalBasicDeductionTiers } from '../data/nationalBasicDeduction';
 import {
+  getIncomeTaxSurtaxRates,
   NATIONAL_INCOME_TAX_BRACKETS,
   RECONSTRUCTION_SURTAX_RATE,
 } from '../data/nationalIncomeTaxBrackets';
@@ -237,6 +238,7 @@ interface PostDeductionTaxResult {
   highIncomeMinimumTax: HighIncomeMinimumTaxResult | undefined;
   shouldProbeFullReporting: boolean;
   reconstructionSurtax: number;
+  defenseSurtax?: number | undefined;
   nationalIncomeTax: number;
   residenceTax: ResidenceTaxDetails;
   foreignTaxCredit: ForeignTaxCreditResult | undefined;
@@ -339,13 +341,20 @@ function evaluatePostDeductionTaxes(
     }
   }
 
-  // 復興特別所得税 (R): surtax on B (including minimum tax addition when applicable),
-  // before the foreign tax credit (復興財確法10条①一, 13条), floored to the yen as on the return.
-  const reconstructionSurtax = RECONSTRUCTION_SURTAX_RATE.taxOn(incomeTaxAfterHomeLoanCredit);
+  // 復興特別所得税 (R) and 防衛特別所得税 (D, 2027+): surtaxes on B (including minimum tax
+  // addition when applicable), before the foreign tax credit, each floored to the yen.
+  const surtaxRates = getIncomeTaxSurtaxRates(ctx.incomeYear);
+  const reconstructionSurtax = surtaxRates.reconstructionSurtaxRate.taxOn(
+    incomeTaxAfterHomeLoanCredit,
+  );
+  const defenseSurtax = surtaxRates.defenseSurtaxRate
+    ? surtaxRates.defenseSurtaxRate.taxOn(incomeTaxAfterHomeLoanCredit)
+    : undefined;
 
   const statutoryForeignTaxCredit = calculateForeignTaxCredit({
     incomeTax: incomeTaxAfterHomeLoanCredit,
     reconstructionSurtax,
+    ...(defenseSurtax !== undefined && { defenseSurtax }),
     totalIncome: ctx.netIncome,
     foreignSourceIncome: ctx.foreignSourceIncome,
     foreignTax: ctx.foreignTax,
@@ -353,9 +362,11 @@ function evaluatePostDeductionTaxes(
   const nationalIncomeTax =
     Math.floor(
       (incomeTaxAfterHomeLoanCredit +
-        reconstructionSurtax -
+        reconstructionSurtax +
+        (defenseSurtax ?? 0) -
         (statutoryForeignTaxCredit?.credit.incomeTax ?? 0) -
-        (statutoryForeignTaxCredit?.credit.reconstructionSurtax ?? 0)) /
+        (statutoryForeignTaxCredit?.credit.reconstructionSurtax ?? 0) -
+        (statutoryForeignTaxCredit?.credit.defenseSurtax ?? 0)) /
         100,
     ) * 100;
 
@@ -430,6 +441,7 @@ function evaluatePostDeductionTaxes(
     highIncomeMinimumTax,
     shouldProbeFullReporting,
     reconstructionSurtax,
+    ...(defenseSurtax !== undefined && { defenseSurtax }),
     nationalIncomeTax,
     residenceTax,
     foreignTaxCredit,
@@ -876,6 +888,7 @@ export function calculateTaxes(
     homeLoanTaxCreditResult,
     highIncomeMinimumTax,
     reconstructionSurtax,
+    defenseSurtax,
     nationalIncomeTax,
     residenceTax,
     foreignTaxCredit,
@@ -1020,6 +1033,7 @@ export function calculateTaxes(
     nationalIncomeTaxBase:
       taxableIncomeForNationalIncomeTax > 0 ? nationalIncomeTaxBase : undefined,
     reconstructionSurtax: hasNationalIncomeTaxBase ? reconstructionSurtax : undefined,
+    ...(hasNationalIncomeTaxBase && defenseSurtax !== undefined && { defenseSurtax }),
     ...(nhiBreakdown && { nhiBreakdown }),
     nationalPensionExemption,
     ...(latterStageBreakdown && { latterStageBreakdown }),
