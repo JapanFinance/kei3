@@ -18,6 +18,7 @@ import { formatJPY } from '../../../../utils/formatters';
 import {
   getFurusatoOneStopOutOfPocketCost,
   getFurusatoOutOfPocketCost,
+  isFurusatoFixedCapBinding,
   isHighOutOfPocketCost,
   OUT_OF_POCKET_ROUNDING_MARGIN,
 } from '../../../../utils/furusatoNozei';
@@ -90,6 +91,7 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
   const isCustomDonation = furusatoPlan?.donationAmount !== undefined;
   const donationAmount = activeFurusato.donationAmount;
   const limit = activeFurusato.limit;
+  const isFixedCapBinding = isFurusatoFixedCapBinding(activeFurusato.calculationBreakdown);
 
   const effect = activeFurusato.temporaryIncomeEffect;
   const tempIncomeNationalTax = effect?.nationalIncomeTax ?? 0;
@@ -188,6 +190,16 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
                       limit is set from its own 15% rate.
                     </Typography>
                   )}
+                  {isFixedCapBinding &&
+                    activeFurusato.calculationBreakdown.specialDeductionFixedCap !== undefined && (
+                      <Typography variant="body2" sx={{ mb: 1 }}>
+                        For donations from 2027 onward, the residence tax Special Deduction
+                        (特例控除) is subject to a statutory fixed cap of{' '}
+                        {formatJPY(activeFurusato.calculationBreakdown.specialDeductionFixedCap)},
+                        which limits the optimal donation once 20% of income-based residence tax
+                        (所得割) exceeds that amount.
+                      </Typography>
+                    )}
                   <Typography variant="body2">
                     If deductions or tax credits not supported by this calculator are claimed, this
                     limit will not be accurate (it will likely be too high).
@@ -569,6 +581,8 @@ const FurusatoNozeiTab: React.FC<FurusatoNozeiTabProps> = ({
                       taxReturnSavesCost={taxReturnSavesCost}
                       oneStopOutOfPocketCost={oneStopOutOfPocketCost}
                       taxReturnOutOfPocketCost={taxReturnOutOfPocketCost}
+                      isFixedCapBinding={isFixedCapBinding}
+                      specialDeductionCap={activeFurusato.calculationBreakdown.maxSpecialDeduction}
                     />
                   )}
                   {formatJPY(oneStopOutOfPocketCost)}

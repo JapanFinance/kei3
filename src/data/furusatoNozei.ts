@@ -28,6 +28,59 @@ export const DONATION_BASIC_DEDUCTION_RATE: Rate = percent(10);
  */
 export const FURUSATO_SPECIAL_DEDUCTION_CEILING_RATE: Rate = percent(20);
 
+export interface FurusatoSpecialDeductionCapPeriod {
+  /** Calendar donation (income) year from which this fixed cap applies (inclusive). */
+  effectiveYear: number;
+  /**
+   * Combined statutory fixed cap on the Furusato Nozei special residence tax credit (特例控除額):
+   * ¥1,930,000 (¥1,158,000 municipal + ¥772,000 prefectural; or ¥1,544,000 + ¥386,000 in
+   * designated cities).
+   */
+  fixedCap: number;
+}
+
+/**
+ * Statutory fixed yen caps on the Furusato Nozei special residence tax credit (特例控除額の上限),
+ * sorted newest-first.
+ *
+ * - R9 (2027) onward: FY2026 Tax Reform (地方税法等の一部を改正する法律, 令和8年法律第2号,
+ *   promulgated March 31, 2026) amended Local Tax Act Arts. 37-2(2) and 314-7(2) to cap the
+ *   special credit at the lesser of 20% of 所得割額 and ¥1,930,000 (prefectural ¥772,000 +
+ *   municipal ¥1,158,000; designated cities ¥386,000 + ¥1,544,000), effective for donations on or
+ *   after January 1, 2027 (令和10年度分以後の個人住民税).
+ * - Through R8 (2026): No fixed yen cap; only the 20% of 所得割額 ceiling applies.
+ *
+ * @see https://laws.e-gov.go.jp/law/325AC0000000226#Mp-Ch_3-Se_1-Ss_2-At_314_7
+ */
+export const FURUSATO_SPECIAL_DEDUCTION_FIXED_CAP_PERIODS: ReadonlyArray<FurusatoSpecialDeductionCapPeriod> =
+  [{ effectiveYear: 2027, fixedCap: 1_930_000 }];
+
+if (import.meta.env.DEV) {
+  for (let i = 1; i < FURUSATO_SPECIAL_DEDUCTION_FIXED_CAP_PERIODS.length; i++) {
+    const prev = FURUSATO_SPECIAL_DEDUCTION_FIXED_CAP_PERIODS[i - 1]!.effectiveYear;
+    const curr = FURUSATO_SPECIAL_DEDUCTION_FIXED_CAP_PERIODS[i]!.effectiveYear;
+    if (prev <= curr) {
+      throw new Error(
+        `FURUSATO_SPECIAL_DEDUCTION_FIXED_CAP_PERIODS must be sorted newest-first, ` +
+          `but entry ${i - 1} (year ${prev}) is not after entry ${i} (year ${curr})`,
+      );
+    }
+  }
+}
+
+/**
+ * Returns the statutory fixed yen cap on the Furusato Nozei special residence tax credit
+ * (特例控除額) for donations in the given income year, or `undefined` for years before 2027.
+ */
+export const getFurusatoSpecialDeductionFixedCap = (year: number): number | undefined => {
+  for (const period of FURUSATO_SPECIAL_DEDUCTION_FIXED_CAP_PERIODS) {
+    if (year >= period.effectiveYear) {
+      return period.fixedCap;
+    }
+  }
+  return undefined;
+};
+
 /**
  * Income ceiling rate for residence tax donation credit (寄附金税額控除の対象上限: 30% of 総所得金額等).
  *

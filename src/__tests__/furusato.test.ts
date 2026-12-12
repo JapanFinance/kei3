@@ -3,6 +3,7 @@
 
 import { describe, it, expect } from 'vitest';
 
+import { getFurusatoSpecialDeductionFixedCap } from '../data/furusatoNozei';
 import { percentTo } from '../data/rate';
 import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits';
 import type { FurusatoNozeiDetails } from '../types/furusatoNozei';
@@ -17,6 +18,7 @@ import {
   getFurusatoOneStopOutOfPocketCost,
   getFurusatoOutOfPocketCost,
   getSpecialDeductionMultiplier,
+  isFurusatoFixedCapBinding,
 } from '../utils/furusatoNozei';
 import { calculateTaxes as calculateBaselineTaxes } from '../utils/taxCalculations';
 import { makeDependent, makeSpouse } from './fixtures/dependents';
@@ -1365,5 +1367,138 @@ describe('getSpecialDeductionMultiplier (特例控除割合)', () => {
         calculateFurusatoAdjustedTaxableIncome(20_000_000, 50_000, nationalBasicDeduction),
       ).toBe(19_950_000);
     }
+  });
+});
+
+describe('2027 Furusato Nozei fixed special deduction cap (特例控除額の上限: ¥1,930,000)', () => {
+  const makeHighIncomeInputs = (
+    incomeYear: number,
+    incomeStreams: TakeHomeInputs['incomeStreams'],
+  ): TakeHomeInputs => ({
+    ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+    incomeStreams,
+    ageRange: 'age20to39',
+    region: 'Tokyo',
+    healthInsuranceProvider: DEFAULT_PROVIDER,
+    dependents: [],
+    dcPlanContributions: 0,
+    manualSocialInsuranceEntry: true,
+    manualSocialInsuranceAmount: 0,
+    incomeYear,
+  });
+
+  it('returns undefined before 2027 and ¥1,930,000 from 2027 onward', () => {
+    expect(getFurusatoSpecialDeductionFixedCap(2025)).toBeUndefined();
+    expect(getFurusatoSpecialDeductionFixedCap(2026)).toBeUndefined();
+    expect(getFurusatoSpecialDeductionFixedCap(2027)).toBe(1_930_000);
+    expect(getFurusatoSpecialDeductionFixedCap(2028)).toBe(1_930_000);
+  });
+
+  it('caps the 2027 special deduction at ¥1,930,000 (¥1,158,000 municipal + ¥772,000 prefectural) and limits optimal donation to ¥4,382,000', () => {
+    const streams: TakeHomeInputs['incomeStreams'] = [
+      { id: 'sal', type: 'salary', amount: 150_000_000, frequency: 'annual' },
+    ];
+
+    const res2026 = calculateTaxes(makeHighIncomeInputs(2026, streams)).furusatoNozei;
+    const res2027 = calculateTaxes(makeHighIncomeInputs(2027, streams)).furusatoNozei;
+
+    expect(res2026.calculationBreakdown.specialDeductionFixedCap).toBeUndefined();
+    expect(isFurusatoFixedCapBinding(res2026.calculationBreakdown)).toBe(false);
+    expect(res2026.limit).toBeGreaterThan(6_000_000);
+
+    expect(res2027.calculationBreakdown.specialDeductionFixedCap).toBe(1_930_000);
+    expect(res2027.calculationBreakdown.maxSpecialDeduction).toBe(1_930_000);
+    expect(isFurusatoFixedCapBinding(res2027.calculationBreakdown)).toBe(true);
+    // floor((1,930,000 / 0.44055 + 2,000) / 1,000) * 1,000 = 4,382,000
+    expect(res2027.limit).toBe(4_382_000);
+    expect(res2027.residenceTaxSpecialDeduction).toBeLessThanOrEqual(1_930_000);
+
+    // At a donation above the limit, special deduction hits exact ¥1,930,000 (¥1,158,000 + ¥772,000)
+    const preCreditResTax = calculateTaxes(makeHighIncomeInputs(2027, streams)).residenceTax;
+    const credit = calculateFurusatoResidenceCredit(
+      5_000_000,
+      preCreditResTax,
+      2027,
+      0,
+      148_050_000,
+    );
+
+    expect(credit.residenceTaxSpecialDeduction).toBe(1_930_000);
+    // Basic deduction on ¥5,000,000 = 10% of ¥4,998,000 = ¥499,800 (6% = ¥299,880, 4% = ¥199,920)
+    expect(credit.city).toBe(299_880 + 1_158_000);
+    expect(credit.prefecture).toBe(199_920 + 772_000);
+  });
+
+  it('keeps the 20% cap binding below the ¥9,650,000 income-based residence tax threshold in 2027', () => {
+    const streams: TakeHomeInputs['incomeStreams'] = [
+      { id: 'sal', type: 'salary', amount: 50_000_000, frequency: 'annual' },
+    ];
+
+    const res2026 = calculateTaxes(makeHighIncomeInputs(2026, streams)).furusatoNozei;
+    const res2027 = calculateTaxes(makeHighIncomeInputs(2027, streams)).furusatoNozei;
+
+    expect(res2027.calculationBreakdown.specialDeductionFixedCap).toBe(1_930_000);
+    expect(isFurusatoFixedCapBinding(res2027.calculationBreakdown)).toBe(false);
+    expect(res2027.calculationBreakdown.maxSpecialDeduction).toBeLessThan(1_930_000);
+    expect(res2027.limit).toBe(res2026.limit);
+  });
+
+  it('treats the exact ¥9,650,000 income-based residence tax boundary as non-binding', () => {
+    const breakdown = {
+      ...calculateTaxes(
+        makeHighIncomeInputs(2027, [
+          { id: 'sal', type: 'salary', amount: 150_000_000, frequency: 'annual' },
+        ]),
+      ).furusatoNozei.calculationBreakdown,
+      residenceTaxIncomeBasedForCap: 9_650_000,
+      specialDeductionFixedCap: 1_930_000,
+      maxSpecialDeduction: 1_930_000,
+    };
+
+    expect(isFurusatoFixedCapBinding(breakdown)).toBe(false);
+  });
+
+  it('applies the 2027 ¥1,930,000 fixed cap to separate-taxation investment income (74.685% rate)', () => {
+    const streams: TakeHomeInputs['incomeStreams'] = [
+      {
+        id: 'cap',
+        type: 'capitalGains',
+        amount: 200_000_000,
+        shareType: 'listed',
+        account: 'domesticNoWithholding',
+      },
+    ];
+
+    const res2026 = calculateTaxes(makeHighIncomeInputs(2026, streams)).furusatoNozei;
+    const res2027 = calculateTaxes(makeHighIncomeInputs(2027, streams)).furusatoNozei;
+
+    expect(res2026.calculationBreakdown.isSeparateTaxationRate).toBe(true);
+    expect(res2026.calculationBreakdown.maxSpecialDeduction).toBe(2_000_000);
+    expect(res2026.limit).toBe(2_679_000);
+
+    expect(res2027.calculationBreakdown.isSeparateTaxationRate).toBe(true);
+    expect(res2027.calculationBreakdown.maxSpecialDeduction).toBe(1_930_000);
+    expect(isFurusatoFixedCapBinding(res2027.calculationBreakdown)).toBe(true);
+    // floor((1,930,000 / 0.74685 + 2,000) / 1,000) * 1,000 = 2,586,000
+    expect(res2027.limit).toBe(2_586_000);
+  });
+
+  it('caps One-Stop Declaration Special Credit proportionally when the 2027 fixed cap applies', () => {
+    const results = calculateTaxes(
+      makeHighIncomeInputs(2027, [
+        { id: 'sal', type: 'salary', amount: 150_000_000, frequency: 'annual' },
+      ]),
+    );
+    const breakdown = results.furusatoNozei.calculationBreakdown;
+    const ratio = getDeclarationSpecialCreditRatio(breakdown.adjustedTaxableIncome);
+
+    const oneStop = calculateFurusatoOneStopResidenceCreditFromBreakdown(
+      5_000_000,
+      results.residenceTax,
+      breakdown,
+    );
+
+    expect(oneStop.residenceTaxSpecialDeduction).toBe(1_930_000);
+    expect(oneStop.declarationSpecialCredit).toBe(ratio.ceilOn(1_158_000) + ratio.ceilOn(772_000));
   });
 });
