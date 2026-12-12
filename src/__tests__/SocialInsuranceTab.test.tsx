@@ -1191,7 +1191,7 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
     expect(screen.getByText('(SMR Grade 32 → 33)')).toBeInTheDocument();
     expect(screen.getByText('Salary Contribution (2027)')).toBeInTheDocument();
     expect(screen.getByText('Employee Rate')).toBeInTheDocument();
-    expect(screen.getByText('9.15%')).toBeInTheDocument();
+    expect(screen.getByText('9.15% of SMR')).toBeInTheDocument();
     expect(screen.getByText('Jan–Sep')).toBeInTheDocument();
     expect(screen.getByText('Oct–Dec')).toBeInTheDocument();
     expect(screen.getAllByText('¥721,935')).toHaveLength(3);

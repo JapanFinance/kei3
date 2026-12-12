@@ -149,7 +149,7 @@ const PensionPremiumTooltip: React.FC<PensionPremiumTooltipProps> = ({
                 Employee Rate
               </Typography>
               <Typography variant="caption" sx={{ fontWeight: 500 }}>
-                {employeeRate.toPercent()}
+                {employeeRate.toPercent()} of SMR
               </Typography>
             </Box>
           ) : (
@@ -282,7 +282,7 @@ const PensionPremiumTooltip: React.FC<PensionPremiumTooltipProps> = ({
         variant="caption"
         sx={{ color: 'text.secondary', fontStyle: 'italic', display: 'block', mb: 1 }}
       >
-        The employer also pays {employeeRate.toPercent()}.
+        The employer also pays {employeeRate.toPercent()} of SMR.
       </Typography>
 
       <SMRTableTooltip
