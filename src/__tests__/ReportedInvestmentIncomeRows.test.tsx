@@ -11,11 +11,13 @@ import { EMPTY_ADDITIONAL_DEDUCTION_INPUTS } from '../types/deductionsAndCredits
 import { NATIONAL_HEALTH_INSURANCE_ID } from '../types/healthInsurance';
 import type { SeparateTaxationReportedIncome } from '../types/incomeStreams';
 import type { TakeHomeInputs, TakeHomeResults, TakeHomeResultsWithFurusato } from '../types/tax';
+import { formatJPY } from '../utils/formatters';
 import {
   CITY_TAX_PROPORTION,
   PREFECTURAL_TAX_PROPORTION,
   RESIDENCE_TAX_RATE,
 } from '../utils/residenceTax';
+import { calculateTaxes } from '../utils/taxCalculations';
 import {
   makeFurusatoNozeiDetails,
   makeResidenceTaxDetails,
@@ -1017,5 +1019,51 @@ describe('FurusatoNozeiTab with the foreign tax credit', () => {
     expect(
       screen.queryByText(/This issue is avoided by using the One-Stop system/),
     ).not.toBeInTheDocument();
+  });
+
+  it('renders 2027 surtax split (1.1% reconstruction + 1.0% defense) and defense surtax credit row', () => {
+    const results2027 = calculateTaxes({
+      ...inputs,
+      incomeYear: 2027,
+      incomeStreams: [
+        { id: 's1', type: 'salary', amount: 5_000_000, frequency: 'annual' },
+        {
+          id: 'acct',
+          type: 'withholdingAccount',
+          capitalGains: 0,
+          dividends: 800_000,
+          foreignDividends: 800_000,
+          foreignTax: 80_000,
+          reportsCapitalGains: false,
+          reportsDividends: true,
+        },
+      ],
+    });
+    render(<TaxesTab results={results2027} inputs={{ ...inputs, incomeYear: 2027 }} />);
+
+    expect(
+      within(rowOf(screen.getByText('Reconstruction Surtax (1.1%)'))).getByText(
+        formatJPY(results2027.reconstructionSurtax ?? 0),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf(screen.getByText('Defense Special Income Tax (1.0%)'))).getByText(
+        formatJPY(results2027.defenseSurtax ?? 0),
+      ),
+    ).toBeInTheDocument();
+
+    const ftcSplit = expand(screen.getByText('Foreign Tax Credit'));
+
+    expect(
+      within(rowOf(within(ftcSplit).getByText('Reconstruction surtax credit'))).getByText(
+        `-¥${results2027.foreignTaxCredit!.credit.reconstructionSurtax.toLocaleString('en-US')}`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf(within(ftcSplit).getByText('Defense surtax credit'))).getByText(
+        `-¥${results2027.foreignTaxCredit!.credit.defenseSurtax!.toLocaleString('en-US')}`,
+      ),
+    ).toBeInTheDocument();
+    expect(tooltipTitled('Defense Surtax Credit')).toBeDefined();
   });
 });

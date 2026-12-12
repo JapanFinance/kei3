@@ -176,11 +176,16 @@ export const ForeignTaxCreditTooltip: React.FC<ForeignTaxCreditTooltipProps> = (
             )}
             <Note>
               Foreign tax can be credited against Japanese tax, up to limits, to alleviate double
-              taxation. It is credited in this order: income tax, reconstruction surtax, prefectural
-              tax, municipal tax.
+              taxation. It is credited in this order: income tax, reconstruction surtax,{' '}
+              {credit.credit.defenseSurtax !== undefined && 'defense special income tax, '}
+              prefectural tax, municipal tax.
             </Note>
             <Note>
-              This row is what is credited against the income tax and the reconstruction surtax.
+              This row is what is credited against the income tax and the{' '}
+              {credit.credit.defenseSurtax !== undefined
+                ? 'reconstruction and defense surtaxes'
+                : 'reconstruction surtax'}
+              .
             </Note>
           </>
         )}
@@ -299,8 +304,48 @@ export const SurtaxCreditTooltip: React.FC<
         ]}
       />
       <Note>
-        The surtax takes the foreign tax the income tax credit left, up to this limit. What is still
-        left goes to residence tax.
+        {credit.credit.defenseSurtax !== undefined
+          ? 'The reconstruction surtax takes the foreign tax the income tax credit left, up to this limit. What is still left goes to defense special income tax.'
+          : 'The surtax takes the foreign tax the income tax credit left, up to this limit. What is still left goes to residence tax.'}
+      </Note>
+      <SourceLinks sources={[NTA_SOURCE]} />
+    </Box>
+  </DetailedTooltip>
+);
+
+/**
+ * Tooltip for the "Defense surtax credit" row (2027+): the defense special income tax limit
+ * (L_D = ⌊D × A / T⌋) and the credit taken within it after income tax and reconstruction surtax.
+ */
+export const DefenseSurtaxCreditTooltip: React.FC<
+  CreditFiguresProps & { defenseSurtax: number }
+> = ({ credit, defenseSurtax }) => (
+  <DetailedTooltip title="Defense Surtax Credit">
+    <Box>
+      <Formula>Defense special income tax × the same ratio, rounded down to the yen</Formula>
+      <AmountTable
+        rows={[
+          { label: 'Defense special income tax', amount: defenseSurtax },
+          {
+            label: 'Defense surtax limit',
+            amount: credit.limit.defenseSurtax ?? 0,
+            isResult: true,
+          },
+          {
+            label: 'Left after income tax and reconstruction surtax',
+            amount:
+              credit.foreignTax - credit.credit.incomeTax - credit.credit.reconstructionSurtax,
+          },
+          {
+            label: 'Credited against defense surtax',
+            amount: credit.credit.defenseSurtax ?? 0,
+            isResult: true,
+          },
+        ]}
+      />
+      <Note>
+        The defense special income tax takes the foreign tax left after income tax and the
+        reconstruction surtax, up to this limit. What is still left goes to residence tax.
       </Note>
       <SourceLinks sources={[NTA_SOURCE]} />
     </Box>
@@ -326,8 +371,13 @@ export const ResidenceSideCreditContent: React.FC<ResidenceSideCreditContentProp
 }) => {
   const isPrefecture = side === 'prefecture';
   const sideName = isPrefecture ? 'prefectural' : 'municipal';
+  const hasDefenseSurtax = credit.credit.defenseSurtax !== undefined;
+  const surtaxWord = hasDefenseSurtax ? 'surtaxes' : 'the surtax';
   const leftAfterNational =
-    credit.foreignTax - credit.credit.incomeTax - credit.credit.reconstructionSurtax;
+    credit.foreignTax -
+    credit.credit.incomeTax -
+    credit.credit.reconstructionSurtax -
+    (credit.credit.defenseSurtax ?? 0);
   const left = isPrefecture ? leftAfterNational : leftAfterNational - credit.credit.prefecture;
   const percent = isPrefecture ? PREFECTURAL_LIMIT_PERCENT : MUNICIPAL_LIMIT_PERCENT;
   const credited = credit.credit[side];
@@ -340,7 +390,7 @@ export const ResidenceSideCreditContent: React.FC<ResidenceSideCreditContentProp
       </Typography>
       <Note>
         {isPrefecture
-          ? 'The foreign tax left after income tax and the surtax comes off the prefectural tax first'
+          ? `The foreign tax left after income tax and ${surtaxWord} comes off the prefectural tax first`
           : 'The foreign tax left after the prefectural credit comes off the municipal tax'}
         , up to {percent}% of the income tax limit, rounded down to the yen.
       </Note>
@@ -348,7 +398,7 @@ export const ResidenceSideCreditContent: React.FC<ResidenceSideCreditContentProp
         rows={[
           {
             label: isPrefecture
-              ? 'Left after income tax and the surtax'
+              ? `Left after income tax and ${surtaxWord}`
               : 'Left after the prefectural credit',
             amount: left,
           },

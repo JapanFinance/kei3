@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  DefenseSurtaxCreditTooltip,
   ForeignTaxCreditTooltip,
   ForeignTaxPaidTooltip,
   hasForeignTaxCreditDetails,
@@ -331,5 +332,62 @@ describe('ForeignTaxPaidTooltip', () => {
     expect(screen.getByText('Foreign tax paid:')).toBeInTheDocument();
     expect(screen.getAllByText(formatJPY(10_000)).length).toBe(2);
     expect(screen.queryByText('Eligible for the credit:')).not.toBeInTheDocument();
+  });
+});
+
+describe('DefenseSurtaxCreditTooltip and 2027 surtax wording', () => {
+  const credit2027 = sampleCredit({
+    limit: {
+      incomeTax: 10_029,
+      reconstructionSurtax: 110,
+      defenseSurtax: 100,
+      prefecture: 1_203,
+      city: 1_805,
+    },
+    credit: {
+      incomeTax: 10_029,
+      reconstructionSurtax: 110,
+      defenseSurtax: 100,
+      prefecture: 1_203,
+      city: 1_805,
+    },
+  });
+
+  it('lists defense special income tax in ForeignTaxCreditTooltip order for 2027+', () => {
+    render(<ForeignTaxCreditTooltip credit={credit2027} />);
+
+    expect(
+      screen.getByText(
+        /income tax, reconstruction surtax, defense special income tax, prefectural tax, municipal tax/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('routes leftover reconstruction surtax note to defense special income tax', () => {
+    render(<SurtaxCreditTooltip credit={credit2027} reconstructionSurtax={2_208} />);
+
+    expect(
+      screen.getByText(/What is still left goes to defense special income tax\./),
+    ).toBeInTheDocument();
+  });
+
+  it('renders defense surtax credit breakdown rows', () => {
+    render(<DefenseSurtaxCreditTooltip credit={credit2027} defenseSurtax={2_008} />);
+
+    expect(screen.getByText('Defense special income tax:')).toBeInTheDocument();
+    expect(screen.getByText(formatJPY(2_008))).toBeInTheDocument();
+    expect(screen.getByText('Defense surtax limit:')).toBeInTheDocument();
+    expect(
+      screen.getByText('Left after income tax and reconstruction surtax:'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Credited against defense surtax:')).toBeInTheDocument();
+  });
+
+  it('subtracts defense surtax credit in ResidenceSideCreditContent', () => {
+    render(<ResidenceSideCreditContent credit={credit2027} side="prefecture" applied={1_203} />);
+
+    // 28,000 - 10,029 - 110 - 100 = 17,761
+    expect(screen.getByText('Left after income tax and surtaxes:')).toBeInTheDocument();
+    expect(screen.getByText(formatJPY(17_761))).toBeInTheDocument();
   });
 });

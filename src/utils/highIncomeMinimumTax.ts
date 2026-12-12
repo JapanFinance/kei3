@@ -3,7 +3,10 @@
 
 import { getHighIncomeMinimumTaxParams } from '../data/highIncomeMinimumTax';
 import { getInvestmentIncomeTaxRates } from '../data/investmentIncomeTaxRates';
-import { RECONSTRUCTION_SURTAX_RATE } from '../data/nationalIncomeTaxBrackets';
+import {
+  getIncomeTaxSurtaxRates,
+  RECONSTRUCTION_SURTAX_RATE,
+} from '../data/nationalIncomeTaxBrackets';
 import type { HighIncomeMinimumTaxResult } from '../types/deductionsAndCredits';
 import { floorTaxableIncome } from './investmentIncome';
 import { calculateTotalNetIncome } from './netIncomeComponents';
@@ -33,7 +36,10 @@ export const calculateNormalBaselineTax = (
   incomeYear: number,
   listedWithholdingBase: number = 0,
 ): number => {
-  const surtax = RECONSTRUCTION_SURTAX_RATE.taxOn(baseIncomeTax);
+  const { reconstructionSurtaxRate, defenseSurtaxRate } = getIncomeTaxSurtaxRates(incomeYear);
+  const surtax =
+    reconstructionSurtaxRate.taxOn(baseIncomeTax) +
+    (defenseSurtaxRate ? defenseSurtaxRate.taxOn(baseIncomeTax) : 0);
   const withholdingTax =
     listedWithholdingBase > 0
       ? getInvestmentIncomeTaxRates(incomeYear).listedWithholdingNationalRate.taxOn(
