@@ -77,7 +77,7 @@ Before declaring a task complete, you MUST:
 ## Common Modification Workflows
 
 ### Adding or Modifying Tax Calculations
-1. Define statutory constants/tables in [`src/data/`](src/data) with source URLs in comments.
+1. Define statutory constants/tables in [`src/data/`](src/data) with source URLs in comments (see [`src/data/README.md`](src/data/README.md) for the annual/multi-year statutory update calendar and `DEFAULT_INCOME_YEAR` bump policy).
 2. Implement pure calculation functions in [`src/utils/`](src/utils).
 3. Wire results through `TakeHomeResults` ([`src/types/tax.ts`](src/types/tax.ts)) and `calculateTaxes()` ([`src/utils/taxCalculations.ts`](src/utils/taxCalculations.ts)).
 4. Update the relevant results tab in [`src/components/TakeHomeCalculator/tabs/`](src/components/TakeHomeCalculator/tabs) and chart logic in [`src/utils/chartConfig.ts`](src/utils/chartConfig.ts) if applicable.
