@@ -20,7 +20,7 @@ interface SMRTableTooltipProps {
   title: string;
   description: string;
   hint?: string;
-  tableData: StandardMonthlyRemunerationBracket[];
+  tableData: readonly StandardMonthlyRemunerationBracket[];
   columns: SMRTableColumn[];
   currentRow: StandardMonthlyRemunerationBracket | null;
   tableContainerDataAttr: string;

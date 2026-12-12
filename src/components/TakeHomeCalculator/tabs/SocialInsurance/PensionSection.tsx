@@ -15,7 +15,10 @@ import {
 } from '../../../../types/taxpayerAge';
 import type { CapStatus } from '../../../../utils/capDetection';
 import { formatJPY } from '../../../../utils/formatters';
-import { calculatePensionBonusBreakdown } from '../../../../utils/pensionCalculator';
+import {
+  calculatePensionBonusBreakdown,
+  type StandardMonthlyRemunerationBracket,
+} from '../../../../utils/pensionCalculator';
 import { CapIndicator } from '../../../ui/CapIndicator';
 import { SIMPLE_TOOLTIP_ICON } from '../../../ui/constants';
 import SourceLinks from '../../../ui/SourceLinks';
@@ -58,8 +61,7 @@ interface PensionSectionProps {
   isLatterStage: boolean;
   isNationalHealthInsurance: boolean;
   rawMonthlyRemuneration: number;
-  pensionSMR: number;
-  pensionGrade: number;
+  pensionBrackets: readonly StandardMonthlyRemunerationBracket[];
   capStatus: CapStatus;
   isMobile: boolean;
   showFamilyPensionBreakdown: boolean;
@@ -73,8 +75,7 @@ export const PensionSection: React.FC<PensionSectionProps> = ({
   isLatterStage,
   isNationalHealthInsurance,
   rawMonthlyRemuneration,
-  pensionSMR,
-  pensionGrade,
+  pensionBrackets,
   capStatus,
   isMobile,
   showFamilyPensionBreakdown,
@@ -101,6 +102,13 @@ export const PensionSection: React.FC<PensionSectionProps> = ({
     familyTotal > 0 &&
     familyBreakdown !== undefined &&
     familyBreakdown.length > 0;
+
+  const firstPensionBracket = pensionBrackets[0]!;
+  const lastPensionBracket = pensionBrackets[pensionBrackets.length - 1]!;
+  const pensionGradeSublabel =
+    firstPensionBracket.grade === lastPensionBracket.grade
+      ? `(SMR Grade ${firstPensionBracket.grade})`
+      : `(SMR Grade ${firstPensionBracket.grade} → ${lastPensionBracket.grade})`;
 
   const taxpayerPensionTooltip =
     !(isNationalHealthInsurance && nationalPensionDue) &&
@@ -199,8 +207,8 @@ export const PensionSection: React.FC<PensionSectionProps> = ({
         </Box>
         {!isIncomeBasedProvider && (
           <ResultRow
-            label="Monthly Contribution"
-            sublabel={employeesPensionDue ? `(SMR Grade ${pensionGrade})` : undefined}
+            label="Salary Contribution"
+            sublabel={employeesPensionDue ? pensionGradeSublabel : undefined}
             labelSuffix={
               employeesPensionDue ? (
                 <Box component="span" sx={{ display: 'flex', alignItems: 'center' }}>
@@ -208,7 +216,7 @@ export const PensionSection: React.FC<PensionSectionProps> = ({
                     <PensionPremiumTooltip
                       inputs={inputs}
                       monthlyRemuneration={rawMonthlyRemuneration}
-                      standardMonthlyRemuneration={pensionSMR}
+                      pensionBrackets={pensionBrackets}
                     />
                   </DetailedTooltip>
                   {(capStatus.pensionCapped || capStatus.pensionFixed) && (
@@ -226,9 +234,7 @@ export const PensionSection: React.FC<PensionSectionProps> = ({
                 </SimpleTooltip>
               )
             }
-            value={formatJPY(
-              Math.round((results.pensionPayments - (results.pensionOnBonus ?? 0)) / 12),
-            )}
+            value={formatJPY(results.pensionPayments - (results.pensionOnBonus ?? 0))}
             type="indented"
           />
         )}

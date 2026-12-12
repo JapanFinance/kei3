@@ -13,7 +13,7 @@ import {
 import type { TakeHomeResults } from '../types/tax';
 import { isSubjectToEmployeesPension, isSubjectToNationalPension } from '../types/taxpayerAge';
 import type { EmployeesHealthInsuranceBonusBreakdownItem } from './healthInsuranceCalculator';
-import { findPensionBracket } from './pensionCalculator';
+import { findPensionBracketForMonth } from './pensionCalculator';
 
 export interface CapStatus {
   healthInsuranceCapped: boolean;
@@ -46,7 +46,7 @@ export function detectCaps(
   const isNationalPension = results.healthInsuranceProvider === NATIONAL_HEALTH_INSURANCE_ID;
   // Check pension cap; a 70+ employee pays no premium at all, so nothing can be capped.
   const pensionCapped = isSubjectToEmployeesPension(results.ageRange)
-    ? checkPensionCap(isNationalPension, monthlyRemuneration)
+    ? checkPensionCap(isNationalPension, monthlyRemuneration, year)
     : false;
   // Check health insurance cap
   const healthInsuranceCapInfo = checkHealthInsuranceCap(results, monthlyRemuneration, year);
@@ -72,16 +72,27 @@ export function detectCaps(
 }
 
 /**
- * Whether the pension premium is charged on the top grade, which has no upper bound: the same
- * lookup the premium calculation graded the remuneration with.
+ * Whether the pension premium is charged on the top grade in every month of the calendar year:
+ * the same per-month lookup the premium calculation graded the remuneration with.
  */
-function checkPensionCap(isNationalPension: boolean, monthlyRemuneration: number): boolean {
+function checkPensionCap(
+  isNationalPension: boolean,
+  monthlyRemuneration: number,
+  year: number,
+): boolean {
   if (isNationalPension) {
     // National pension is a fixed amount, so never "capped" based on income
     return false;
   }
 
-  return findPensionBracket(monthlyRemuneration).maxIncomeExclusive === Infinity;
+  for (let month = 0; month < 12; month++) {
+    if (
+      findPensionBracketForMonth(monthlyRemuneration, year, month).maxIncomeExclusive !== Infinity
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /**

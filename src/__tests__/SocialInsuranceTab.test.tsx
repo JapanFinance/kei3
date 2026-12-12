@@ -353,7 +353,7 @@ describe('SocialInsuranceTab', () => {
     render(<SocialInsuranceTab inputs={inputs} results={results} />);
 
     expect(screen.getByText("Employees' Pension")).toBeInTheDocument();
-    expect(screen.getByText('Monthly Contribution')).toBeInTheDocument();
+    expect(screen.getByText('Salary Contribution')).toBeInTheDocument();
     expect(screen.getByText('Annual Contribution')).toBeInTheDocument();
     expect(
       screen.getByText(/no compulsory Employees' Pension .* enrollment ends at age 70/),
@@ -391,7 +391,7 @@ describe('SocialInsuranceTab', () => {
 
     expect(screen.getAllByText('Salary Premium').length).toBeGreaterThan(0);
     expect(screen.getByText('(SMR Grade 31)')).toBeInTheDocument();
-    expect(screen.getByText('Monthly Contribution')).toBeInTheDocument();
+    expect(screen.getByText('Salary Contribution')).toBeInTheDocument();
     expect(screen.getByText('(SMR Grade 28)')).toBeInTheDocument();
   });
 });
@@ -438,7 +438,7 @@ describe('SocialInsuranceTab at ages 65 and over', () => {
     expect(screen.getByText('Child Support Portion')).toBeInTheDocument();
     expect(screen.getAllByText('¥401,500').length).toBeGreaterThan(0);
     expect(screen.getByText(/enrollment ends at age 70 and National Pension/)).toBeInTheDocument();
-    expect(screen.queryByText('Monthly Contribution')).not.toBeInTheDocument();
+    expect(screen.queryByText('Salary Contribution')).not.toBeInTheDocument();
   });
 
   it('assesses the 後期高齢者医療 premium after the residence tax basic deduction', () => {
@@ -1169,5 +1169,32 @@ describe('SocialInsuranceTab household NHI calculation base display', () => {
     expect(
       within(npSection).getByText('Spouse').closest('div')!.parentElement!.textContent,
     ).toContain('¥213,810');
+  });
+
+  it('shows period-split SMR grade range and breakdown in 2027 when pension cap rises to Grade 33', () => {
+    const inputs2027: TakeHomeInputs = {
+      ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+      incomeStreams: [{ id: '1', type: 'salary', amount: 8_400_000, frequency: 'annual' }],
+      ageRange: 'age40to59',
+      region: 'Tokyo',
+      healthInsuranceProvider: 'KyokaiKenpo',
+      dependents: [],
+      dcPlanContributions: 0,
+      manualSocialInsuranceEntry: false,
+      manualSocialInsuranceAmount: 0,
+      incomeYear: 2027,
+    };
+
+    const results2027 = calculateTaxes(inputs2027);
+    render(<SocialInsuranceTab inputs={inputs2027} results={results2027} />);
+
+    expect(screen.getByText('(SMR Grade 32 → 33)')).toBeInTheDocument();
+    expect(screen.getByText('Salary Contribution (2027)')).toBeInTheDocument();
+    expect(screen.getByText('Employee Rate')).toBeInTheDocument();
+    expect(screen.getByText('9.15% of SMR')).toBeInTheDocument();
+    expect(screen.getByText('Jan–Sep')).toBeInTheDocument();
+    expect(screen.getByText('Oct–Dec')).toBeInTheDocument();
+    expect(screen.getAllByText('¥721,935')).toHaveLength(3);
+    expect(screen.queryByText(/September billing/)).not.toBeInTheDocument();
   });
 });
