@@ -82,8 +82,8 @@ export interface IncomeYearAdjustment {
   field: IncomeYearAdjustmentField;
   /** Short human-readable field label (e.g. "Home loan move-in year"). */
   label: string;
-  /** Previous value formatted for display (e.g. "2017"). */
-  from: string;
+  /** Previous value formatted for display (e.g. "¥550,000"), omitted when disabling a field. */
+  from?: string | undefined;
   /** Reconciled value formatted for display (e.g. "2018"). */
   to: string;
   /** Brief third-person explanation of why the value changed. */

@@ -67,7 +67,8 @@ export const IncomeYearAdjustmentNotice: React.FC<IncomeYearAdjustmentNoticeProp
         {adjustments.map(adj => (
           <Box component="li" key={adj.field} sx={{ fontSize: '0.8rem', lineHeight: 1.45 }}>
             <Typography component="span" variant="caption" sx={{ fontSize: 'inherit' }}>
-              <strong>{adj.label}:</strong> {adj.from} → {adj.to} ({adj.reason})
+              <strong>{adj.label}:</strong> {adj.from !== undefined ? `${adj.from} → ` : ''}
+              {adj.to} ({adj.reason})
             </Typography>
             {onEditField && (
               <Button

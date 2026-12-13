@@ -276,8 +276,8 @@ interface IncomeStreamsChangedAction {
 }
 
 /**
- * Income year changed: validates against supported years and clamps any year-bounded
- * fields (e.g. `homeLoanTaxCredit.moveInYear`) to the eligible range for the new year.
+ * Income year changed: validates against supported years and reconciles any year-bounded
+ * fields (e.g. disabling `homeLoanTaxCredit` when `moveInYear` is outside the eligible range).
  */
 interface IncomeYearChangedAction {
   type: 'incomeYearChanged';
@@ -340,7 +340,7 @@ function applyProviderValidity(state: TakeHomeFormState): TakeHomeFormState {
   };
 }
 
-function clampHomeLoanMoveInYear(
+function reconcileHomeLoanTaxCredit(
   homeLoanTaxCredit: TakeHomeFormState['homeLoanTaxCredit'],
   incomeYear: number,
 ): TakeHomeFormState['homeLoanTaxCredit'] {
@@ -348,10 +348,9 @@ function clampHomeLoanMoveInYear(
     return homeLoanTaxCredit;
   }
   const minMoveInYear = earliestEligibleMoveInYear(incomeYear);
-  const clamped = Math.min(incomeYear, Math.max(minMoveInYear, homeLoanTaxCredit.moveInYear));
-  return clamped === homeLoanTaxCredit.moveInYear
-    ? homeLoanTaxCredit
-    : { ...homeLoanTaxCredit, moveInYear: clamped };
+  return homeLoanTaxCredit.moveInYear < minMoveInYear || homeLoanTaxCredit.moveInYear > incomeYear
+    ? undefined
+    : homeLoanTaxCredit;
 }
 
 function clearAdjustmentNotice(
@@ -379,24 +378,18 @@ function setAndValidateIncomeYear(
   recordAdjustments: boolean,
 ): TakeHomeFormState {
   const nextYear = isSupportedIncomeYear(candidateYear) ? candidateYear : DEFAULT_INCOME_YEAR;
-  const clampedHomeLoan = clampHomeLoanMoveInYear(state.homeLoanTaxCredit, nextYear);
+  const reconciledHomeLoan = reconcileHomeLoanTaxCredit(state.homeLoanTaxCredit, nextYear);
 
   const adjustments: IncomeYearAdjustment[] = [];
-  if (
-    recordAdjustments &&
-    state.homeLoanTaxCredit &&
-    clampedHomeLoan &&
-    clampedHomeLoan.moveInYear !== state.homeLoanTaxCredit.moveInYear
-  ) {
+  if (recordAdjustments && state.homeLoanTaxCredit && reconciledHomeLoan === undefined) {
     adjustments.push({
       field: 'homeLoanTaxCredit',
-      label: 'Home loan move-in year',
-      from: String(state.homeLoanTaxCredit.moveInYear),
-      to: String(clampedHomeLoan.moveInYear),
+      label: 'Home loan tax credit',
+      to: 'Disabled',
       reason:
-        clampedHomeLoan.moveInYear > state.homeLoanTaxCredit.moveInYear
-          ? `earliest eligible move-in year for ${nextYear}`
-          : `latest eligible move-in year for ${nextYear}`,
+        state.homeLoanTaxCredit.moveInYear > nextYear
+          ? `a ${state.homeLoanTaxCredit.moveInYear} move-in is after income year ${nextYear}`
+          : `credit period for a ${state.homeLoanTaxCredit.moveInYear} move-in ended before ${nextYear}`,
     });
   }
 
@@ -404,16 +397,17 @@ function setAndValidateIncomeYear(
 
   if (
     nextYear === state.incomeYear &&
-    clampedHomeLoan === state.homeLoanTaxCredit &&
+    reconciledHomeLoan === state.homeLoanTaxCredit &&
     adjustments.length === 0
   ) {
     return base;
   }
 
+  const { homeLoanTaxCredit: _, ...baseWithoutHomeLoan } = base;
   return {
-    ...base,
+    ...baseWithoutHomeLoan,
     incomeYear: nextYear,
-    ...(clampedHomeLoan !== undefined ? { homeLoanTaxCredit: clampedHomeLoan } : {}),
+    ...(reconciledHomeLoan !== undefined ? { homeLoanTaxCredit: reconciledHomeLoan } : {}),
     ...(adjustments.length > 0 ? { incomeYearAdjustments: adjustments } : {}),
   };
 }

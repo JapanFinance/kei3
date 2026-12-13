@@ -1052,7 +1052,7 @@ describe('75+ provider forcing', () => {
       expect(result.incomeYear).toBe(DEFAULT_INCOME_YEAR);
     });
 
-    it('clamps homeLoanTaxCredit.moveInYear down when switching from 2027 to 2026 and records notice', () => {
+    it('disables homeLoanTaxCredit when moveInYear is after the new income year (2027 → 2026) and records notice', () => {
       const state: TakeHomeFormState = {
         ...baseState,
         incomeYear: 2027,
@@ -1065,19 +1065,18 @@ describe('75+ provider forcing', () => {
       });
 
       expect(result.incomeYear).toBe(2026);
-      expect(result.homeLoanTaxCredit).toEqual({ moveInYear: 2026, creditAmount: 200_000 });
+      expect(result.homeLoanTaxCredit).toBeUndefined();
       expect(result.incomeYearAdjustments).toEqual([
         {
           field: 'homeLoanTaxCredit',
-          label: 'Home loan move-in year',
-          from: '2027',
-          to: '2026',
-          reason: 'latest eligible move-in year for 2026',
+          label: 'Home loan tax credit',
+          to: 'Disabled',
+          reason: 'a 2027 move-in is after income year 2026',
         },
       ]);
     });
 
-    it('clamps homeLoanTaxCredit.moveInYear up when switching from 2026 to 2027 and records notice', () => {
+    it('disables homeLoanTaxCredit when credit period ended before the new income year (2026 → 2027) and records notice', () => {
       const state: TakeHomeFormState = {
         ...baseState,
         incomeYear: 2026,
@@ -1090,16 +1089,31 @@ describe('75+ provider forcing', () => {
       });
 
       expect(result.incomeYear).toBe(2027);
-      expect(result.homeLoanTaxCredit).toEqual({ moveInYear: 2018, creditAmount: 200_000 });
+      expect(result.homeLoanTaxCredit).toBeUndefined();
       expect(result.incomeYearAdjustments).toEqual([
         {
           field: 'homeLoanTaxCredit',
-          label: 'Home loan move-in year',
-          from: '2017',
-          to: '2018',
-          reason: 'earliest eligible move-in year for 2027',
+          label: 'Home loan tax credit',
+          to: 'Disabled',
+          reason: 'credit period for a 2017 move-in ended before 2027',
         },
       ]);
+    });
+
+    it('preserves an in-range homeLoanTaxCredit across year changes without recording a notice', () => {
+      const state: TakeHomeFormState = {
+        ...baseState,
+        incomeYear: 2026,
+        homeLoanTaxCredit: { moveInYear: 2022, creditAmount: 200_000 },
+      };
+
+      const to2027 = takeHomeFormReducer(state, {
+        type: 'incomeYearChanged',
+        incomeYear: 2027,
+      });
+
+      expect(to2027.homeLoanTaxCredit).toEqual({ moveInYear: 2022, creditAmount: 200_000 });
+      expect(to2027.incomeYearAdjustments).toBeUndefined();
     });
 
     it('clears prior incomeYearAdjustments on subsequent year switch, dismiss action, or field edit', () => {
@@ -1139,7 +1153,7 @@ describe('75+ provider forcing', () => {
 
       expect(afterDismiss.incomeYearAdjustments).toBeUndefined();
 
-      // Switching back to 2026 with no further clamp clears the stale notice
+      // Switching back to 2026 with no further reconciliation clears the stale notice
       const afterNextYear = takeHomeFormReducer(adjusted, {
         type: 'incomeYearChanged',
         incomeYear: 2026,
@@ -1148,7 +1162,7 @@ describe('75+ provider forcing', () => {
       expect(afterNextYear.incomeYearAdjustments).toBeUndefined();
     });
 
-    it('normalizes unsupported incomeYear and out-of-range moveInYear on initial state without notice', () => {
+    it('clears out-of-range homeLoanTaxCredit on initial state without notice', () => {
       const state: TakeHomeFormState = {
         ...baseState,
         incomeYear: 2099,
@@ -1158,10 +1172,7 @@ describe('75+ provider forcing', () => {
       const normalized = normalizeInitialFormState(state);
 
       expect(normalized.incomeYear).toBe(DEFAULT_INCOME_YEAR);
-      expect(normalized.homeLoanTaxCredit).toEqual({
-        moveInYear: DEFAULT_INCOME_YEAR,
-        creditAmount: 150_000,
-      });
+      expect(normalized.homeLoanTaxCredit).toBeUndefined();
       expect(normalized.incomeYearAdjustments).toBeUndefined();
     });
   });
