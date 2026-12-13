@@ -1495,4 +1495,46 @@ describe('Income Year Selector', () => {
     expect(await screen.findByText(/calendar year/i)).toBeInTheDocument();
     expect(screen.getByText(/is preliminary because some rates/i)).toBeInTheDocument();
   });
+
+  it('does not render an income-year adjustment notice when incomeYearAdjustments is absent', () => {
+    render(<TakeHomeInputForm inputs={baseInputs} dispatch={vi.fn()} />);
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('renders the income-year adjustment notice, supports dismiss, and opens the modal on Edit', async () => {
+    const user = userEvent.setup();
+    const dispatch = vi.fn();
+    const adjustedInputs: TakeHomeFormState = {
+      ...baseInputs,
+      incomeYear: 2027,
+      homeLoanTaxCredit: { moveInYear: 2018, creditAmount: 200_000 },
+      incomeYearAdjustments: [
+        {
+          field: 'homeLoanTaxCredit',
+          label: 'Home loan move-in year',
+          from: '2017',
+          to: '2018',
+          reason: 'earliest eligible move-in year for 2027',
+        },
+      ],
+    };
+
+    render(<TakeHomeInputForm inputs={adjustedInputs} dispatch={dispatch} />);
+
+    const notice = screen.getByRole('status');
+
+    expect(within(notice).getByText('Input adjusted for 2027')).toBeInTheDocument();
+    expect(notice).toHaveTextContent(
+      'Home loan move-in year: 2017 → 2018 (earliest eligible move-in year for 2027)',
+    );
+
+    await user.click(within(notice).getByRole('button', { name: 'Dismiss adjustment notice' }));
+
+    expect(dispatch).toHaveBeenCalledWith({ type: 'dismissIncomeYearAdjustments' });
+
+    await user.click(within(notice).getByRole('button', { name: 'Edit Home loan move-in year' }));
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
 });

@@ -73,6 +73,23 @@ export const isSupportedIncomeYear = (year: number): boolean =>
 export const isPreliminaryIncomeYear = (year: number): boolean =>
   INCOME_YEAR_OPTIONS.some(option => option.year === year && option.preliminary === true);
 
+/** Form fields that may be automatically reconciled when switching `incomeYear`. */
+export type IncomeYearAdjustmentField = 'homeLoanTaxCredit';
+
+/** Describes one input value automatically reconciled by an `incomeYearChanged` action. */
+export interface IncomeYearAdjustment {
+  /** Identifies the adjusted field so editing that field clears only its notice entry. */
+  field: IncomeYearAdjustmentField;
+  /** Short human-readable field label (e.g. "Home loan move-in year"). */
+  label: string;
+  /** Previous value formatted for display (e.g. "2017"). */
+  from: string;
+  /** Reconciled value formatted for display (e.g. "2018"). */
+  to: string;
+  /** Brief third-person explanation of why the value changed. */
+  reason: string;
+}
+
 /**
  * UI form state. Inherits all calculation inputs, narrowing fields backed by controlled form
  * inputs to required non-undefined values.
@@ -107,6 +124,12 @@ export interface TakeHomeFormState extends TakeHomeInputs {
    * is a no-op in the calculation.
    */
   nationalPensionExemption: boolean;
+  /**
+   * Inputs reconciled by the most recent explicit `incomeYearChanged` dispatch, shown in an inline
+   * notice in the input form until dismissed, superseded by another year change, or edited.
+   * Absent when there are no pending adjustment notices.
+   */
+  incomeYearAdjustments?: ReadonlyArray<IncomeYearAdjustment> | undefined;
 }
 
 /** Interface for Calculation Logic (clean, normalized inputs) */

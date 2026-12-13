@@ -16,7 +16,12 @@ import {
   type HealthInsuranceProviderId,
 } from '../types/healthInsurance';
 import type { IncomeStream } from '../types/incomeStreams';
-import { DEFAULT_INCOME_YEAR, isSupportedIncomeYear, type TakeHomeFormState } from '../types/tax';
+import {
+  DEFAULT_INCOME_YEAR,
+  isSupportedIncomeYear,
+  type IncomeYearAdjustment,
+  type TakeHomeFormState,
+} from '../types/tax';
 import { isLatterStageElderly } from '../types/taxpayerAge';
 import { earliestEligibleMoveInYear } from '../utils/homeLoanTaxCredit';
 import { dependentTestAnnualIncome, totalAnnualIncomeFromStreams } from '../utils/incomeStreams';
@@ -182,6 +187,7 @@ type AssertFormFields<T extends keyof TakeHomeFormState> = T;
  */
 type CascadeManagedField = AssertFormFields<
   | 'incomeYear'
+  | 'incomeYearAdjustments'
   | 'annualIncome'
   | 'incomeMode'
   | 'healthInsuranceProvider'
@@ -278,9 +284,15 @@ interface IncomeYearChangedAction {
   incomeYear: TakeHomeFormState['incomeYear'];
 }
 
+/** Clears pending notices for inputs reconciled by an income-year switch. */
+interface DismissIncomeYearAdjustmentsAction {
+  type: 'dismissIncomeYearAdjustments';
+}
+
 export type FormAction =
   | SetFieldAction
   | IncomeYearChangedAction
+  | DismissIncomeYearAdjustmentsAction
   | IncomeModeChangedAction
   | ProviderChangedAction
   | RegionChangedAction
@@ -342,19 +354,67 @@ function clampHomeLoanMoveInYear(
     : { ...homeLoanTaxCredit, moveInYear: clamped };
 }
 
+function clearAdjustmentNotice(
+  state: TakeHomeFormState,
+  field?: keyof TakeHomeFormState,
+): TakeHomeFormState {
+  const existing = state.incomeYearAdjustments;
+  if (!existing) {
+    return state;
+  }
+  const remaining = field === undefined ? [] : existing.filter(adj => adj.field !== field);
+  if (remaining.length === existing.length) {
+    return state;
+  }
+  if (remaining.length === 0) {
+    const { incomeYearAdjustments: _, ...rest } = state;
+    return rest;
+  }
+  return { ...state, incomeYearAdjustments: remaining };
+}
+
 function setAndValidateIncomeYear(
   state: TakeHomeFormState,
   candidateYear: number,
+  recordAdjustments: boolean,
 ): TakeHomeFormState {
   const nextYear = isSupportedIncomeYear(candidateYear) ? candidateYear : DEFAULT_INCOME_YEAR;
   const clampedHomeLoan = clampHomeLoanMoveInYear(state.homeLoanTaxCredit, nextYear);
-  if (nextYear === state.incomeYear && clampedHomeLoan === state.homeLoanTaxCredit) {
-    return state;
+
+  const adjustments: IncomeYearAdjustment[] = [];
+  if (
+    recordAdjustments &&
+    state.homeLoanTaxCredit &&
+    clampedHomeLoan &&
+    clampedHomeLoan.moveInYear !== state.homeLoanTaxCredit.moveInYear
+  ) {
+    adjustments.push({
+      field: 'homeLoanTaxCredit',
+      label: 'Home loan move-in year',
+      from: String(state.homeLoanTaxCredit.moveInYear),
+      to: String(clampedHomeLoan.moveInYear),
+      reason:
+        clampedHomeLoan.moveInYear > state.homeLoanTaxCredit.moveInYear
+          ? `earliest eligible move-in year for ${nextYear}`
+          : `latest eligible move-in year for ${nextYear}`,
+    });
   }
+
+  const base = recordAdjustments ? clearAdjustmentNotice(state) : state;
+
+  if (
+    nextYear === state.incomeYear &&
+    clampedHomeLoan === state.homeLoanTaxCredit &&
+    adjustments.length === 0
+  ) {
+    return base;
+  }
+
   return {
-    ...state,
+    ...base,
     incomeYear: nextYear,
     ...(clampedHomeLoan !== undefined ? { homeLoanTaxCredit: clampedHomeLoan } : {}),
+    ...(adjustments.length > 0 ? { incomeYearAdjustments: adjustments } : {}),
   };
 }
 
@@ -366,7 +426,7 @@ function setAndValidateIncomeYear(
  * future invariant a single entry point instead of a re-introduced mount effect.
  */
 export function normalizeInitialFormState(state: TakeHomeFormState): TakeHomeFormState {
-  return applyProviderValidity(setAndValidateIncomeYear(state, state.incomeYear));
+  return applyProviderValidity(setAndValidateIncomeYear(state, state.incomeYear, false));
 }
 
 function reduceIncomeModeChanged(
@@ -472,10 +532,13 @@ export function takeHomeFormReducer(
     case 'setField':
       // TS can't correlate `action.field`/`action.value` across the mapped union once
       // destructured this way, even though every call site is checked individually.
-      return { ...state, [action.field]: action.value };
+      return clearAdjustmentNotice({ ...state, [action.field]: action.value }, action.field);
 
     case 'incomeYearChanged':
-      return setAndValidateIncomeYear(state, action.incomeYear);
+      return setAndValidateIncomeYear(state, action.incomeYear, true);
+
+    case 'dismissIncomeYearAdjustments':
+      return clearAdjustmentNotice(state);
 
     case 'incomeModeChanged':
       return reduceIncomeModeChanged(state, action);

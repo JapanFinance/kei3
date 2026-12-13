@@ -103,6 +103,9 @@ describe('takeHomeFormReducer', () => {
       // @ts-expect-error 'incomeYear' has its own cascade (incomeYearChanged), which validates
       // supported years and clamps year-bounded fields like homeLoanTaxCredit.moveInYear.
       takeHomeFormReducer(baseState, { type: 'setField', field: 'incomeYear', value: 2027 });
+      // @ts-expect-error 'incomeYearAdjustments' is managed by incomeYearChanged / dismiss.
+      // oxfmt-ignore
+      takeHomeFormReducer(baseState, { type: 'setField', field: 'incomeYearAdjustments', value: [] });
 
       expect(true).toBe(true);
     });
@@ -1049,7 +1052,7 @@ describe('75+ provider forcing', () => {
       expect(result.incomeYear).toBe(DEFAULT_INCOME_YEAR);
     });
 
-    it('clamps homeLoanTaxCredit.moveInYear down when switching from 2027 to 2026', () => {
+    it('clamps homeLoanTaxCredit.moveInYear down when switching from 2027 to 2026 and records notice', () => {
       const state: TakeHomeFormState = {
         ...baseState,
         incomeYear: 2027,
@@ -1063,9 +1066,18 @@ describe('75+ provider forcing', () => {
 
       expect(result.incomeYear).toBe(2026);
       expect(result.homeLoanTaxCredit).toEqual({ moveInYear: 2026, creditAmount: 200_000 });
+      expect(result.incomeYearAdjustments).toEqual([
+        {
+          field: 'homeLoanTaxCredit',
+          label: 'Home loan move-in year',
+          from: '2027',
+          to: '2026',
+          reason: 'latest eligible move-in year for 2026',
+        },
+      ]);
     });
 
-    it('clamps homeLoanTaxCredit.moveInYear up to earliestEligibleMoveInYear when switching from 2026 to 2027', () => {
+    it('clamps homeLoanTaxCredit.moveInYear up when switching from 2026 to 2027 and records notice', () => {
       const state: TakeHomeFormState = {
         ...baseState,
         incomeYear: 2026,
@@ -1079,9 +1091,64 @@ describe('75+ provider forcing', () => {
 
       expect(result.incomeYear).toBe(2027);
       expect(result.homeLoanTaxCredit).toEqual({ moveInYear: 2018, creditAmount: 200_000 });
+      expect(result.incomeYearAdjustments).toEqual([
+        {
+          field: 'homeLoanTaxCredit',
+          label: 'Home loan move-in year',
+          from: '2017',
+          to: '2018',
+          reason: 'earliest eligible move-in year for 2027',
+        },
+      ]);
     });
 
-    it('normalizes unsupported incomeYear and out-of-range moveInYear on initial state', () => {
+    it('clears prior incomeYearAdjustments on subsequent year switch, dismiss action, or field edit', () => {
+      const adjusted = takeHomeFormReducer(
+        {
+          ...baseState,
+          incomeYear: 2026,
+          homeLoanTaxCredit: { moveInYear: 2017, creditAmount: 200_000 },
+        },
+        { type: 'incomeYearChanged', incomeYear: 2027 },
+      );
+
+      expect(adjusted.incomeYearAdjustments).toHaveLength(1);
+
+      // Unrelated setField keeps the notice intact
+      const afterUnrelatedEdit = takeHomeFormReducer(adjusted, {
+        type: 'setField',
+        field: 'dcPlanContributions',
+        value: 20_000,
+      });
+
+      expect(afterUnrelatedEdit.incomeYearAdjustments).toHaveLength(1);
+
+      // Editing homeLoanTaxCredit clears its notice
+      const afterLoanEdit = takeHomeFormReducer(adjusted, {
+        type: 'setField',
+        field: 'homeLoanTaxCredit',
+        value: { moveInYear: 2020, creditAmount: 200_000 },
+      });
+
+      expect(afterLoanEdit.incomeYearAdjustments).toBeUndefined();
+
+      // Explicit dismiss clears the notice
+      const afterDismiss = takeHomeFormReducer(adjusted, {
+        type: 'dismissIncomeYearAdjustments',
+      });
+
+      expect(afterDismiss.incomeYearAdjustments).toBeUndefined();
+
+      // Switching back to 2026 with no further clamp clears the stale notice
+      const afterNextYear = takeHomeFormReducer(adjusted, {
+        type: 'incomeYearChanged',
+        incomeYear: 2026,
+      });
+
+      expect(afterNextYear.incomeYearAdjustments).toBeUndefined();
+    });
+
+    it('normalizes unsupported incomeYear and out-of-range moveInYear on initial state without notice', () => {
       const state: TakeHomeFormState = {
         ...baseState,
         incomeYear: 2099,
@@ -1095,6 +1162,7 @@ describe('75+ provider forcing', () => {
         moveInYear: DEFAULT_INCOME_YEAR,
         creditAmount: 150_000,
       });
+      expect(normalized.incomeYearAdjustments).toBeUndefined();
     });
   });
 });
