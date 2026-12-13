@@ -1495,4 +1495,71 @@ describe('Income Year Selector', () => {
     expect(await screen.findByText(/calendar year/i)).toBeInTheDocument();
     expect(screen.getByText(/is preliminary because some rates/i)).toBeInTheDocument();
   });
+
+  it('does not render an income-year adjustment notice when incomeYearAdjustments is absent', () => {
+    render(<TakeHomeInputForm inputs={baseInputs} dispatch={vi.fn()} />);
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('renders the income-year adjustment notice, supports dismiss, and opens the modal on Edit', async () => {
+    const user = userEvent.setup();
+    const dispatch = vi.fn();
+    const adjustedInputs: TakeHomeFormState = {
+      ...baseInputs,
+      incomeYear: 2027,
+      incomeYearAdjustments: [
+        {
+          field: 'homeLoanTaxCredit',
+          label: 'Home loan tax credit',
+          to: 'Disabled',
+          reason: 'credit period for a 2017 move-in ended before 2027',
+        },
+      ],
+    };
+
+    const { rerender } = render(<TakeHomeInputForm inputs={adjustedInputs} dispatch={dispatch} />);
+
+    const notice = screen.getByRole('status');
+
+    expect(within(notice).getByText('Input adjusted for 2027')).toBeInTheDocument();
+    expect(notice).toHaveTextContent(
+      'Home loan tax credit: Disabled (credit period for a 2017 move-in ended before 2027)',
+    );
+
+    await user.click(within(notice).getByRole('button', { name: 'Dismiss adjustment notice' }));
+
+    expect(dispatch).toHaveBeenCalledWith({ type: 'dismissIncomeYearAdjustments' });
+
+    // Also verify `from → to` formatting when `from` is provided (before opening modal)
+    rerender(
+      <TakeHomeInputForm
+        inputs={{
+          ...adjustedInputs,
+          incomeYearAdjustments: [
+            {
+              field: 'homeLoanTaxCredit',
+              label: 'Home loan tax credit',
+              from: '¥200,000',
+              to: '¥150,000',
+              reason: 'test transition',
+            },
+          ],
+        }}
+        dispatch={dispatch}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Home loan tax credit: ¥200,000 → ¥150,000 (test transition)',
+    );
+
+    await user.click(
+      within(screen.getByRole('status')).getByRole('button', {
+        name: 'Edit Home loan tax credit',
+      }),
+    );
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
 });

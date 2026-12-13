@@ -16,7 +16,12 @@ import {
   type HealthInsuranceProviderId,
 } from '../types/healthInsurance';
 import type { IncomeStream } from '../types/incomeStreams';
-import { DEFAULT_INCOME_YEAR, isSupportedIncomeYear, type TakeHomeFormState } from '../types/tax';
+import {
+  DEFAULT_INCOME_YEAR,
+  isSupportedIncomeYear,
+  type IncomeYearAdjustment,
+  type TakeHomeFormState,
+} from '../types/tax';
 import { isLatterStageElderly } from '../types/taxpayerAge';
 import { earliestEligibleMoveInYear } from '../utils/homeLoanTaxCredit';
 import { dependentTestAnnualIncome, totalAnnualIncomeFromStreams } from '../utils/incomeStreams';
@@ -182,6 +187,7 @@ type AssertFormFields<T extends keyof TakeHomeFormState> = T;
  */
 type CascadeManagedField = AssertFormFields<
   | 'incomeYear'
+  | 'incomeYearAdjustments'
   | 'annualIncome'
   | 'incomeMode'
   | 'healthInsuranceProvider'
@@ -270,17 +276,23 @@ interface IncomeStreamsChangedAction {
 }
 
 /**
- * Income year changed: validates against supported years and clamps any year-bounded
- * fields (e.g. `homeLoanTaxCredit.moveInYear`) to the eligible range for the new year.
+ * Income year changed: validates against supported years and reconciles any year-bounded
+ * fields (e.g. disabling `homeLoanTaxCredit` when `moveInYear` is outside the eligible range).
  */
 interface IncomeYearChangedAction {
   type: 'incomeYearChanged';
   incomeYear: TakeHomeFormState['incomeYear'];
 }
 
+/** Clears pending notices for inputs reconciled by an income-year switch. */
+interface DismissIncomeYearAdjustmentsAction {
+  type: 'dismissIncomeYearAdjustments';
+}
+
 export type FormAction =
   | SetFieldAction
   | IncomeYearChangedAction
+  | DismissIncomeYearAdjustmentsAction
   | IncomeModeChangedAction
   | ProviderChangedAction
   | RegionChangedAction
@@ -328,7 +340,7 @@ function applyProviderValidity(state: TakeHomeFormState): TakeHomeFormState {
   };
 }
 
-function clampHomeLoanMoveInYear(
+function reconcileHomeLoanTaxCredit(
   homeLoanTaxCredit: TakeHomeFormState['homeLoanTaxCredit'],
   incomeYear: number,
 ): TakeHomeFormState['homeLoanTaxCredit'] {
@@ -336,25 +348,67 @@ function clampHomeLoanMoveInYear(
     return homeLoanTaxCredit;
   }
   const minMoveInYear = earliestEligibleMoveInYear(incomeYear);
-  const clamped = Math.min(incomeYear, Math.max(minMoveInYear, homeLoanTaxCredit.moveInYear));
-  return clamped === homeLoanTaxCredit.moveInYear
-    ? homeLoanTaxCredit
-    : { ...homeLoanTaxCredit, moveInYear: clamped };
+  return homeLoanTaxCredit.moveInYear < minMoveInYear || homeLoanTaxCredit.moveInYear > incomeYear
+    ? undefined
+    : homeLoanTaxCredit;
+}
+
+function clearAdjustmentNotice(
+  state: TakeHomeFormState,
+  field?: keyof TakeHomeFormState,
+): TakeHomeFormState {
+  const existing = state.incomeYearAdjustments;
+  if (!existing) {
+    return state;
+  }
+  const remaining = field === undefined ? [] : existing.filter(adj => adj.field !== field);
+  if (remaining.length === existing.length) {
+    return state;
+  }
+  if (remaining.length === 0) {
+    const { incomeYearAdjustments: _, ...rest } = state;
+    return rest;
+  }
+  return { ...state, incomeYearAdjustments: remaining };
 }
 
 function setAndValidateIncomeYear(
   state: TakeHomeFormState,
   candidateYear: number,
+  recordAdjustments: boolean,
 ): TakeHomeFormState {
   const nextYear = isSupportedIncomeYear(candidateYear) ? candidateYear : DEFAULT_INCOME_YEAR;
-  const clampedHomeLoan = clampHomeLoanMoveInYear(state.homeLoanTaxCredit, nextYear);
-  if (nextYear === state.incomeYear && clampedHomeLoan === state.homeLoanTaxCredit) {
-    return state;
+  const reconciledHomeLoan = reconcileHomeLoanTaxCredit(state.homeLoanTaxCredit, nextYear);
+
+  const adjustments: IncomeYearAdjustment[] = [];
+  if (recordAdjustments && state.homeLoanTaxCredit && reconciledHomeLoan === undefined) {
+    adjustments.push({
+      field: 'homeLoanTaxCredit',
+      label: 'Home loan tax credit',
+      to: 'Disabled',
+      reason:
+        state.homeLoanTaxCredit.moveInYear > nextYear
+          ? `a ${state.homeLoanTaxCredit.moveInYear} move-in is after income year ${nextYear}`
+          : `credit period for a ${state.homeLoanTaxCredit.moveInYear} move-in ended before ${nextYear}`,
+    });
   }
+
+  const base = recordAdjustments ? clearAdjustmentNotice(state) : state;
+
+  if (
+    nextYear === state.incomeYear &&
+    reconciledHomeLoan === state.homeLoanTaxCredit &&
+    adjustments.length === 0
+  ) {
+    return base;
+  }
+
+  const { homeLoanTaxCredit: _, ...baseWithoutHomeLoan } = base;
   return {
-    ...state,
+    ...baseWithoutHomeLoan,
     incomeYear: nextYear,
-    ...(clampedHomeLoan !== undefined ? { homeLoanTaxCredit: clampedHomeLoan } : {}),
+    ...(reconciledHomeLoan !== undefined ? { homeLoanTaxCredit: reconciledHomeLoan } : {}),
+    ...(adjustments.length > 0 ? { incomeYearAdjustments: adjustments } : {}),
   };
 }
 
@@ -366,7 +420,7 @@ function setAndValidateIncomeYear(
  * future invariant a single entry point instead of a re-introduced mount effect.
  */
 export function normalizeInitialFormState(state: TakeHomeFormState): TakeHomeFormState {
-  return applyProviderValidity(setAndValidateIncomeYear(state, state.incomeYear));
+  return applyProviderValidity(setAndValidateIncomeYear(state, state.incomeYear, false));
 }
 
 function reduceIncomeModeChanged(
@@ -472,10 +526,13 @@ export function takeHomeFormReducer(
     case 'setField':
       // TS can't correlate `action.field`/`action.value` across the mapped union once
       // destructured this way, even though every call site is checked individually.
-      return { ...state, [action.field]: action.value };
+      return clearAdjustmentNotice({ ...state, [action.field]: action.value }, action.field);
 
     case 'incomeYearChanged':
-      return setAndValidateIncomeYear(state, action.incomeYear);
+      return setAndValidateIncomeYear(state, action.incomeYear, true);
+
+    case 'dismissIncomeYearAdjustments':
+      return clearAdjustmentNotice(state);
 
     case 'incomeModeChanged':
       return reduceIncomeModeChanged(state, action);

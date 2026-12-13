@@ -29,7 +29,11 @@ import type {
 } from '../../../types/deductionsAndCredits';
 import type { LongTermCareCategory1Estimate } from '../../../types/healthInsurance';
 import type { IncomeStream, ReportedDividendsTaxation } from '../../../types/incomeStreams';
-import type { TakeHomeFormState, TakeHomeResults } from '../../../types/tax';
+import type {
+  IncomeYearAdjustmentField,
+  TakeHomeFormState,
+  TakeHomeResults,
+} from '../../../types/tax';
 import { TAXPAYER_AGE_RANGES, TAXPAYER_AGE_RANGE_LABELS } from '../../../types/taxpayerAge';
 import { requestInputModals } from '../../../utils/deferredModules';
 import { formatJPY } from '../../../utils/formatters';
@@ -47,6 +51,7 @@ import {
   getPersonalDeductionInfo,
 } from '../AdditionalDeductions/additionalDeductionInfo';
 import { IncomeInputCard } from './IncomeInputCard';
+import { IncomeYearAdjustmentNotice } from './IncomeYearAdjustmentNotice';
 import { IncomeYearSelector } from './IncomeYearSelector';
 import { fieldLabelSx, sharedInputSx } from './inputFormStyles';
 import { SocialInsuranceConfigSection } from './SocialInsuranceConfigSection';
@@ -205,6 +210,14 @@ export const TakeHomeInputForm: React.FC<TaxInputFormProps> = ({
     ],
   );
 
+  const adjustmentEditors: Record<IncomeYearAdjustmentField, () => void> = {
+    homeLoanTaxCredit: handleOpenAdditionalModal,
+  };
+
+  const handleEditAdjustedField = (field: IncomeYearAdjustmentField) => {
+    adjustmentEditors[field]();
+  };
+
   return (
     <Box
       sx={{
@@ -243,6 +256,14 @@ export const TakeHomeInputForm: React.FC<TaxInputFormProps> = ({
         </Typography>
         <IncomeYearSelector incomeYear={inputs.incomeYear} dispatch={dispatch} />
       </Box>
+      {inputs.incomeYearAdjustments && inputs.incomeYearAdjustments.length > 0 && (
+        <IncomeYearAdjustmentNotice
+          incomeYear={inputs.incomeYear}
+          adjustments={inputs.incomeYearAdjustments}
+          onDismiss={() => dispatch({ type: 'dismissIncomeYearAdjustments' })}
+          onEditField={handleEditAdjustedField}
+        />
+      )}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3 }}>
         <IncomeInputCard
           inputs={inputs}
