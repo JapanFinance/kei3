@@ -1025,13 +1025,14 @@ describe('75+ provider forcing', () => {
   });
 
   describe('incomeYearChanged', () => {
-    it('switches incomeYear between supported years', () => {
+    it('switches incomeYear between supported years without recording a notice when nothing adjusts', () => {
       const to2027 = takeHomeFormReducer(baseState, {
         type: 'incomeYearChanged',
         incomeYear: 2027,
       });
 
       expect(to2027.incomeYear).toBe(2027);
+      expect(to2027.incomeYearAdjustments).toBeUndefined();
 
       const backTo2026 = takeHomeFormReducer(to2027, {
         type: 'incomeYearChanged',
@@ -1039,6 +1040,7 @@ describe('75+ provider forcing', () => {
       });
 
       expect(backTo2026.incomeYear).toBe(2026);
+      expect(backTo2026.incomeYearAdjustments).toBeUndefined();
     });
 
     it('falls back to DEFAULT_INCOME_YEAR when given an unsupported year', () => {
