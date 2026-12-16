@@ -1518,7 +1518,7 @@ describe('Income Year Selector', () => {
       ],
     };
 
-    const { rerender } = render(<TakeHomeInputForm inputs={adjustedInputs} dispatch={dispatch} />);
+    render(<TakeHomeInputForm inputs={adjustedInputs} dispatch={dispatch} />);
 
     const notice = screen.getByRole('status');
 
@@ -1531,32 +1531,42 @@ describe('Income Year Selector', () => {
 
     expect(dispatch).toHaveBeenCalledWith({ type: 'dismissIncomeYearAdjustments' });
 
-    // Also verify `from → to` formatting when `from` is provided (before opening modal)
-    rerender(
-      <TakeHomeInputForm
-        inputs={{
-          ...adjustedInputs,
-          incomeYearAdjustments: [
-            {
-              field: 'homeLoanTaxCredit',
-              label: 'Home loan tax credit',
-              from: '¥200,000',
-              to: '¥150,000',
-              reason: 'test transition',
-            },
-          ],
-        }}
-        dispatch={dispatch}
-      />,
+    await user.click(
+      within(notice).getByRole('button', {
+        name: 'Edit Home loan tax credit',
+      }),
     );
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Home loan tax credit: ¥200,000 → ¥150,000 (test transition)',
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('renders from → to formatting and opens the Income modal for blueFilerDeduction', async () => {
+    const user = userEvent.setup();
+    const adjustedInputs: TakeHomeFormState = {
+      ...baseInputs,
+      incomeYear: 2027,
+      incomeYearAdjustments: [
+        {
+          field: 'blueFilerDeduction',
+          label: 'Blue Return special deduction',
+          from: '¥550,000',
+          to: '¥650,000',
+          reason: '¥550,000 tier replaced by ¥650,000 in 2027; requires e-Tax',
+        },
+      ],
+    };
+
+    render(<TakeHomeInputForm inputs={adjustedInputs} dispatch={vi.fn()} />);
+
+    const notice = screen.getByRole('status');
+
+    expect(notice).toHaveTextContent(
+      'Blue Return special deduction: ¥550,000 → ¥650,000 (¥550,000 tier replaced by ¥650,000 in 2027; requires e-Tax)',
     );
 
     await user.click(
-      within(screen.getByRole('status')).getByRole('button', {
-        name: 'Edit Home loan tax credit',
+      within(notice).getByRole('button', {
+        name: 'Edit Blue Return special deduction',
       }),
     );
 

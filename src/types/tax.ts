@@ -74,7 +74,7 @@ export const isPreliminaryIncomeYear = (year: number): boolean =>
   INCOME_YEAR_OPTIONS.some(option => option.year === year && option.preliminary === true);
 
 /** Form fields that may be automatically reconciled when switching `incomeYear`. */
-export type IncomeYearAdjustmentField = 'homeLoanTaxCredit';
+export type IncomeYearAdjustmentField = 'homeLoanTaxCredit' | 'blueFilerDeduction';
 
 /** Describes one input value automatically reconciled by an `incomeYearChanged` action. */
 export interface IncomeYearAdjustment {
@@ -143,8 +143,8 @@ export interface TakeHomeInputs {
   /**
    * The blue-filer special deduction (青色申告特別控除) elected for the return:
    * 0, 100_000, 550_000, or 650_000 through 2026; 0, 100_000, 650_000, or 750_000 from 2027
-   * (令和9年分, where ¥550,000 is abolished and ¥750,000 is added for e-Tax + compliant electronic
-   * books). Shared between real estate income (不動産所得) and business income (事業所得) under
+   * (令和9年分, where the ¥550,000 and ¥650,000 tiers are raised to ¥650,000 and ¥750,000 with
+   * e-Tax and compliant electronic-book requirements). Shared between real estate income (不動産所得) and business income (事業所得) under
    * Special Tax Measures Act Art. 25-2 (措法25条の2). Applied to real estate income first, and any
    * remaining deduction to business income. Absent means 0.
    *

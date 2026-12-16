@@ -24,6 +24,7 @@ import {
   type TakeHomeFormState,
 } from '../types/tax';
 import { isLatterStageElderly } from '../types/taxpayerAge';
+import { formatJPY } from '../utils/formatters';
 import { earliestEligibleMoveInYear } from '../utils/homeLoanTaxCredit';
 import { dependentTestAnnualIncome, totalAnnualIncomeFromStreams } from '../utils/incomeStreams';
 
@@ -392,6 +393,20 @@ function setAndValidateIncomeYear(
         state.homeLoanTaxCredit.moveInYear > nextYear
           ? `a ${state.homeLoanTaxCredit.moveInYear} move-in is after income year ${nextYear}`
           : `credit period for a ${state.homeLoanTaxCredit.moveInYear} move-in ended before ${nextYear}`,
+    });
+  }
+  if (recordAdjustments && normalizedBlueFiler !== state.blueFilerDeduction) {
+    adjustments.push({
+      field: 'blueFilerDeduction',
+      label: 'Blue Return special deduction',
+      from: formatJPY(state.blueFilerDeduction),
+      to: formatJPY(normalizedBlueFiler),
+      reason:
+        state.blueFilerDeduction === 550_000
+          ? '¥550,000 tier replaced by ¥650,000 in 2027; requires e-Tax'
+          : state.blueFilerDeduction === 750_000
+            ? '¥750,000 tier starts in 2027'
+            : `not available for income year ${nextYear}`,
     });
   }
 

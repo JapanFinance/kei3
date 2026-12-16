@@ -1178,7 +1178,7 @@ describe('75+ provider forcing', () => {
       expect(normalized.incomeYearAdjustments).toBeUndefined();
     });
 
-    it('normalizes blueFilerDeduction across the 2026/2027 tier transition', () => {
+    it('normalizes blueFilerDeduction across the 2026/2027 tier transition and records a notice', () => {
       const state2026With550k: TakeHomeFormState = {
         ...baseState,
         incomeYear: 2026,
@@ -1189,7 +1189,24 @@ describe('75+ provider forcing', () => {
         incomeYear: 2027,
       });
 
-      expect(to2027.blueFilerDeduction).toBe(100_000);
+      expect(to2027.blueFilerDeduction).toBe(650_000);
+      expect(to2027.incomeYearAdjustments).toEqual([
+        {
+          field: 'blueFilerDeduction',
+          label: 'Blue Return special deduction',
+          from: '¥550,000',
+          to: '¥650,000',
+          reason: '¥550,000 tier replaced by ¥650,000 in 2027; requires e-Tax',
+        },
+      ]);
+
+      const afterEdit = takeHomeFormReducer(to2027, {
+        type: 'setField',
+        field: 'blueFilerDeduction',
+        value: 100_000,
+      });
+
+      expect(afterEdit.incomeYearAdjustments).toBeUndefined();
 
       const state2027With750k: TakeHomeFormState = {
         ...baseState,
@@ -1202,6 +1219,28 @@ describe('75+ provider forcing', () => {
       });
 
       expect(to2026.blueFilerDeduction).toBe(650_000);
+      expect(to2026.incomeYearAdjustments).toEqual([
+        {
+          field: 'blueFilerDeduction',
+          label: 'Blue Return special deduction',
+          from: '¥750,000',
+          to: '¥650,000',
+          reason: '¥750,000 tier starts in 2027',
+        },
+      ]);
+    });
+
+    it('normalizes blueFilerDeduction on initial state without recording a notice', () => {
+      const state: TakeHomeFormState = {
+        ...baseState,
+        incomeYear: 2027,
+        blueFilerDeduction: 550_000,
+      };
+
+      const normalized = normalizeInitialFormState(state);
+
+      expect(normalized.blueFilerDeduction).toBe(650_000);
+      expect(normalized.incomeYearAdjustments).toBeUndefined();
     });
   });
 });

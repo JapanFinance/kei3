@@ -13,12 +13,12 @@ describe('blueFilerDeduction', () => {
     expect(getBlueFilerDeductionTiers(2026)).toEqual([0, 100_000, 550_000, 650_000]);
   });
 
-  it('returns 2027+ tiers with ¥550k abolished and ¥750k added', () => {
+  it('returns 2027+ tiers with ¥550k/¥650k revised to ¥650k/¥750k', () => {
     expect(getBlueFilerDeductionTiers(2027)).toEqual([0, 100_000, 650_000, 750_000]);
   });
 
-  it('normalizes 550k to 100k when moving to 2027 and 750k to 650k when moving to 2026', () => {
-    expect(normalizeBlueFilerDeduction(550_000, 2027)).toBe(100_000);
+  it('normalizes 550k to 650k when moving to 2027 and 750k to 650k when moving to 2026', () => {
+    expect(normalizeBlueFilerDeduction(550_000, 2027)).toBe(650_000);
     expect(normalizeBlueFilerDeduction(650_000, 2027)).toBe(650_000);
     expect(normalizeBlueFilerDeduction(750_000, 2027)).toBe(750_000);
 
