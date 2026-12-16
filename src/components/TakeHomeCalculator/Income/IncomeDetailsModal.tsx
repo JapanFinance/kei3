@@ -336,12 +336,8 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
             iconAriaLabel="blue-filer deduction info"
           >
             <Typography sx={{ display: 'block', mb: 1 }}>
-              Shared across real estate and business income. The deduction is applied first to real
-              estate income, and any remaining balance is applied to business income. It cannot
-              reduce either income below ¥0 or create a loss.
-            </Typography>
-            <Typography sx={{ display: 'block', mb: 1 }}>
-              Requires prior tax office approval (see{' '}
+              Applied first to real estate income, then to business income; cannot reduce either
+              below ¥0. Requires prior tax office approval (
               <a
                 href="https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/shinkoku/annai/09.htm"
                 target="_blank"
@@ -350,12 +346,14 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
               >
                 Blue-Form Approval Application
               </a>
-              ). For real estate income, the{' '}
-              {is2027OrLater ? '¥650,000 and ¥750,000' : '¥550,000 and ¥650,000'} deductions require
-              the activity to be of a business scale (事業的規模: e.g. 5 buildings or 10
-              apartments).{' '}
+              ).
+            </Typography>
+            <Typography sx={{ display: 'block', mb: 1 }}>
+              For real estate alone, the{' '}
+              {is2027OrLater ? '¥650,000 and ¥750,000' : '¥550,000 and ¥650,000'} tiers require
+              business scale (事業的規模, e.g., 5 buildings or 10 units).{' '}
               {is2027OrLater &&
-                'From 2027 (令和9年分), the ¥550,000 tier is abolished (paper double-entry filing drops to ¥100,000), and simple-bookkeeping filers whose business or business-scale real-estate gross revenue two years prior exceeded ¥10,000,000 are excluded from the ¥100,000 tier (¥0). '}
+                'From 2027, both the ¥650,000 and ¥750,000 tiers require e-Tax filing, and simple-bookkeeping filers with gross revenue over ¥10,000,000 two years prior are excluded from the ¥100,000 tier (¥0). '}
               See{' '}
               <a
                 href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2072.htm"

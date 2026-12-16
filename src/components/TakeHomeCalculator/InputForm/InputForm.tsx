@@ -212,6 +212,7 @@ export const TakeHomeInputForm: React.FC<TaxInputFormProps> = ({
 
   const adjustmentEditors: Record<IncomeYearAdjustmentField, () => void> = {
     homeLoanTaxCredit: handleOpenAdditionalModal,
+    blueFilerDeduction: handleOpenIncomeModal,
   };
 
   const handleEditAdjustedField = (field: IncomeYearAdjustmentField) => {

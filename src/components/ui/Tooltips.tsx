@@ -27,6 +27,27 @@ const DEFAULT_ICON_BUTTON_SX = {
   verticalAlign: 'middle',
 } as const;
 
+/**
+ * Keep tall desktop tooltips inside the viewport: when neither bottom nor top has enough room
+ * (e.g. a trigger near the vertical middle of a modal), flip to the side, and clamp along both
+ * axes so content never clips off-screen instead of scrolling within `maxHeight`.
+ */
+const POPPER_MODIFIERS = [
+  {
+    name: 'flip',
+    options: {
+      fallbackPlacements: ['top', 'right', 'left'],
+    },
+  },
+  {
+    name: 'preventOverflow',
+    options: {
+      altAxis: true,
+      padding: 16,
+    },
+  },
+];
+
 interface BaseTooltipProps {
   children: React.ReactNode;
   title?: string; // Optional: if provided, shows as dialog header on mobile
@@ -131,6 +152,9 @@ const BaseTooltip: React.FC<BaseTooltipProps> = ({
       title={tooltipContent}
       arrow
       slotProps={{
+        popper: {
+          modifiers: POPPER_MODIFIERS,
+        },
         tooltip: {
           sx: {
             maxWidth: 420,
