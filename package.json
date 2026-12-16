@@ -23,6 +23,7 @@
     "deploy": "npm run build && cf deploy --prebuilt",
     "build:preview": "tsc -b && vite build --mode preview",
     "deploy:preview": "npm run build:preview && cf deploy --prebuilt",
+    "deploy:version": "cf workers versions create --prebuilt",
     "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
