@@ -3,7 +3,7 @@
   "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
   "options": { "typeAware": true },
   "plugins": ["typescript", "oxc", "unicorn", "react", "jsx-a11y", "import"],
-  "ignorePatterns": ["dist", ".claude"],
+  "ignorePatterns": ["dist", ".claude", ".cloudflare"],
   "jsPlugins": [{ "name": "local", "specifier": "./scripts/oxlint-plugins/local.js" }],
   "rules": {
     "no-restricted-imports": ["error", { "patterns": [{ "regex": "^@mui/[^/]+$" }] }],

@@ -36,3 +36,9 @@ lighthouse-results/
 # Engine benchmark baseline and CPU profiles (npm run bench:baseline, npm run profile)
 bench-baseline/
 *.cpuprofile
+
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+.cloudflare/

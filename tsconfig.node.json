@@ -24,6 +24,7 @@
     "exactOptionalPropertyTypes": true
   },
   "include": [
+    "cloudflare.config.ts",
     "vite.config.ts",
     "vitest.config.ts",
     "vitest.bench.config.ts",

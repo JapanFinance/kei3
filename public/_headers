@@ -29,7 +29,7 @@
 
 # The Worker is also reachable on workers.dev hosts: the per-version preview
 # URLs, and the root kei3.ts6081.workers.dev subdomain that CI audits as the
-# Lighthouse baseline environment (enabled by workers_dev in wrangler.toml).
+# Lighthouse baseline environment (enabled by workersDev in cloudflare.config.ts).
 # Serve every workers.dev host with noindex so no second copy of the site is
 # indexed — only the canonical kei3.japanfinance.org, which this host-scoped
 # rule cannot match. Each :placeholder matches one host segment, so the rule
@@ -39,7 +39,7 @@
 https://:version.:subdomain.workers.dev/*
   X-Robots-Tag: noindex
 
-# The preview deployment (a separate Worker, see vite.config) serves a copy of
+# The preview deployment (a separate Worker, see cloudflare.config.ts) serves a copy of
 # the site on its own custom domain when a change needs feedback from people
 # outside the project. Serve it noindex for the same reason as the hosts above.
 # The rule is inert in a production deploy, which never answers on this host.
