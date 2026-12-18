@@ -11,8 +11,8 @@
 //     bot's comment. workers.dev hosts carry no zone-level layer (no injected
 //     bot-detection script), so these scores are the app's own.
 //   - Pushes to main audit two URLs of the same deploy:
-//       BASELINE — the root workers.dev subdomain (workers_dev in
-//       wrangler.toml), the same environment class as PR previews. Cached by
+//       BASELINE — the root workers.dev subdomain (workersDev in
+//       cloudflare.config.ts), the same environment class as PR previews. Cached by
 //       commit SHA; pull requests diff their preview scores and metrics against
 //       it apples-to-apples.
 //       PRODUCTION — the custom domain, exactly what users experience,

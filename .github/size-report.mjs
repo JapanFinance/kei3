@@ -7,7 +7,7 @@
 //
 // Modes (first CLI arg):
 //   measure [--summary]
-//     Read dist/assets, compute per-file Brotli sizes, group the assets into
+//     Read the built client assets, compute per-file Brotli sizes, group the assets into
 //     load waves (see computeWaves), write size-report.json, append the tables
 //     to the job summary ($GITHUB_STEP_SUMMARY), and exit non-zero if the total
 //     exceeds the budget — this is the CI gate. Pass --summary for a one-line
@@ -31,8 +31,9 @@ import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:f
 import { join } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
 
-const ASSETS_DIR = 'dist/assets';
-const INDEX_HTML = 'dist/take-home/index.html';
+const BUILD_DIR = '.cloudflare/output/v1/workers/default/assets';
+const ASSETS_DIR = `${BUILD_DIR}/assets`;
+const INDEX_HTML = `${BUILD_DIR}/take-home/index.html`;
 const REPORT_PATH = 'size-report.json';
 const MARKER = '<!-- size-limit-report -->';
 // Adjust this in the same change that expectedly changes the size.
@@ -239,7 +240,7 @@ function renderWaves(report, base) {
     '',
     '</details>',
     '',
-    `<sub>A wave is the set of assets fetched concurrently at one stage of startup: an entry point plus its transitive <em>static</em> imports, minus what an earlier wave already fetched. Wave 1 gates first paint, wave 2 gates the app render, and each later one is a lazy boundary. Derived from \`dist\`, so it is emission order rather than observed request timing.${withDelta ? ' Bold chunks are new to a wave, struck-through ones left it.' : ''}</sub>`,
+    `<sub>A wave is the set of assets fetched concurrently at one stage of startup: an entry point plus its transitive <em>static</em> imports, minus what an earlier wave already fetched. Wave 1 gates first paint, wave 2 gates the app render, and each later one is a lazy boundary. Derived from the build output, so it is emission order rather than observed request timing.${withDelta ? ' Bold chunks are new to a wave, struck-through ones left it.' : ''}</sub>`,
   ].join('\n');
 }
 
@@ -281,7 +282,7 @@ function renderMarkdown(report, base) {
     '</details>',
     '',
     ...(report.waves?.length ? [renderWaves(report, base), ''] : []),
-    `<sub>Brotli size of the built JS + CSS (\`dist/assets/*.{js,css}\`) — a regression tripwire, close to but not exactly what Cloudflare serves.${withDelta ? ' Δ is vs the PR base commit.' : ''}</sub>`,
+    `<sub>Brotli size of the built JS + CSS (\`assets/*.{js,css}\`) — a regression tripwire, close to but not exactly what Cloudflare serves.${withDelta ? ' Δ is vs the PR base commit.' : ''}</sub>`,
   ].join('\n');
 }
 

@@ -20,9 +20,10 @@
     "bench:baseline": "npm run bench -- --mode baseline",
     "bench:compare": "npm run bench -- --mode compare",
     "profile": "npm run bench -- --mode profile",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run build && cf deploy --prebuilt",
     "build:preview": "tsc -b && vite build --mode preview",
-    "deploy:preview": "npm run build:preview && wrangler deploy",
+    "deploy:preview": "npm run build:preview && cf deploy --prebuilt",
+    "deploy:version": "cf workers versions create --prebuilt",
     "prepare": "git config core.hooksPath .githooks"
   },
   "dependencies": {
@@ -37,13 +38,14 @@
     "react-number-format": "^5.4.5"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.0",
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.1.0",
     "chrome-launcher": "^1.2.3",
     "jsdom": "^31.3.0",
     "lighthouse": "13.8.0",
@@ -54,8 +56,7 @@
     "rollup-plugin-visualizer": "^7.3.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.1",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.170.0"
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*": "oxfmt --no-error-on-unmatched-pattern",

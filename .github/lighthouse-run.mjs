@@ -65,7 +65,7 @@ import {
    make them contend and skew the timing metrics, and the poll must pause
    between checks. */
 
-const DIST_DIR = 'dist';
+const DIST_DIR = '.cloudflare/output/v1/workers/default/assets';
 const OUT_DIR = 'lighthouse-results';
 const SUMMARY_PATH = join(OUT_DIR, 'summary.json');
 // These file names become the artifact names in CI: the workflow uploads them
