@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
   return {
     worker: {
       name: isSharedPreview ? 'kei3-preview' : 'kei3',
-      compatibilityDate: '2025-07-21',
+      compatibilityDate: '2026-12-18',
       // Declaring the domain means deploying recreates the route and its DNS
       // record, so taking the preview down is just deleting them again.
       domains: [isSharedPreview ? PREVIEW_HOST : PRODUCTION_HOST],
