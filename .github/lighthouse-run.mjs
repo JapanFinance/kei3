@@ -213,8 +213,8 @@ async function auditMilestones(url) {
         onlyCategories: ['performance'],
       });
       runs.push({ lhr: rc.lhr });
-      const fcp = rc.lhr.audits['first-contentful-paint']?.numericValue;
-      const marks = (rc.lhr.audits['user-timings']?.details?.items ?? [])
+      const fcp = rc.lhr.audits['first-contentful-paint'].numericValue;
+      const marks = (rc.lhr.audits['user-timings'].details?.items ?? [])
         .filter(item => item.timingType === 'Mark')
         .map(item => `${item.name}=${Math.round(item.startTime)}ms`)
         .join('  ');
