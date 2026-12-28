@@ -1478,8 +1478,6 @@ export const PROVIDER_DEFINITIONS = {
       ],
     },
   },
- } satisfies Record<string, ProviderDefinition> & {
-   // Kyokai Kenpo's rates vary by prefecture, and the region dropdown offers the same
 } satisfies Record<string, ProviderDefinition> & {
   // Kyokai Kenpo's rates vary by prefecture, and the region dropdown offers the same
   // identifiers here as for 後期高齢者医療, so a key list that lost or renamed a prefecture
