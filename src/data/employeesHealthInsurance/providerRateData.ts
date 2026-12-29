@@ -1449,6 +1449,35 @@ export const PROVIDER_DEFINITIONS = {
       ],
     },
   },
+  ToyotaKenpo: {
+    providerName: 'Toyota Motor Health Insurance Society',
+    defaultSource: 'https://www.toyotakenpo.jp/health_insurance/charge/',
+    regions: {
+      DEFAULT: [
+        // FY2026 with childcare support contribution (May 2026 paycheck)
+        // Employee health 3.15% + 0.115% = 3.265%, employer health 5.45% + 0.115% = 5.565% (8.60% + 0.23% total)
+        {
+          effectiveFrom: { year: 2026, month: 4 },
+          rates: {
+            source: 'https://www.toyotakenpo.jp/document/22/55dea9161c2daa4eb7001cf506aa05f7.pdf',
+            employeeHealthInsuranceRate: percent(3.265),
+            employerHealthInsuranceRate: percent(5.565),
+            employeeLongTermCareRate: percent(0.76), // 1.52% total split evenly
+          },
+        },
+        // FY2025 (April 2025)
+        {
+          effectiveFrom: { year: 2025, month: 3 },
+          rates: {
+            source: 'https://www.toyotakenpo.jp/health_insurance/charge/',
+            employeeHealthInsuranceRate: percent(3.15), // 8.60% total (3.15% employee / 5.45% employer)
+            employerHealthInsuranceRate: percent(5.45),
+            employeeLongTermCareRate: percent(0.84), // 1.68% total split evenly
+          },
+        },
+      ],
+    },
+  },
 } satisfies Record<string, ProviderDefinition> & {
   // Kyokai Kenpo's rates vary by prefecture, and the region dropdown offers the same
   // identifiers here as for 後期高齢者医療, so a key list that lost or renamed a prefecture
