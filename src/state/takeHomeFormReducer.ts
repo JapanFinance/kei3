@@ -1,6 +1,7 @@
 // Copyright the original author or authors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { normalizeBlueFilerDeduction } from '../data/blueFilerDeduction';
 import { PROVIDER_DEFINITIONS } from '../data/employeesHealthInsurance/providerRateData';
 import { LATTER_STAGE_REGION_OPTIONS } from '../data/latterStageElderlyParams';
 import { NATIONAL_HEALTH_INSURANCE_REGION_OPTIONS } from '../data/nationalHealthInsurance/nhiParamsData';
@@ -23,6 +24,7 @@ import {
   type TakeHomeFormState,
 } from '../types/tax';
 import { isLatterStageElderly } from '../types/taxpayerAge';
+import { formatJPY } from '../utils/formatters';
 import { earliestEligibleMoveInYear } from '../utils/homeLoanTaxCredit';
 import { dependentTestAnnualIncome, totalAnnualIncomeFromStreams } from '../utils/incomeStreams';
 
@@ -379,6 +381,7 @@ function setAndValidateIncomeYear(
 ): TakeHomeFormState {
   const nextYear = isSupportedIncomeYear(candidateYear) ? candidateYear : DEFAULT_INCOME_YEAR;
   const reconciledHomeLoan = reconcileHomeLoanTaxCredit(state.homeLoanTaxCredit, nextYear);
+  const normalizedBlueFiler = normalizeBlueFilerDeduction(state.blueFilerDeduction, nextYear);
 
   const adjustments: IncomeYearAdjustment[] = [];
   if (recordAdjustments && state.homeLoanTaxCredit && reconciledHomeLoan === undefined) {
@@ -392,12 +395,27 @@ function setAndValidateIncomeYear(
           : `credit period for a ${state.homeLoanTaxCredit.moveInYear} move-in ended before ${nextYear}`,
     });
   }
+  if (recordAdjustments && normalizedBlueFiler !== state.blueFilerDeduction) {
+    adjustments.push({
+      field: 'blueFilerDeduction',
+      label: 'Blue Return special deduction',
+      from: formatJPY(state.blueFilerDeduction),
+      to: formatJPY(normalizedBlueFiler),
+      reason:
+        state.blueFilerDeduction === 550_000
+          ? '¥550,000 tier replaced by ¥650,000 in 2027; requires e-Tax'
+          : state.blueFilerDeduction === 750_000
+            ? '¥750,000 tier starts in 2027'
+            : `not available for income year ${nextYear}`,
+    });
+  }
 
   const base = recordAdjustments ? clearAdjustmentNotice(state) : state;
 
   if (
     nextYear === state.incomeYear &&
     reconciledHomeLoan === state.homeLoanTaxCredit &&
+    normalizedBlueFiler === state.blueFilerDeduction &&
     adjustments.length === 0
   ) {
     return base;
@@ -407,6 +425,7 @@ function setAndValidateIncomeYear(
   return {
     ...baseWithoutHomeLoan,
     incomeYear: nextYear,
+    blueFilerDeduction: normalizedBlueFiler,
     ...(reconciledHomeLoan !== undefined ? { homeLoanTaxCredit: reconciledHomeLoan } : {}),
     ...(adjustments.length > 0 ? { incomeYearAdjustments: adjustments } : {}),
   };

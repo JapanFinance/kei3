@@ -1244,4 +1244,24 @@ describe('Real Estate Income (不動産所得)', () => {
 
     expect(disallowedResult.furusatoLimit).toBe(baseResult.furusatoLimit);
   });
+
+  it('applies the ¥750,000 blue-filer special deduction in 2027', () => {
+    const result = calculateTaxes({
+      ...EMPTY_ADDITIONAL_DEDUCTION_INPUTS,
+      incomeStreams: [{ id: 'b1', type: 'business', amount: 5_000_000 }],
+      blueFilerDeduction: 750_000,
+      ageRange: 'age20to39',
+      healthInsuranceProvider: 'NationalHealthInsurance',
+      region: 'Tokyo-Setagaya',
+      dependents: [],
+      dcPlanContributions: 0,
+      manualSocialInsuranceEntry: false,
+      manualSocialInsuranceAmount: 0,
+      incomeYear: 2027,
+    });
+
+    expect(result.businessBlueFilerDeduction).toBe(750_000);
+    expect(result.netBusinessAndMiscIncome).toBe(4_250_000);
+    expect(result.totalNetIncome).toBe(4_250_000);
+  });
 });
