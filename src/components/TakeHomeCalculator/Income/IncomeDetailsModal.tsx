@@ -351,10 +351,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
             <Typography sx={{ display: 'block', mb: 1 }}>
               For real estate alone, the{' '}
               {is2027OrLater ? '¥650,000 and ¥750,000' : '¥550,000 and ¥650,000'} tiers require
-              business scale (事業的規模, e.g., 5 buildings or 10 units).{' '}
-              {is2027OrLater &&
-                'From 2027, both the ¥650,000 and ¥750,000 tiers require e-Tax filing, and simple-bookkeeping filers with gross revenue over ¥10,000,000 two years prior are excluded from the ¥100,000 tier (¥0). '}
-              See{' '}
+              business scale (事業的規模, e.g., 5 buildings or 10 units). See{' '}
               <a
                 href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2072.htm"
                 target="_blank"
@@ -420,7 +417,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
                     Double Entry
                   </Box>
                   <Box component="td" sx={{ color: 'text.secondary' }}>
-                    {is2027OrLater ? 'Simple / Paper Double' : 'Simple'}
+                    {is2027OrLater ? 'Simple*' : 'Simple'}
                   </Box>
                 </tr>
                 <tr>
@@ -432,7 +429,7 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
                     ○
                   </Box>
                   <Box component="td" sx={{ color: 'text.disabled' }}>
-                    {is2027OrLater ? 'Double only' : '—'}
+                    —
                   </Box>
                 </tr>
                 <tr>
@@ -493,6 +490,17 @@ export const IncomeDetailsModal: React.FC<IncomeDetailsModalProps> = ({
                 </tr>
               </tbody>
             </Box>
+            {is2027OrLater && (
+              <Typography
+                variant="caption"
+                sx={{ display: 'block', mt: 1, color: 'text.secondary' }}
+              >
+                * From 2027, simple-bookkeeping filers whose business or business-scale real estate
+                gross revenue two years prior exceeded ¥10,000,000 are excluded from the ¥100,000
+                tier (¥0). Double-entry filers who file on paper or miss the deadline also fall into
+                the ¥100,000 tier.
+              </Typography>
+            )}
           </DetailedTooltip>
         </FormLabel>
         <ToggleButtonGroup
